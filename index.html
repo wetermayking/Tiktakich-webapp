@@ -47,17 +47,25 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+      background: linear-gradient(to bottom, rgba(0,0,0,0.82), transparent);
       pointer-events: none;
     }
 
     .top-row {
+      width: 100%;
       pointer-events: auto;
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .top-left-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
     }
 
     .status-pill {
@@ -71,17 +79,43 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    .sound-toggle-pill {
+    .pill-btn {
       font-size: 11px;
       font-weight: 700;
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 999px;
       background: rgba(24, 24, 27, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.22);
       color: #fff;
       cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .notif-badge {
+      background: #fe2c55;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    .notif-badge.hidden {
+      display: none;
     }
 
     .status-dot {
@@ -89,6 +123,7 @@
       height: 7px;
       border-radius: 50%;
       background: #f59e0b;
+      flex-shrink: 0;
     }
     .status-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
     .status-dot.error { background: #ef4444; }
@@ -125,6 +160,89 @@
       height: 3px;
       background: #fff;
       border-radius: 2px;
+    }
+
+    /* Уголок уведомлений */
+    .notif-popover {
+      position: absolute;
+      top: 52px;
+      right: 12px;
+      width: 300px;
+      max-height: 360px;
+      background: #141417;
+      border: 1px solid #2e2e36;
+      border-radius: 16px;
+      z-index: 65;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.75);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .notif-popover.open {
+      display: flex;
+    }
+
+    .notif-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid #27272a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .notif-list {
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .notif-item {
+      background: #1d1d22;
+      border-radius: 12px;
+      padding: 9px 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      cursor: pointer;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .notif-item.unread {
+      border-left: 3px solid #fe2c55;
+      background: #241b22;
+    }
+
+    .notif-time {
+      font-size: 10px;
+      color: #a1a1aa;
+      margin-top: 2px;
+    }
+
+    /* Оверлей просмотра ролика из профиля */
+    .profile-viewer-bar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 35;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .profile-viewer-bar.active {
+      display: flex;
+    }
+
+    .profile-viewer-bar button {
+      pointer-events: auto;
     }
 
     .screen {
@@ -462,7 +580,6 @@
       justify-content: center;
     }
 
-    /* Улучшенный дизайн студии и экранов */
     .page-scroll {
       flex: 1;
       overflow-y: auto;
@@ -801,7 +918,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      opacity: 0.7;
+      opacity: 0.72;
     }
 
     .grid-item-content {
@@ -832,7 +949,7 @@
 
     .toast {
       position: absolute;
-      top: 86px;
+      top: 90px;
       left: 50%;
       transform: translateX(-50%);
       background: #27272a;
@@ -852,18 +969,38 @@
 <div id="app">
   <div id="toast" class="toast"></div>
 
+  <!-- Панель возврата при просмотре ролика из профиля -->
+  <div id="profile-viewer-bar" class="profile-viewer-bar">
+    <button class="pill-btn" onclick="exitProfilePostViewer()">← Назад в профиль</button>
+    <button id="viewer-sound-btn" class="pill-btn" onclick="toggleGlobalSound()">🔇 Звук выкл</button>
+  </div>
+
   <div class="top-bar" id="top-bar">
     <div class="top-row">
-      <div class="status-pill">
-        <span id="status-dot" class="status-dot"></span>
-        <span id="status-text">Подключение к облаку...</span>
+      <div class="top-left-group">
+        <div class="status-pill">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="status-text">Подключение...</span>
+        </div>
+        <button id="global-sound-btn" class="pill-btn" onclick="toggleGlobalSound()">🔇 Звук</button>
       </div>
-      <button id="global-sound-btn" class="sound-toggle-pill" onclick="toggleGlobalSound()">🔇 Звук выкл</button>
+      <button id="notif-btn" class="pill-btn" onclick="toggleNotifications(event)">
+        🔔 <span id="notif-badge" class="notif-badge hidden">0</span>
+      </button>
     </div>
     <div class="feed-tabs">
       <button class="feed-tab" id="tab-following" onclick="switchFeedMode('following')">Подписки</button>
       <button class="feed-tab active" id="tab-foryou" onclick="switchFeedMode('foryou')">Рекомендации</button>
     </div>
+  </div>
+
+  <!-- Поповер уведомлений в уголке -->
+  <div id="notif-popover" class="notif-popover" onclick="event.stopPropagation()">
+    <div class="notif-header">
+      <span>Уведомления</span>
+      <button style="background:none; border:none; color:#38bdf8; font-size:11px; font-weight:700; cursor:pointer;" onclick="markAllNotificationsRead()">Прочитано</button>
+    </div>
+    <div id="notif-list" class="notif-list"></div>
   </div>
 
   <!-- Экран 1: Лента -->
@@ -892,7 +1029,6 @@
         <button class="secondary-btn" onclick="resetStudio()">Сбросить</button>
       </div>
 
-      <!-- Живой предпросмотр -->
       <div id="studio-preview" class="studio-preview">
         <video id="preview-video" style="display:none;" loop playsinline muted></video>
         <img id="preview-image" style="display:none;" alt="" />
@@ -903,7 +1039,6 @@
         </div>
       </div>
 
-      <!-- Шаг 1: Медиа -->
       <div class="card-box">
         <div class="section-title">1. Видео и медиафайлы</div>
         <div class="file-drop-row">
@@ -932,7 +1067,6 @@
         </select>
       </div>
 
-      <!-- Шаг 2: Настройка звука и громкости -->
       <div class="card-box">
         <div class="section-title">2. Настройка звука и музыки</div>
 
@@ -970,7 +1104,6 @@
         </div>
       </div>
 
-      <!-- Шаг 3: Текст и описание -->
       <div class="card-box">
         <div class="section-title">3. Оформление и описание</div>
         <div style="display:flex; gap:8px;">
@@ -980,7 +1113,7 @@
         <textarea id="post-caption" class="textarea-field" rows="2" style="margin-bottom:0;" placeholder="Описание и хэштеги #тиктак #видео"></textarea>
       </div>
 
-      <button id="publish-btn" class="primary-btn" onclick="publishPost()">Опубликовать ролик 🚀</button>
+      <button id="publish-btn" class="primary-btn" onclick="publishPost()">Опубликовать для всех 🚀</button>
     </div>
   </div>
 
@@ -1020,7 +1153,7 @@
         </div>
       </div>
 
-      <h3 style="font-size:15px; margin-top:10px;">Опубликованные ролики</h3>
+      <h3 style="font-size:15px; margin-top:10px;">Опубликованные ролики (нажми, чтобы открыть)</h3>
       <div id="profile-posts-grid" class="grid-posts"></div>
     </div>
   </div>
@@ -1054,6 +1187,7 @@
   import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
   import { getDatabase, ref as rtdbRef, set as rtdbSet, push as rtdbPush, remove as rtdbRemove, onValue as rtdbOnValue, update as rtdbUpdate } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAbO_x3Fpj4wTcpgGZDNS22DHrGj6uOqa0",
@@ -1070,8 +1204,8 @@
   const auth = getAuth(app);
   const db = getFirestore(app);
   const rtdb = getDatabase(app);
+  const storage = getStorage(app);
 
-  // Локальная база IndexedDB для видео и музыки
   function openMediaDB() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open("tiktak_media_db", 1);
@@ -1130,7 +1264,113 @@
     }
   }
 
-  // Сохранение прогресса пользователя
+  async function uploadFileToFirebaseStorage(file, folder) {
+    try {
+      const ext = (file.name.split(".").pop() || "bin").toLowerCase();
+      const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const fileRef = storageRef(storage, path);
+      await uploadBytes(fileRef, file);
+      return await getDownloadURL(fileRef);
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function transcodeVideoToCompactDataUrl(file, maxSeconds = 10) {
+    return new Promise((resolve) => {
+      try {
+        const url = URL.createObjectURL(file);
+        const video = document.createElement("video");
+        video.src = url;
+        video.muted = false;
+        video.playsInline = true;
+
+        video.onloadedmetadata = () => {
+          if (typeof MediaRecorder === "undefined" || !video.captureStream) {
+            URL.revokeObjectURL(url);
+            resolve("");
+            return;
+          }
+
+          const targetW = Math.min(280, video.videoWidth || 280);
+          const ratio = (video.videoHeight || 498) / (video.videoWidth || 280);
+          const targetH = Math.round(targetW * ratio);
+
+          const canvas = document.createElement("canvas");
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext("2d");
+
+          const canvasStream = canvas.captureStream(14);
+          const videoStream = video.captureStream();
+          videoStream.getAudioTracks().forEach(track => canvasStream.addTrack(track));
+
+          const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+            ? "video/webm;codecs=vp8,opus"
+            : "video/webm";
+
+          const recorder = new MediaRecorder(canvasStream, {
+            mimeType,
+            videoBitsPerSecond: 190000,
+            audioBitsPerSecond: 40000
+          });
+
+          const chunks = [];
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+
+          recorder.onstop = () => {
+            URL.revokeObjectURL(url);
+            const blob = new Blob(chunks, { type: mimeType });
+            if (blob.size > 780 * 1024) {
+              resolve("");
+              return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => resolve("");
+            reader.readAsDataURL(blob);
+          };
+
+          let stopped = false;
+          const finish = () => {
+            if (stopped) return;
+            stopped = true;
+            video.pause();
+            if (recorder.state !== "inactive") recorder.stop();
+          };
+
+          const drawFrame = () => {
+            if (stopped) return;
+            ctx.drawImage(video, 0, 0, targetW, targetH);
+            if (video.ended || video.currentTime >= maxSeconds) {
+              finish();
+            } else {
+              requestAnimationFrame(drawFrame);
+            }
+          };
+
+          recorder.start(250);
+          video.play().then(() => {
+            drawFrame();
+            setTimeout(finish, (maxSeconds + 1) * 1000);
+          }).catch(() => {
+            URL.revokeObjectURL(url);
+            resolve("");
+          });
+        };
+
+        video.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve("");
+        };
+      } catch (_) {
+        resolve("");
+      }
+    });
+  }
+
   let localProfile = JSON.parse(localStorage.getItem("tiktak_user") || "null") || {
     uid: "local_" + Math.random().toString(36).slice(2, 9),
     name: "Автор_" + Math.floor(100 + Math.random() * 900),
@@ -1140,6 +1380,142 @@
   };
   localStorage.setItem("tiktak_user", JSON.stringify(localProfile));
 
+  let notifications = JSON.parse(localStorage.getItem("tiktak_notifications") || "[]");
+  let prevPostSnapshots = {};
+
+  function saveNotifications() {
+    localStorage.setItem("tiktak_notifications", JSON.stringify(notifications.slice(0, 40)));
+    renderNotificationsBadge();
+  }
+
+  function addNotification({ type, text, postId, authorId }) {
+    const item = {
+      id: "notif_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      type,
+      text,
+      postId: postId || "",
+      authorId: authorId || "",
+      read: false,
+      createdAt: Date.now()
+    };
+    notifications.unshift(item);
+    saveNotifications();
+    renderNotificationsList();
+    showToast(text);
+  }
+
+  function renderNotificationsBadge() {
+    const unreadCount = notifications.filter(n => !n.read).length;
+    const badge = document.getElementById("notif-badge");
+    if (!badge) return;
+    if (unreadCount > 0) {
+      badge.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+  }
+
+  function renderNotificationsList() {
+    const list = document.getElementById("notif-list");
+    if (!list) return;
+    if (notifications.length === 0) {
+      list.innerHTML = `<div style="padding:18px; text-align:center; color:#71717a; font-size:12px;">Пока новых уведомлений нет. Здесь появятся лайки, комментарии и ролики подписок 🔔</div>`;
+      return;
+    }
+
+    list.innerHTML = notifications.map(n => {
+      const ico = n.type === "like" ? "❤️" : (n.type === "comment" ? "💬" : "🎬");
+      const timeStr = new Date(n.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      return `
+        <div class="notif-item ${n.read ? "" : "unread"}" onclick="handleNotificationClick('${n.id}', '${n.postId || ""}')">
+          <div style="font-size:16px;">${ico}</div>
+          <div style="flex:1;">
+            <div>${escapeHtml(n.text)}</div>
+            <div class="notif-time">${timeStr}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.toggleNotifications = function(e) {
+    e?.stopPropagation();
+    const pop = document.getElementById("notif-popover");
+    const willOpen = !pop.classList.contains("open");
+    pop.classList.toggle("open", willOpen);
+    if (willOpen) renderNotificationsList();
+  };
+
+  window.markAllNotificationsRead = function() {
+    notifications.forEach(n => { n.read = true; });
+    saveNotifications();
+    renderNotificationsList();
+  };
+
+  window.handleNotificationClick = function(notifId, postId) {
+    const n = notifications.find(x => x.id === notifId);
+    if (n) {
+      n.read = true;
+      saveNotifications();
+    }
+    document.getElementById("notif-popover").classList.remove("open");
+    if (postId) {
+      openSpecificPostInViewer(postId, [...realPosts, ...generatedPosts]);
+    }
+  };
+
+  document.addEventListener("click", () => {
+    document.getElementById("notif-popover")?.classList.remove("open");
+  });
+
+  function detectActivityFromCloudPosts(items) {
+    const isFirstLoad = Object.keys(prevPostSnapshots).length === 0;
+    const nextSnapshots = {};
+
+    for (const p of items) {
+      const likesCount = Number(p.likes || 0);
+      const commentsArr = Array.isArray(p.comments) ? p.comments : [];
+      const commentsCount = commentsArr.length;
+      nextSnapshots[p.id] = { likes: likesCount, comments: commentsCount };
+
+      if (isFirstLoad) continue;
+
+      const prev = prevPostSnapshots[p.id];
+      if (!prev) {
+        // Новый пост в облаке
+        if (p.authorId !== localProfile.uid && localProfile.following.includes(p.authorId)) {
+          addNotification({
+            type: "post",
+            text: `@${p.authorName || "Автор"} выложил новый ролик: «${(p.title || "Видео").slice(0, 32)}»`,
+            postId: p.id,
+            authorId: p.authorId
+          });
+        }
+      } else if (p.authorId === localProfile.uid) {
+        if (likesCount > prev.likes) {
+          addNotification({
+            type: "like",
+            text: `Кто-то лайкнул ваш ролик «${(p.title || "Видео").slice(0, 28)}» (всего ❤️ ${likesCount})`,
+            postId: p.id
+          });
+        }
+        if (commentsCount > prev.comments) {
+          const lastC = commentsArr[commentsArr.length - 1];
+          const who = lastC?.author ? `@${lastC.author}` : "Кто-то";
+          const snippet = lastC?.text ? `: «${String(lastC.text).slice(0, 30)}»` : "";
+          addNotification({
+            type: "comment",
+            text: `${who} прокомментировал ваш ролик${snippet}`,
+            postId: p.id
+          });
+        }
+      }
+    }
+
+    prevPostSnapshots = nextSnapshots;
+  }
+
   let cloudMode = "connecting";
   let realPosts = [];
   let generatedPosts = [];
@@ -1147,13 +1523,14 @@
   let feedMode = "foryou";
   let activeCommentPostId = null;
   let viewedUserId = localProfile.uid;
+  let profileViewerPosts = null; // массив постов при открытии из профиля
   let likedPosts = new Set(JSON.parse(localStorage.getItem("tiktak_likes") || "[]"));
   let globalSoundEnabled = false;
   let activeAudioEl = null;
   let currentVisiblePostId = null;
   let isCurrentVideoPaused = false;
   let tapTimeout = null;
-  let studioSoundMode = "original"; // original | music | muted
+  let studioSoundMode = "original";
 
   const THEMES = {
     neon: ["#ff007f", "#7928ca", "#00d4ff"],
@@ -1177,7 +1554,7 @@
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2500);
+    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
   }
 
   function setCloudStatus(mode, text) {
@@ -1188,7 +1565,6 @@
     label.textContent = text;
   }
 
-  // Настройки студии ролика
   window.setStudioSoundMode = function(mode) {
     studioSoundMode = mode;
     document.getElementById("smode-original").classList.toggle("active", mode === "original");
@@ -1278,11 +1654,13 @@
     onStudioMediaChange();
   };
 
-  // Управление звуком и паузой в ленте
   window.toggleGlobalSound = function() {
     globalSoundEnabled = !globalSoundEnabled;
-    const btn = document.getElementById("global-sound-btn");
-    btn.textContent = globalSoundEnabled ? "🔊 Звук вкл" : "🔇 Звук выкл";
+    const label = globalSoundEnabled ? "🔊 Звук вкл" : "🔇 Звук выкл";
+    const btn1 = document.getElementById("global-sound-btn");
+    const btn2 = document.getElementById("viewer-sound-btn");
+    if (btn1) btn1.textContent = globalSoundEnabled ? "🔊 Звук" : "🔇 Звук";
+    if (btn2) btn2.textContent = label;
     applyMediaPlaybackForVisibleCard();
   };
 
@@ -1302,8 +1680,8 @@
     isCurrentVideoPaused = false;
     document.querySelectorAll(".video-card").forEach(c => c.classList.remove("paused"));
 
-    const all = [...realPosts, ...generatedPosts];
-    const post = all.find(p => p.id === currentVisiblePostId);
+    const pool = profileViewerPosts || [...realPosts, ...generatedPosts];
+    const post = pool.find(p => p.id === currentVisiblePostId);
     const cardEl = currentVisiblePostId ? document.querySelector(`.video-card[data-post-id="${currentVisiblePostId}"]`) : null;
     if (!post || !cardEl) return;
 
@@ -1313,7 +1691,7 @@
     const videoVol = typeof post.videoVolume === "number" ? post.videoVolume / 100 : 1;
     const musicVol = typeof post.musicVolume === "number" ? post.musicVolume / 100 : 0.6;
 
-    let audioSrc = post.audioData || "";
+    let audioSrc = post.audioUrl || post.audioData || "";
     if (!audioSrc && post.localAudioKey) {
       audioSrc = await getLocalMediaUrl(post.localAudioKey);
     }
@@ -1399,10 +1777,14 @@
 
   async function hydrateLocalMediaUrls(posts) {
     for (const p of posts) {
-      if (!p.videoData && p.localVideoKey) {
+      if (p.videoUrl) {
+        p._resolvedVideoUrl = p.videoUrl;
+      } else if (p.videoData) {
+        p._resolvedVideoUrl = p.videoData;
+      } else if (p.localVideoKey) {
         p._resolvedVideoUrl = await getLocalMediaUrl(p.localVideoKey);
       } else {
-        p._resolvedVideoUrl = p.videoData || "";
+        p._resolvedVideoUrl = "";
       }
     }
     return posts;
@@ -1411,9 +1793,7 @@
   async function initCloud() {
     try {
       await signInAnonymously(auth);
-    } catch (e) {
-      console.warn("Анонимный вход не включён:", e.message);
-    }
+    } catch (_) {}
 
     onAuthStateChanged(auth, (user) => {
       if (user && !localProfile.uid.startsWith("firebase_")) {
@@ -1426,9 +1806,10 @@
     try {
       const q = query(collection(db, "tiktak_posts"), orderBy("createdAt", "desc"));
       onSnapshot(q, async (snap) => {
-        const items = snap.docs.map(d => ({ id: d.id, isReal: true, ...d.data() }));
-        realPosts = await hydrateLocalMediaUrls(items);
-        setCloudStatus("firestore", `Онлайн • Роликов друзей: ${realPosts.length}`);
+        const rawItems = snap.docs.map(d => ({ id: d.id, isReal: true, ...d.data() }));
+        detectActivityFromCloudPosts(rawItems);
+        realPosts = await hydrateLocalMediaUrls(rawItems);
+        setCloudStatus("firestore", `Онлайн • Роликов: ${realPosts.length}`);
         renderFeed();
         renderDiscover();
         if (document.getElementById("screen-profile").classList.contains("active")) {
@@ -1442,7 +1823,7 @@
         snap.docs.forEach(d => { usersMap[d.id] = d.data(); });
         renderDiscover();
       });
-    } catch (e) {
+    } catch (_) {
       initRealtimeFallback();
     }
   }
@@ -1453,12 +1834,13 @@
       const items = Object.entries(val)
         .map(([id, data]) => ({ id, isReal: true, ...data }))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      detectActivityFromCloudPosts(items);
       realPosts = await hydrateLocalMediaUrls(items);
       setCloudStatus("rtdb", `Онлайн (RTDB) • Роликов: ${realPosts.length}`);
       renderFeed();
       renderDiscover();
     }, () => {
-      setCloudStatus("offline", "Локальный режим (проверь Rules)");
+      setCloudStatus("offline", "Локальный режим");
     });
 
     rtdbOnValue(rtdbRef(rtdb, "tiktak_users"), (snap) => {
@@ -1477,7 +1859,10 @@
     } catch (_) {}
   }
 
-  function getAllFeedPosts() {
+  function getActiveFeedPosts() {
+    if (profileViewerPosts && profileViewerPosts.length > 0) {
+      return profileViewerPosts;
+    }
     const combined = [...realPosts, ...generatedPosts];
     if (feedMode === "following") {
       return combined.filter(p => localProfile.following.includes(p.authorId) || p.authorId === localProfile.uid);
@@ -1485,11 +1870,11 @@
     return combined;
   }
 
-  window.renderFeed = function() {
+  window.renderFeed = function(scrollToPostId = null) {
     const container = document.getElementById("feed-container");
-    const posts = getAllFeedPosts();
+    const posts = getActiveFeedPosts();
 
-    if (posts.length === 0 && feedMode === "following") {
+    if (posts.length === 0 && feedMode === "following" && !profileViewerPosts) {
       container.innerHTML = `
         <div class="video-card" style="flex-direction:column; padding:32px; text-align:center; gap:14px;">
           <div style="font-size:48px;">👥</div>
@@ -1506,9 +1891,9 @@
       const isSub = localProfile.following.includes(post.authorId);
       const isMine = post.authorId === localProfile.uid;
       const commentsCount = Array.isArray(post.comments) ? post.comments.length : 0;
-      const videoSrc = post._resolvedVideoUrl || post.videoData || "";
+      const videoSrc = post._resolvedVideoUrl || post.videoUrl || post.videoData || "";
       const soundMode = post.soundMode || "original";
-      const hasCustomAudio = Boolean(post.audioData || post.localAudioKey);
+      const hasCustomAudio = Boolean(post.audioUrl || post.audioData || post.localAudioKey);
 
       let audioPillText = "";
       if (soundMode === "muted") {
@@ -1521,7 +1906,7 @@
 
       return `
         <div class="video-card" data-post-id="${post.id}" style="background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]});" onclick="handleCardTap(event, '${post.id}')">
-          ${videoSrc ? `<video class="video-media" src="${videoSrc}" loop playsinline muted autoplay></video>` : (post.imageData ? `<img class="video-media" src="${post.imageData}" alt="" />` : "")}
+          ${videoSrc ? `<video class="video-media" src="${videoSrc}" loop playsinline muted autoplay preload="metadata"></video>` : (post.imageData ? `<img class="video-media" src="${post.imageData}" alt="" />` : "")}
           <div class="video-vignette"></div>
           <div class="pause-indicator">⏸</div>
 
@@ -1576,13 +1961,20 @@
       `;
     }).join("");
 
-    observeVisibleCards();
+    if (scrollToPostId) {
+      const targetCard = container.querySelector(`.video-card[data-post-id="${scrollToPostId}"]`);
+      if (targetCard) {
+        targetCard.scrollIntoView({ behavior: "instant" });
+      }
+    }
+
+    observeVisibleCards(scrollToPostId);
   };
 
-  function observeVisibleCards() {
+  function observeVisibleCards(initialPostId = null) {
     const cards = document.querySelectorAll("#feed-container .video-card[data-post-id]");
     if (!cards.length) return;
-    currentVisiblePostId = cards[0].getAttribute("data-post-id");
+    currentVisiblePostId = initialPostId || cards[0].getAttribute("data-post-id");
     applyMediaPlaybackForVisibleCard();
 
     if (window._cardObserver) window._cardObserver.disconnect();
@@ -1599,6 +1991,7 @@
   }
 
   document.getElementById("feed-container").addEventListener("scroll", (e) => {
+    if (profileViewerPosts) return;
     const el = e.target;
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - el.clientHeight * 1.5) {
       generateMorePosts(5);
@@ -1607,6 +2000,8 @@
   });
 
   window.switchFeedMode = function(mode) {
+    profileViewerPosts = null;
+    document.getElementById("profile-viewer-bar").classList.remove("active");
     feedMode = mode;
     document.getElementById("tab-following").classList.toggle("active", mode === "following");
     document.getElementById("tab-foryou").classList.toggle("active", mode === "foryou");
@@ -1614,6 +2009,10 @@
   };
 
   window.switchScreen = function(name) {
+    if (name !== "feed") {
+      profileViewerPosts = null;
+      document.getElementById("profile-viewer-bar").classList.remove("active");
+    }
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
     document.getElementById("screen-" + name).classList.add("active");
 
@@ -1621,13 +2020,42 @@
     const navBtn = document.getElementById("nav-" + name);
     if (navBtn) navBtn.classList.add("active");
 
-    document.getElementById("top-bar").style.display = name === "feed" ? "flex" : "none";
+    const showTopBar = name === "feed" && !profileViewerPosts;
+    document.getElementById("top-bar").style.display = showTopBar ? "flex" : "none";
     if (name !== "feed") stopAllMediaAudio();
     else applyMediaPlaybackForVisibleCard();
     if (name === "discover") renderDiscover();
   };
 
-  // Удаление своего ролика
+  // Открытие выбранного видео из профиля без переброса в общие Рекомендации
+  window.openProfilePost = function(postId) {
+    const authorPosts = [...realPosts, ...generatedPosts].filter(p => p.authorId === viewedUserId);
+    if (authorPosts.length === 0) return;
+    openSpecificPostInViewer(postId, authorPosts);
+  };
+
+  function openSpecificPostInViewer(postId, postsList) {
+    const found = postsList.find(p => p.id === postId);
+    if (!found) return;
+    profileViewerPosts = postsList;
+
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById("screen-feed").classList.add("active");
+    document.getElementById("top-bar").style.display = "none";
+    document.getElementById("profile-viewer-bar").classList.add("active");
+    document.getElementById("viewer-sound-btn").textContent = globalSoundEnabled ? "🔊 Звук вкл" : "🔇 Звук выкл";
+
+    renderFeed(postId);
+  }
+
+  window.exitProfilePostViewer = function() {
+    profileViewerPosts = null;
+    document.getElementById("profile-viewer-bar").classList.remove("active");
+    stopAllMediaAudio();
+    switchScreen("profile");
+    renderProfile(viewedUserId);
+  };
+
   window.deletePost = async function(postId) {
     if (!confirm("Удалить этот ролик для всех?")) return;
     const target = realPosts.find(p => p.id === postId);
@@ -1637,7 +2065,16 @@
     }
 
     realPosts = realPosts.filter(p => p.id !== postId);
-    renderFeed();
+    if (profileViewerPosts) {
+      profileViewerPosts = profileViewerPosts.filter(p => p.id !== postId);
+      if (profileViewerPosts.length === 0) {
+        exitProfilePostViewer();
+      } else {
+        renderFeed();
+      }
+    } else {
+      renderFeed();
+    }
     renderDiscover();
     if (document.getElementById("screen-profile").classList.contains("active")) {
       renderProfile(viewedUserId);
@@ -1663,14 +2100,17 @@
     const gen = generatedPosts.find(p => p.id === postId);
     if (gen) {
       gen.likes = Math.max(0, (gen.likes || 0) + delta);
-      renderFeed();
+      renderFeed(currentVisiblePostId);
       return;
     }
 
     const real = realPosts.find(p => p.id === postId);
     if (real) {
       real.likes = Math.max(0, (real.likes || 0) + delta);
-      renderFeed();
+      if (prevPostSnapshots[postId]) {
+        prevPostSnapshots[postId].likes = real.likes;
+      }
+      renderFeed(currentVisiblePostId);
       try {
         await updateDoc(doc(db, "tiktak_posts", postId), { likes: increment(delta) });
       } catch (_) {
@@ -1705,7 +2145,7 @@
     }
     localStorage.setItem("tiktak_user", JSON.stringify(localProfile));
     syncUserProfileToCloud();
-    renderFeed();
+    renderFeed(currentVisiblePostId);
     renderDiscover();
   };
 
@@ -1760,7 +2200,7 @@
     if (gen) {
       gen.comments.push(newComment);
       renderCommentsList();
-      renderFeed();
+      renderFeed(currentVisiblePostId);
       return;
     }
 
@@ -1768,8 +2208,11 @@
     if (real) {
       if (!Array.isArray(real.comments)) real.comments = [];
       real.comments.push(newComment);
+      if (prevPostSnapshots[activeCommentPostId]) {
+        prevPostSnapshots[activeCommentPostId].comments = real.comments.length;
+      }
       renderCommentsList();
-      renderFeed();
+      renderFeed(currentVisiblePostId);
       try {
         await updateDoc(doc(db, "tiktak_posts", activeCommentPostId), {
           comments: arrayUnion(newComment)
@@ -1811,31 +2254,42 @@
     }
 
     btn.disabled = true;
-    btn.textContent = "Публикуем...";
+    btn.textContent = "Загружаем для всех...";
 
     let imageData = "";
     if (imageFile) {
       imageData = await compressImage(imageFile);
     }
 
+    let videoUrl = "";
     let videoData = "";
     let localVideoKey = "";
     if (videoFile) {
       const mediaId = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
       await saveLocalMedia(mediaId, videoFile);
       localVideoKey = mediaId;
-      if (videoFile.size <= 550 * 1024) {
-        videoData = await fileToDataUrl(videoFile);
+
+      videoUrl = await uploadFileToFirebaseStorage(videoFile, "videos");
+      if (!videoUrl) {
+        if (videoFile.size <= 780 * 1024) {
+          videoData = await fileToDataUrl(videoFile);
+        } else {
+          btn.textContent = "Сжимаем видео для ленты...";
+          videoData = await transcodeVideoToCompactDataUrl(videoFile, 10);
+        }
       }
     }
 
+    let audioUrl = "";
     let audioData = "";
     let localAudioKey = "";
     if (audioFile) {
       const audioId = "aud_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
       await saveLocalMedia(audioId, audioFile);
       localAudioKey = audioId;
-      if (audioFile.size <= 450 * 1024) {
+
+      audioUrl = await uploadFileToFirebaseStorage(audioFile, "audios");
+      if (!audioUrl && audioFile.size <= 550 * 1024) {
         audioData = await fileToDataUrl(audioFile);
       }
     }
@@ -1855,8 +2309,10 @@
       videoVolume,
       musicVolume,
       imageData,
+      videoUrl,
       videoData,
       localVideoKey,
+      audioUrl,
       audioData,
       localAudioKey,
       likes: 0,
@@ -1865,24 +2321,26 @@
     };
 
     try {
-      await addDoc(collection(db, "tiktak_posts"), postPayload);
-      showToast("Ролик опубликован в общую ленту! 🚀");
-    } catch (e) {
+      const docRef = await addDoc(collection(db, "tiktak_posts"), postPayload);
+      prevPostSnapshots[docRef.id] = { likes: 0, comments: 0 };
+      showToast("Ролик опубликован для всех! 🚀");
+    } catch (_) {
       try {
         const newRef = rtdbPush(rtdbRef(rtdb, "tiktak_posts"));
         await rtdbSet(newRef, postPayload);
-        showToast("Ролик опубликован! 🚀");
-      } catch (err) {
+        prevPostSnapshots[newRef.key] = { likes: 0, comments: 0 };
+        showToast("Ролик опубликован для всех! 🚀");
+      } catch (__) {
         const localItem = { id: "local_" + Date.now(), isReal: true, ...postPayload };
-        localItem._resolvedVideoUrl = localVideoKey ? await getLocalMediaUrl(localVideoKey) : videoData;
+        localItem._resolvedVideoUrl = videoUrl || videoData || (localVideoKey ? await getLocalMediaUrl(localVideoKey) : "");
         realPosts.unshift(localItem);
         renderFeed();
-        showToast("Сохранено на устройстве");
+        showToast("Сохранено локально");
       }
     }
 
     btn.disabled = false;
-    btn.textContent = "Опубликовать ролик 🚀";
+    btn.textContent = "Опубликовать для всех 🚀";
     resetStudio();
     switchScreen("feed");
     document.getElementById("feed-container").scrollTo({ top: 0, behavior: "smooth" });
@@ -1944,9 +2402,9 @@
 
     document.getElementById("discover-grid").innerHTML = filtered.slice(0, 18).map(p => {
       const colors = THEMES[p.theme] || THEMES.neon;
-      const vSrc = p._resolvedVideoUrl || p.videoData || "";
+      const vSrc = p._resolvedVideoUrl || p.videoUrl || p.videoData || "";
       return `
-        <div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="switchScreen('feed')">
+        <div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openSpecificPostInViewer('${p.id}', [${JSON.stringify(p.id) ? "p" : ""}])">
           ${vSrc ? `<video src="${vSrc}" muted playsinline></video>` : (p.imageData ? `<img src="${p.imageData}" />` : "")}
           <div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || "Видео").slice(0, 32))}</div>
           <div class="grid-item-content" style="color:#a1a1aa;">@${escapeHtml(p.authorName)}</div>
@@ -2002,11 +2460,11 @@
       ? `<div style="grid-column:1/-1; text-align:center; color:#71717a; padding:20px;">Пока нет роликов</div>`
       : userPosts.map(p => {
           const colors = THEMES[p.theme] || THEMES.neon;
-          const vSrc = p._resolvedVideoUrl || p.videoData || "";
+          const vSrc = p._resolvedVideoUrl || p.videoUrl || p.videoData || "";
           return `
-            <div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="switchScreen('feed')">
+            <div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openProfilePost('${p.id}')">
               ${isMe ? `<button class="grid-delete-btn" onclick="event.stopPropagation(); deletePost('${p.id}')">✕</button>` : ""}
-              ${vSrc ? `<video src="${vSrc}" muted playsinline></video>` : (p.imageData ? `<img src="${p.imageData}" />` : "")}
+              ${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (p.imageData ? `<img src="${p.imageData}" />` : "")}
               <div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || "Видео").slice(0, 36))}</div>
               <div class="grid-item-content">❤️ ${p.likes || 0}</div>
             </div>
@@ -2041,6 +2499,7 @@
     return String(str).replace(/'/g, "\\'");
   }
 
+  renderNotificationsBadge();
   generateMorePosts(8);
   renderFeed();
   initCloud();
