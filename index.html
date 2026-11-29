@@ -5,985 +5,115 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ТикТак — Лента видео и мемов</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      background: #000;
-      color: #fff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      overflow: hidden;
-      height: 100dvh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    #app {
-      width: 100%;
-      max-width: 450px;
-      height: 100dvh;
-      background: #09090b;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      border-left: 1px solid #1f1f23;
-      border-right: 1px solid #1f1f23;
-    }
-
-    .top-bar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 30;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.82), transparent);
-      pointer-events: none;
-    }
-
-    .top-row {
-      width: 100%;
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .top-left-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .status-pill {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(24, 24, 27, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(8px);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .pill-btn {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(24, 24, 27, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      color: #fff;
-      cursor: pointer;
-      position: relative;
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .notif-badge {
-      background: #fe2c55;
-      color: #fff;
-      font-size: 10px;
-      font-weight: 900;
-      min-width: 16px;
-      height: 16px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 4px;
-    }
-
-    .notif-badge.hidden {
-      display: none;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #f59e0b;
-      flex-shrink: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; height: 100dvh; display: flex; justify-content: center; align-items: center; }
+    #app { width: 100%; max-width: 450px; height: 100dvh; background: #09090b; position: relative; overflow: hidden; display: flex; flex-direction: column; border-left: 1px solid #1f1f23; border-right: 1px solid #1f1f23; }
+    .top-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(to bottom, rgba(0,0,0,0.82), transparent); pointer-events: none; }
+    .top-row { width: 100%; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .top-left-group { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+    .status-pill { font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: rgba(24,24,27,0.88); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(8px); display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pill-btn { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(24,24,27,0.9); border: 1px solid rgba(255,255,255,0.22); color: #fff; cursor: pointer; position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
+    .notif-badge { background: #fe2c55; color: #fff; font-size: 10px; font-weight: 900; min-width: 16px; height: 16px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; }
+    .notif-badge.hidden { display: none; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
     .status-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
     .status-dot.error { background: #ef4444; }
-
-    .feed-tabs {
-      pointer-events: auto;
-      display: flex;
-      gap: 18px;
-      align-items: center;
-    }
-
-    .feed-tab {
-      background: none;
-      border: none;
-      color: rgba(255,255,255,0.6);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      padding-bottom: 4px;
-      position: relative;
-      transition: 0.2s;
-    }
-
-    .feed-tab.active {
-      color: #fff;
-    }
-
-    .feed-tab.active::after {
-      content: "";
-      position: absolute;
-      bottom: 0;
-      left: 25%;
-      right: 25%;
-      height: 3px;
-      background: #fff;
-      border-radius: 2px;
-    }
-
-    .notif-popover {
-      position: absolute;
-      top: 52px;
-      right: 12px;
-      width: 300px;
-      max-height: 360px;
-      background: #141417;
-      border: 1px solid #2e2e36;
-      border-radius: 16px;
-      z-index: 65;
-      box-shadow: 0 14px 36px rgba(0,0,0,0.75);
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .notif-popover.open {
-      display: flex;
-    }
-
-    .notif-header {
-      padding: 10px 12px;
-      border-bottom: 1px solid #27272a;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-      font-weight: 800;
-    }
-
-    .notif-list {
-      overflow-y: auto;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .notif-item {
-      background: #1d1d22;
-      border-radius: 12px;
-      padding: 9px 10px;
-      font-size: 12px;
-      line-height: 1.35;
-      cursor: pointer;
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-    }
-
-    .notif-item.unread {
-      border-left: 3px solid #fe2c55;
-      background: #241b22;
-    }
-
-    .notif-time {
-      font-size: 10px;
-      color: #a1a1aa;
-      margin-top: 2px;
-    }
-
-    .profile-viewer-bar {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      z-index: 35;
-      display: none;
-      justify-content: space-between;
-      align-items: center;
-      pointer-events: none;
-    }
-
-    .profile-viewer-bar.active {
-      display: flex;
-    }
-
-    .profile-viewer-bar button {
-      pointer-events: auto;
-    }
-
-    .screen {
-      flex: 1;
-      height: 100%;
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .screen.active {
-      display: flex;
-    }
-
-    #feed-container {
-      flex: 1;
-      overflow-y: scroll;
-      scroll-snap-type: y mandatory;
-      scrollbar-width: none;
-    }
-    #feed-container::-webkit-scrollbar {
-      display: none;
-    }
-
-    .video-card {
-      width: 100%;
-      height: 100dvh;
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-      position: relative;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      overflow: hidden;
-      user-select: none;
-      cursor: pointer;
-    }
-
-    .video-media {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      z-index: 1;
-    }
-
-    .video-vignette {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 32%, transparent 72%, rgba(0,0,0,0.45) 100%);
-      z-index: 2;
-      pointer-events: none;
-    }
-
-    .pause-indicator {
-      position: absolute;
-      z-index: 15;
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(255,255,255,0.2);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      font-size: 30px;
-      pointer-events: none;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-    }
-
-    .video-card.paused .pause-indicator {
-      display: flex;
-    }
-
-    .meme-overlay {
-      position: relative;
-      z-index: 5;
-      padding: 20px;
-      text-align: center;
-      max-width: 85%;
-      pointer-events: none;
-    }
-
-    .meme-overlay.has-video {
-      align-self: flex-start;
-      margin-top: 96px;
-    }
-
-    .meme-emoji {
-      font-size: 58px;
-      margin-bottom: 12px;
-      display: block;
-      filter: drop-shadow(0 6px 16px rgba(0,0,0,0.5));
-      animation: bounce 2.2s infinite ease-in-out;
-    }
-
-    @keyframes bounce {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-8px) scale(1.05); }
-    }
-
-    .meme-title {
-      font-size: 22px;
-      font-weight: 900;
-      line-height: 1.25;
-      text-shadow: 0 2px 12px rgba(0,0,0,0.85), 0 0 2px #000;
-      background: rgba(0,0,0,0.38);
-      padding: 10px 15px;
-      border-radius: 14px;
-      backdrop-filter: blur(4px);
-    }
-
-    .actions-col {
-      position: absolute;
-      right: 12px;
-      bottom: 84px;
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .avatar-wrap {
-      position: relative;
-      margin-bottom: 4px;
-      cursor: pointer;
-    }
-
-    .avatar-circle {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 2px solid #fff;
-      background: #27272a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      font-weight: 700;
-    }
-
-    .follow-badge {
-      position: absolute;
-      bottom: -7px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #fe2c55;
-      color: #fff;
-      font-size: 14px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: none;
-      cursor: pointer;
-    }
-
-    .follow-badge.subscribed {
-      background: #22c55e;
-    }
-
-    .action-btn {
-      background: none;
-      border: none;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-    }
-
-    .action-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: rgba(0,0,0,0.45);
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      transition: transform 0.15s;
-    }
-
-    .action-btn:active .action-icon {
-      transform: scale(0.85);
-    }
-
-    .action-btn.liked .action-icon {
-      color: #fe2c55;
-    }
-
-    .action-btn.delete-btn .action-icon {
-      background: rgba(239, 68, 68, 0.25);
-      border: 1px solid rgba(239, 68, 68, 0.5);
-    }
-
-    .action-count {
-      font-size: 11px;
-      font-weight: 600;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.85);
-    }
-
-    .video-meta {
-      position: absolute;
-      left: 14px;
-      right: 76px;
-      bottom: 78px;
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
-    }
-
-    .meta-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .real-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: rgba(34, 197, 94, 0.25);
-      border: 1px solid rgba(34, 197, 94, 0.6);
-      color: #86efac;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .audio-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: rgba(24, 24, 27, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #e4e4e7;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .local-only-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: rgba(245, 158, 11, 0.22);
-      border: 1px solid rgba(245, 158, 11, 0.55);
-      color: #fde68a;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .author-name {
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .video-caption {
-      font-size: 14px;
-      line-height: 1.35;
-      color: rgba(255,255,255,0.92);
-    }
-
-    .video-tags {
-      font-size: 13px;
-      font-weight: 700;
-      color: #38bdf8;
-    }
-
-    .double-tap-heart {
-      position: absolute;
-      font-size: 84px;
-      z-index: 25;
-      pointer-events: none;
-      animation: popHeart 0.7s ease-out forwards;
-    }
-
-    @keyframes popHeart {
-      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
-      50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
-      100% { transform: translate(-50%, -80%) scale(1); opacity: 0; }
-    }
-
-    .bottom-nav {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 62px;
-      background: #09090b;
-      border-top: 1px solid #27272a;
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      z-index: 40;
-    }
-
-    .nav-btn {
-      background: none;
-      border: none;
-      color: #71717a;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      font-size: 10px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .nav-btn.active {
-      color: #fff;
-    }
-
-    .nav-btn span.ico {
-      font-size: 20px;
-    }
-
-    .create-btn {
-      width: 44px;
-      height: 30px;
-      border-radius: 8px;
-      background: #fff;
-      color: #000;
-      font-size: 22px;
-      font-weight: 900;
-      border: none;
-      cursor: pointer;
-      box-shadow: -3px 0 0 #25f4ee, 3px 0 0 #fe2c55;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .page-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px 16px 88px;
-    }
-
-    .studio-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-
-    .studio-header h2 {
-      font-size: 20px;
-      font-weight: 900;
-    }
-
-    .studio-preview {
-      width: 100%;
-      height: 210px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #18181b, #27272a);
-      border: 1px solid #3f3f46;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
-      text-align: center;
-      padding: 16px;
-    }
-
-    .studio-preview video, .studio-preview img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      opacity: 0.85;
-    }
-
-    .studio-preview-content {
-      position: relative;
-      z-index: 3;
-      pointer-events: none;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.9);
-    }
-
-    .card-box {
-      background: #141417;
-      border: 1px solid #27272a;
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-
-    .section-title {
-      font-size: 13px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #a1a1aa;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .file-drop-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .file-tile {
-      background: #09090b;
-      border: 1px dashed #3f3f46;
-      border-radius: 14px;
-      padding: 12px 10px;
-      text-align: center;
-      cursor: pointer;
-      transition: 0.2s;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .file-tile.selected {
-      border-style: solid;
-      border-color: #22c55e;
-      background: rgba(34, 197, 94, 0.08);
-    }
-
-    .file-tile input[type="file"] {
-      display: none;
-    }
-
-    .file-tile-ico {
-      font-size: 22px;
-    }
-
-    .file-tile-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: #e4e4e7;
-    }
-
-    .file-tile-sub {
-      font-size: 10px;
-      color: #71717a;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .segmented-control {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      background: #09090b;
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid #27272a;
-      margin-bottom: 12px;
-    }
-
-    .seg-btn {
-      background: none;
-      border: none;
-      color: #a1a1aa;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 9px 6px;
-      border-radius: 9px;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-
-    .seg-btn.active {
-      background: #27272a;
-      color: #fff;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-    }
-
-    .slider-group {
-      background: #09090b;
-      border: 1px solid #27272a;
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-    }
-
-    .slider-header {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 6px;
-      color: #e4e4e7;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: #fe2c55;
-      cursor: pointer;
-    }
-
-    .input-field, .select-field, .textarea-field {
-      width: 100%;
-      background: #09090b;
-      border: 1px solid #3f3f46;
-      color: #fff;
-      border-radius: 12px;
-      padding: 11px 12px;
-      font-size: 14px;
-      margin-top: 6px;
-      margin-bottom: 12px;
-    }
-
-    .primary-btn {
-      width: 100%;
-      padding: 14px;
-      border-radius: 14px;
-      border: none;
-      background: linear-gradient(90deg, #fe2c55, #ff5e3a);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 6px 20px rgba(254, 44, 85, 0.35);
-    }
-
-    .secondary-btn {
-      padding: 8px 14px;
-      border-radius: 10px;
-      border: 1px solid #3f3f46;
-      background: #27272a;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .hint-note {
-      font-size: 11px;
-      color: #a1a1aa;
-      margin-bottom: 10px;
-      line-height: 1.35;
-    }
-
-    .drawer-backdrop {
-      position: absolute;
-      inset: 0;
-      background: rgba(0,0,0,0.6);
-      z-index: 50;
-      display: none;
-      flex-direction: column;
-      justify-content: flex-end;
-    }
-    .drawer-backdrop.open {
-      display: flex;
-    }
-
-    .drawer-panel {
-      background: #18181b;
-      border-top-left-radius: 20px;
-      border-top-right-radius: 20px;
-      height: 68%;
-      display: flex;
-      flex-direction: column;
-      padding: 14px;
-    }
-
-    .drawer-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 10px;
-      border-bottom: 1px solid #27272a;
-      font-weight: 800;
-    }
-
-    .comments-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 0;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .comment-item {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-    }
-
-    .comment-avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: #27272a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .comment-body {
-      flex: 1;
-      background: #27272a;
-      padding: 8px 12px;
-      border-radius: 12px;
-    }
-
-    .comment-author {
-      font-size: 12px;
-      font-weight: 700;
-      color: #a1a1aa;
-      margin-bottom: 2px;
-    }
-
-    .comment-text {
-      font-size: 14px;
-    }
-
-    .comment-form {
-      display: flex;
-      gap: 8px;
-      padding-top: 8px;
-      border-top: 1px solid #27272a;
-    }
-
-    .comment-form input {
-      flex: 1;
-      background: #09090b;
-      border: 1px solid #3f3f46;
-      border-radius: 999px;
-      padding: 10px 14px;
-      color: #fff;
-      font-size: 14px;
-    }
-
-    .comment-form button {
-      background: #fe2c55;
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 0 16px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .grid-posts {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-top: 12px;
-    }
-
-    .grid-item {
-      aspect-ratio: 9 / 14;
-      background: #27272a;
-      border-radius: 10px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: relative;
-      overflow: hidden;
-      cursor: pointer;
-    }
-
-    .grid-item img, .grid-item video {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      opacity: 0.72;
-    }
-
-    .grid-item-content {
-      position: relative;
-      z-index: 2;
-      font-size: 11px;
-      font-weight: 700;
-      text-shadow: 0 1px 4px #000;
-    }
-
-    .grid-delete-btn {
-      position: absolute;
-      top: 5px;
-      right: 5px;
-      z-index: 5;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(239, 68, 68, 0.85);
-      color: #fff;
-      font-size: 12px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .toast {
-      position: absolute;
-      top: 90px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #27272a;
-      color: #fff;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      z-index: 90;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-      display: none;
-      white-space: nowrap;
-      max-width: 92%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .feed-tabs { pointer-events: auto; display: flex; gap: 18px; align-items: center; }
+    .feed-tab { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 15px; font-weight: 700; cursor: pointer; padding-bottom: 4px; position: relative; }
+    .feed-tab.active { color: #fff; }
+    .feed-tab.active::after { content: ""; position: absolute; bottom: 0; left: 25%; right: 25%; height: 3px; background: #fff; border-radius: 2px; }
+    .notif-popover { position: absolute; top: 52px; right: 12px; width: 300px; max-height: 360px; background: #141417; border: 1px solid #2e2e36; border-radius: 16px; z-index: 65; box-shadow: 0 14px 36px rgba(0,0,0,0.75); display: none; flex-direction: column; overflow: hidden; }
+    .notif-popover.open { display: flex; }
+    .notif-header { padding: 10px 12px; border-bottom: 1px solid #27272a; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; }
+    .notif-list { overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+    .notif-item { background: #1d1d22; border-radius: 12px; padding: 9px 10px; font-size: 12px; line-height: 1.35; cursor: pointer; display: flex; gap: 8px; align-items: flex-start; }
+    .notif-item.unread { border-left: 3px solid #fe2c55; background: #241b22; }
+    .notif-time { font-size: 10px; color: #a1a1aa; margin-top: 2px; }
+    .profile-viewer-bar { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 35; display: none; justify-content: space-between; align-items: center; pointer-events: none; }
+    .profile-viewer-bar.active { display: flex; }
+    .profile-viewer-bar button { pointer-events: auto; }
+    .screen { flex: 1; height: 100%; display: none; flex-direction: column; overflow: hidden; }
+    .screen.active { display: flex; }
+    #feed-container { flex: 1; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+    #feed-container::-webkit-scrollbar { display: none; }
+    .video-card { width: 100%; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; cursor: pointer; }
+    .video-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+    .video-vignette { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 32%, transparent 72%, rgba(0,0,0,0.45) 100%); z-index: 2; pointer-events: none; }
+    .pause-indicator { position: absolute; z-index: 15; width: 72px; height: 72px; border-radius: 50%; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.2); display: none; align-items: center; justify-content: center; font-size: 30px; pointer-events: none; }
+    .video-card.paused .pause-indicator { display: flex; }
+    .meme-overlay { position: relative; z-index: 5; padding: 20px; text-align: center; max-width: 85%; pointer-events: none; }
+    .meme-overlay.has-video { align-self: flex-start; margin-top: 96px; }
+    .meme-emoji { font-size: 58px; margin-bottom: 12px; display: block; }
+    .meme-title { font-size: 22px; font-weight: 900; line-height: 1.25; text-shadow: 0 2px 12px rgba(0,0,0,0.85); background: rgba(0,0,0,0.38); padding: 10px 15px; border-radius: 14px; }
+    .actions-col { position: absolute; right: 12px; bottom: 84px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .avatar-wrap { position: relative; margin-bottom: 4px; cursor: pointer; }
+    .avatar-circle { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff; background: #27272a; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
+    .follow-badge { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); width: 20px; height: 20px; border-radius: 50%; background: #fe2c55; color: #fff; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; }
+    .follow-badge.subscribed { background: #22c55e; }
+    .action-btn { background: none; border: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    .action-icon { width: 42px; height: 42px; border-radius: 50%; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .action-btn.liked .action-icon { color: #fe2c55; }
+    .action-btn.delete-btn .action-icon { background: rgba(239,68,68,0.25); border: 1px solid rgba(239,68,68,0.5); }
+    .action-count { font-size: 11px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
+    .video-meta { position: absolute; left: 14px; right: 76px; bottom: 78px; z-index: 20; display: flex; flex-direction: column; gap: 5px; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+    .meta-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .real-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(34,197,94,0.25); border: 1px solid rgba(34,197,94,0.6); color: #86efac; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .audio-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(24,24,27,0.72); border: 1px solid rgba(255,255,255,0.18); color: #e4e4e7; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+    .local-only-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(245,158,11,0.22); border: 1px solid rgba(245,158,11,0.55); color: #fde68a; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .author-name { font-size: 16px; font-weight: 800; cursor: pointer; }
+    .video-caption { font-size: 14px; line-height: 1.35; color: rgba(255,255,255,0.92); }
+    .video-tags { font-size: 13px; font-weight: 700; color: #38bdf8; }
+    .double-tap-heart { position: absolute; font-size: 84px; z-index: 25; pointer-events: none; animation: popHeart 0.7s ease-out forwards; }
+    @keyframes popHeart { 0% { transform: translate(-50%,-50%) scale(0.3); opacity: 1; } 50% { transform: translate(-50%,-50%) scale(1.2); opacity: 1; } 100% { transform: translate(-50%,-80%) scale(1); opacity: 0; } }
+    .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 62px; background: #09090b; border-top: 1px solid #27272a; display: flex; justify-content: space-around; align-items: center; z-index: 40; }
+    .nav-btn { background: none; border: none; color: #71717a; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; cursor: pointer; }
+    .nav-btn.active { color: #fff; }
+    .nav-btn span.ico { font-size: 20px; }
+    .create-btn { width: 44px; height: 30px; border-radius: 8px; background: #fff; color: #000; font-size: 22px; font-weight: 900; border: none; cursor: pointer; box-shadow: -3px 0 0 #25f4ee, 3px 0 0 #fe2c55; display: flex; align-items: center; justify-content: center; }
+    .page-scroll { flex: 1; overflow-y: auto; padding: 20px 16px 88px; }
+    .studio-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .studio-header h2 { font-size: 20px; font-weight: 900; }
+    .studio-preview { width: 100%; height: 200px; border-radius: 18px; background: linear-gradient(135deg, #18181b, #27272a); border: 1px solid #3f3f46; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 14px; text-align: center; padding: 16px; }
+    .studio-preview video, .studio-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
+    .studio-preview-content { position: relative; z-index: 3; pointer-events: none; text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
+    .card-box { background: #141417; border: 1px solid #27272a; border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+    .section-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #a1a1aa; margin-bottom: 12px; }
+    .file-drop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .file-tile { background: #09090b; border: 1px dashed #3f3f46; border-radius: 14px; padding: 12px 10px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .file-tile.selected { border-style: solid; border-color: #22c55e; background: rgba(34,197,94,0.08); }
+    .file-tile input[type="file"] { display: none; }
+    .file-tile-ico { font-size: 22px; }
+    .file-tile-label { font-size: 12px; font-weight: 700; color: #e4e4e7; }
+    .file-tile-sub { font-size: 10px; color: #71717a; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .segmented-control { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #09090b; padding: 4px; border-radius: 12px; border: 1px solid #27272a; margin-bottom: 12px; }
+    .seg-btn { background: none; border: none; color: #a1a1aa; font-size: 11px; font-weight: 700; padding: 9px 6px; border-radius: 9px; cursor: pointer; }
+    .seg-btn.active { background: #27272a; color: #fff; }
+    .slider-group { background: #09090b; border: 1px solid #27272a; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+    .slider-header { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #e4e4e7; }
+    input[type="range"] { width: 100%; accent-color: #fe2c55; cursor: pointer; }
+    .input-field, .select-field, .textarea-field { width: 100%; background: #09090b; border: 1px solid #3f3f46; color: #fff; border-radius: 12px; padding: 11px 12px; font-size: 14px; margin-top: 6px; margin-bottom: 12px; }
+    .primary-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; background: linear-gradient(90deg, #fe2c55, #ff5e3a); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .secondary-btn { padding: 8px 14px; border-radius: 10px; border: 1px solid #3f3f46; background: #27272a; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .hint-note { font-size: 11px; color: #a1a1aa; margin-bottom: 10px; line-height: 1.35; }
+    .drawer-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; display: none; flex-direction: column; justify-content: flex-end; }
+    .drawer-backdrop.open { display: flex; }
+    .drawer-panel { background: #18181b; border-top-left-radius: 20px; border-top-right-radius: 20px; height: 68%; display: flex; flex-direction: column; padding: 14px; }
+    .drawer-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #27272a; font-weight: 800; }
+    .comments-list { flex: 1; overflow-y: auto; padding: 12px 0; display: flex; flex-direction: column; gap: 12px; }
+    .comment-item { display: flex; gap: 10px; align-items: flex-start; }
+    .comment-avatar { width: 34px; height: 34px; border-radius: 50%; background: #27272a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .comment-body { flex: 1; background: #27272a; padding: 8px 12px; border-radius: 12px; }
+    .comment-author { font-size: 12px; font-weight: 700; color: #a1a1aa; margin-bottom: 2px; }
+    .comment-text { font-size: 14px; }
+    .comment-form { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid #27272a; }
+    .comment-form input { flex: 1; background: #09090b; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; color: #fff; font-size: 14px; }
+    .comment-form button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 0 16px; font-weight: 800; cursor: pointer; }
+    .grid-posts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+    .grid-item { aspect-ratio: 9 / 14; background: #27272a; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; cursor: pointer; }
+    .grid-item img, .grid-item video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; }
+    .grid-item-content { position: relative; z-index: 2; font-size: 11px; font-weight: 700; text-shadow: 0 1px 4px #000; }
+    .grid-delete-btn { position: absolute; top: 5px; right: 5px; z-index: 5; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(239,68,68,0.85); color: #fff; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 90; box-shadow: 0 6px 20px rgba(0,0,0,0.5); display: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
   </style>
 </head>
 <body>
@@ -1074,7 +204,7 @@
         </div>
 
         <div class="hint-note">
-          Без подключённого Firebase Storage в общую базу быстро уходят лёгкие видео (до ~650 КБ). Большие видео сохраняются у тебя на устройстве, чтобы публикация не зависала.
+          Без подключённого Storage в общую базу помещается только лёгкий ролик (~до 780 КБ). Выбери нужный отрезок и сильное сжатие ниже, чтобы видео дошло до друзей.
         </div>
 
         <label style="font-size:12px; color:#a1a1aa;">Фон (если ролик без видео и фото)</label>
@@ -1085,6 +215,37 @@
           <option value="fire">Огненный вайб</option>
           <option value="purple">Космос</option>
         </select>
+      </div>
+
+      <div class="card-box" id="trim-settings-box" style="display:none;">
+        <div class="section-title">✂️ Обрезка и сжатие для всех</div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Начало ролика</span>
+            <span id="trim-start-val">0.0 с</span>
+          </div>
+          <input type="range" id="trim-start" min="0" max="10" step="0.5" value="0" oninput="onTrimChange()" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Длительность кусочка</span>
+            <span id="trim-duration-val">3.5 с</span>
+          </div>
+          <input type="range" id="trim-duration" min="1" max="12" step="0.5" value="3.5" oninput="onTrimChange()" />
+        </div>
+
+        <div class="slider-group" style="margin-bottom:0;">
+          <div class="slider-header">
+            <span>Качество / сжатие для ленты</span>
+            <span id="trim-quality-val">Сильное сжатие (220px)</span>
+          </div>
+          <select id="trim-quality" class="select-field" style="margin-bottom:0;" onchange="onTrimChange()">
+            <option value="ultra" selected>Сильное сжатие — максимум шансов уйти всем (220px)</option>
+            <option value="balanced">Среднее сжатие — чуть чётче (280px)</option>
+          </select>
+        </div>
       </div>
 
       <div class="card-box">
@@ -1228,9 +389,7 @@
       const req = indexedDB.open("tiktak_media_db", 1);
       req.onupgradeneeded = () => {
         const database = req.result;
-        if (!database.objectStoreNames.contains("media")) {
-          database.createObjectStore("media");
-        }
+        if (!database.objectStoreNames.contains("media")) database.createObjectStore("media");
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -1246,9 +405,7 @@
         tx.oncomplete = () => resolve(true);
         tx.onerror = () => reject(tx.error);
       });
-    } catch (_) {
-      return false;
-    }
+    } catch (_) { return false; }
   }
 
   async function deleteLocalMedia(key) {
@@ -1267,33 +424,157 @@
       return new Promise((resolve) => {
         const tx = database.transaction("media", "readonly");
         const req = tx.objectStore("media").get(key);
-        req.onsuccess = () => {
-          if (req.result instanceof Blob) {
-            resolve(URL.createObjectURL(req.result));
-          } else {
-            resolve("");
-          }
-        };
+        req.onsuccess = () => resolve(req.result instanceof Blob ? URL.createObjectURL(req.result) : "");
         req.onerror = () => resolve("");
       });
-    } catch (_) {
-      return "";
-    }
+    } catch (_) { return ""; }
   }
 
-  // Быстрая загрузка в Storage с защитой от зависаний (таймаут 6 сек)
   async function uploadFileFast(file, folder) {
     try {
       const ext = (file.name.split(".").pop() || "bin").toLowerCase();
       const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const fileRef = storageRef(storage, path);
+      const up = uploadBytes(fileRef, file).then(() => getDownloadURL(fileRef));
+      const tm = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 5000));
+      return await Promise.race([up, tm]);
+    } catch (_) { return ""; }
+  }
 
-      const uploadPromise = uploadBytes(fileRef, file).then(() => getDownloadURL(fileRef));
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 6000));
-      return await Promise.race([uploadPromise, timeoutPromise]);
-    } catch (_) {
-      return "";
+  let sourceVideoDuration = 10;
+
+  function formatSec(v) {
+    return Number(v).toFixed(1) + " с";
+  }
+
+  window.onTrimChange = function() {
+    const startEl = document.getElementById("trim-start");
+    const durEl = document.getElementById("trim-duration");
+    const qualEl = document.getElementById("trim-quality");
+    if (!startEl || !durEl || !qualEl) return;
+
+    let startSec = Number(startEl.value) || 0;
+    let durSec = Number(durEl.value) || 3.5;
+
+    if (startSec >= sourceVideoDuration) {
+      startSec = Math.max(0, sourceVideoDuration - 1);
+      startEl.value = String(startSec);
     }
+    if (startSec + durSec > sourceVideoDuration) {
+      durSec = Math.max(1, Number((sourceVideoDuration - startSec).toFixed(1)));
+      durEl.value = String(durSec);
+    }
+
+    document.getElementById("trim-start-val").textContent = formatSec(startSec);
+    document.getElementById("trim-duration-val").textContent = formatSec(durSec);
+    document.getElementById("trim-quality-val").textContent =
+      qualEl.value === "ultra" ? "Сильное сжатие (220px)" : "Среднее сжатие (280px)";
+
+    const prevVid = document.getElementById("preview-video");
+    if (prevVid && prevVid.src) prevVid.currentTime = startSec;
+  };
+
+  function setupTrimControlsForFile(videoFile) {
+    const box = document.getElementById("trim-settings-box");
+    if (!box) return;
+    if (!videoFile) {
+      box.style.display = "none";
+      return;
+    }
+    box.style.display = "block";
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.src = URL.createObjectURL(videoFile);
+    probe.onloadedmetadata = () => {
+      sourceVideoDuration = Math.max(1, Number((probe.duration || 10).toFixed(1)));
+      URL.revokeObjectURL(probe.src);
+      const startEl = document.getElementById("trim-start");
+      const durEl = document.getElementById("trim-duration");
+      startEl.max = String(Math.max(0, sourceVideoDuration - 0.5));
+      startEl.value = "0";
+      durEl.max = String(Math.min(12, sourceVideoDuration));
+      durEl.value = String(Math.min(3.5, Number(durEl.max)));
+      onTrimChange();
+    };
+  }
+
+  function trimAndCompressVideo(file, startSec = 0, durationSec = 3.5, qualityMode = "ultra") {
+    return new Promise((resolve) => {
+      try {
+        if (typeof MediaRecorder === "undefined") { resolve(""); return; }
+        const url = URL.createObjectURL(file);
+        const video = document.createElement("video");
+        video.src = url;
+        video.muted = false;
+        video.playsInline = true;
+
+        const targetW = qualityMode === "balanced" ? 280 : 220;
+        const fps = qualityMode === "balanced" ? 14 : 12;
+        const videoBits = qualityMode === "balanced" ? 180000 : 115000;
+        const audioBits = qualityMode === "balanced" ? 40000 : 32000;
+
+        video.onloadedmetadata = () => {
+          const safeStart = Math.min(Math.max(0, startSec), Math.max(0, (video.duration || 1) - 0.5));
+          const maxDur = Math.max(0.5, Math.min(durationSec, (video.duration || safeStart + durationSec) - safeStart));
+          const ratio = (video.videoHeight || 480) / (video.videoWidth || 270);
+          const targetH = Math.max(120, Math.round(targetW * ratio));
+
+          const canvas = document.createElement("canvas");
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext("2d");
+
+          const canvasStream = canvas.captureStream(fps);
+          if (video.captureStream) {
+            const vStream = video.captureStream();
+            vStream.getAudioTracks().forEach(t => canvasStream.addTrack(t));
+          }
+
+          const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus") ? "video/webm;codecs=vp8,opus" : "video/webm";
+          const recorder = new MediaRecorder(canvasStream, { mimeType, videoBitsPerSecond: videoBits, audioBitsPerSecond: audioBits });
+          const chunks = [];
+          recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+          let finished = false;
+          const stopAll = () => {
+            if (finished) return;
+            finished = true;
+            video.pause();
+            if (recorder.state !== "inactive") {
+              try { recorder.stop(); } catch (_) {}
+            }
+          };
+
+          recorder.onstop = () => {
+            URL.revokeObjectURL(url);
+            const blob = new Blob(chunks, { type: mimeType });
+            if (!blob.size || blob.size > 780 * 1024) { resolve(""); return; }
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => resolve("");
+            reader.readAsDataURL(blob);
+          };
+
+          const drawLoop = () => {
+            if (finished) return;
+            ctx.drawImage(video, 0, 0, targetW, targetH);
+            if (video.ended || (video.currentTime - safeStart) >= maxDur) stopAll();
+            else requestAnimationFrame(drawLoop);
+          };
+
+          video.currentTime = safeStart;
+          video.onseeked = () => {
+            if (finished) return;
+            recorder.start(200);
+            video.play().then(() => {
+              drawLoop();
+              setTimeout(stopAll, Math.ceil((maxDur + 1.2) * 1000));
+            }).catch(() => { URL.revokeObjectURL(url); resolve(""); });
+          };
+        };
+        video.onerror = () => { URL.revokeObjectURL(url); resolve(""); };
+      } catch (_) { resolve(""); }
+    });
   }
 
   let localProfile = JSON.parse(localStorage.getItem("tiktak_user") || "null") || {
@@ -1314,16 +595,10 @@
   }
 
   function addNotification({ type, text, postId, authorId }) {
-    const item = {
+    notifications.unshift({
       id: "notif_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-      type,
-      text,
-      postId: postId || "",
-      authorId: authorId || "",
-      read: false,
-      createdAt: Date.now()
-    };
-    notifications.unshift(item);
+      type, text, postId: postId || "", authorId: authorId || "", read: false, createdAt: Date.now()
+    });
     saveNotifications();
     renderNotificationsList();
     showToast(text);
@@ -1336,31 +611,20 @@
     if (unreadCount > 0) {
       badge.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
       badge.classList.remove("hidden");
-    } else {
-      badge.classList.add("hidden");
-    }
+    } else badge.classList.add("hidden");
   }
 
   function renderNotificationsList() {
     const list = document.getElementById("notif-list");
     if (!list) return;
     if (notifications.length === 0) {
-      list.innerHTML = `<div style="padding:18px; text-align:center; color:#71717a; font-size:12px;">Пока новых уведомлений нет. Здесь появятся лайки, комментарии и ролики подписок 🔔</div>`;
+      list.innerHTML = `<div style="padding:18px; text-align:center; color:#71717a; font-size:12px;">Пока новых уведомлений нет 🔔</div>`;
       return;
     }
-
     list.innerHTML = notifications.map(n => {
       const ico = n.type === "like" ? "❤️" : (n.type === "comment" ? "💬" : "🎬");
       const timeStr = new Date(n.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      return `
-        <div class="notif-item ${n.read ? "" : "unread"}" onclick="handleNotificationClick('${n.id}', '${n.postId || ""}')">
-          <div style="font-size:16px;">${ico}</div>
-          <div style="flex:1;">
-            <div>${escapeHtml(n.text)}</div>
-            <div class="notif-time">${timeStr}</div>
-          </div>
-        </div>
-      `;
+      return `<div class="notif-item ${n.read ? "" : "unread"}" onclick="handleNotificationClick('${n.id}', '${n.postId || ""}')"><div style="font-size:16px;">${ico}</div><div style="flex:1;"><div>${escapeHtml(n.text)}</div><div class="notif-time">${timeStr}</div></div></div>`;
     }).join("");
   }
 
@@ -1380,81 +644,45 @@
 
   window.handleNotificationClick = function(notifId, postId) {
     const n = notifications.find(x => x.id === notifId);
-    if (n) {
-      n.read = true;
-      saveNotifications();
-    }
+    if (n) { n.read = true; saveNotifications(); }
     document.getElementById("notif-popover").classList.remove("open");
-    if (postId) {
-      openSpecificPostInViewer(postId, [...realPosts, ...generatedPosts]);
-    }
+    if (postId) openSpecificPostInViewer(postId, [...realPosts, ...generatedPosts]);
   };
 
-  document.addEventListener("click", () => {
-    document.getElementById("notif-popover")?.classList.remove("open");
-  });
+  document.addEventListener("click", () => { document.getElementById("notif-popover")?.classList.remove("open"); });
 
   function detectActivityFromCloudPosts(items) {
     const isFirstLoad = Object.keys(prevPostSnapshots).length === 0;
     const nextSnapshots = {};
-
     for (const p of items) {
       const likesCount = Number(p.likes || 0);
       const commentsArr = Array.isArray(p.comments) ? p.comments : [];
       const commentsCount = commentsArr.length;
       nextSnapshots[p.id] = { likes: likesCount, comments: commentsCount };
-
       if (isFirstLoad) continue;
-
       const prev = prevPostSnapshots[p.id];
       if (!prev) {
         if (p.authorId !== localProfile.uid && localProfile.following.includes(p.authorId)) {
-          addNotification({
-            type: "post",
-            text: `@${p.authorName || "Автор"} выложил новый ролик: «${(p.title || "Видео").slice(0, 32)}»`,
-            postId: p.id,
-            authorId: p.authorId
-          });
+          addNotification({ type: "post", text: `@${p.authorName || "Автор"} выложил новый ролик: «${(p.title || "Видео").slice(0, 32)}»`, postId: p.id, authorId: p.authorId });
         }
       } else if (p.authorId === localProfile.uid) {
         if (likesCount > prev.likes) {
-          addNotification({
-            type: "like",
-            text: `Кто-то лайкнул ваш ролик «${(p.title || "Видео").slice(0, 28)}» (всего ❤️ ${likesCount})`,
-            postId: p.id
-          });
+          addNotification({ type: "like", text: `Кто-то лайкнул ваш ролик «${(p.title || "Видео").slice(0, 28)}» (всего ❤️ ${likesCount})`, postId: p.id });
         }
         if (commentsCount > prev.comments) {
           const lastC = commentsArr[commentsArr.length - 1];
           const who = lastC?.author ? `@${lastC.author}` : "Кто-то";
           const snippet = lastC?.text ? `: «${String(lastC.text).slice(0, 30)}»` : "";
-          addNotification({
-            type: "comment",
-            text: `${who} прокомментировал ваш ролик${snippet}`,
-            postId: p.id
-          });
+          addNotification({ type: "comment", text: `${who} прокомментировал ваш ролик${snippet}`, postId: p.id });
         }
       }
     }
-
     prevPostSnapshots = nextSnapshots;
   }
 
-  let cloudMode = "connecting";
-  let realPosts = [];
-  let generatedPosts = [];
-  let usersMap = {};
-  let feedMode = "foryou";
-  let activeCommentPostId = null;
-  let viewedUserId = localProfile.uid;
-  let profileViewerPosts = null;
+  let cloudMode = "connecting", realPosts = [], generatedPosts = [], usersMap = {}, feedMode = "foryou", activeCommentPostId = null, viewedUserId = localProfile.uid, profileViewerPosts = null;
   let likedPosts = new Set(JSON.parse(localStorage.getItem("tiktak_likes") || "[]"));
-  let globalSoundEnabled = false;
-  let activeAudioEl = null;
-  let currentVisiblePostId = null;
-  let isCurrentVideoPaused = false;
-  let tapTimeout = null;
-  let studioSoundMode = "original";
+  let globalSoundEnabled = false, activeAudioEl = null, currentVisiblePostId = null, isCurrentVideoPaused = false, tapTimeout = null, studioSoundMode = "original";
 
   const THEMES = {
     neon: ["#ff007f", "#7928ca", "#00d4ff"],
@@ -1494,17 +722,14 @@
     document.getElementById("smode-original").classList.toggle("active", mode === "original");
     document.getElementById("smode-music").classList.toggle("active", mode === "music");
     document.getElementById("smode-muted").classList.toggle("active", mode === "muted");
-
     document.getElementById("original-vol-box").style.display = mode === "muted" ? "none" : "block";
     document.getElementById("music-settings-box").style.display = mode === "music" ? "block" : "none";
     updateStudioPreview();
   };
 
   window.onVolumeChange = function() {
-    const vVol = document.getElementById("video-volume").value;
-    const mVol = document.getElementById("music-volume").value;
-    document.getElementById("video-vol-val").textContent = vVol + "%";
-    document.getElementById("music-vol-val").textContent = mVol + "%";
+    document.getElementById("video-vol-val").textContent = document.getElementById("video-volume").value + "%";
+    document.getElementById("music-vol-val").textContent = document.getElementById("music-volume").value + "%";
     updateStudioPreview();
   };
 
@@ -1512,19 +737,17 @@
     const vFile = document.getElementById("post-video").files?.[0];
     const iFile = document.getElementById("post-image").files?.[0];
     const aFile = document.getElementById("post-audio").files?.[0];
+    setupTrimControlsForFile(vFile);
 
     document.getElementById("tile-video").classList.toggle("selected", Boolean(vFile));
     document.getElementById("video-file-name").textContent = vFile ? `${vFile.name} (${(vFile.size / 1024 / 1024).toFixed(1)} МБ)` : "MP4 / MOV / WebM";
-
     document.getElementById("tile-image").classList.toggle("selected", Boolean(iFile));
     document.getElementById("image-file-name").textContent = iFile ? iFile.name : "JPG / PNG / WebP";
-
     document.getElementById("tile-audio").classList.toggle("selected", Boolean(aFile));
     document.getElementById("audio-file-name").textContent = aFile ? aFile.name : "MP3 / WAV / M4A / OGG";
 
     const prevVid = document.getElementById("preview-video");
     const prevImg = document.getElementById("preview-image");
-
     if (vFile) {
       prevVid.src = URL.createObjectURL(vFile);
       prevVid.style.display = "block";
@@ -1546,22 +769,15 @@
     const title = document.getElementById("post-title").value.trim() || "Предпросмотр твоего ролика";
     const theme = document.getElementById("post-theme").value;
     const colors = THEMES[theme] || THEMES.neon;
-    const previewBox = document.getElementById("studio-preview");
-    previewBox.style.background = `linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]})`;
-
+    document.getElementById("studio-preview").style.background = `linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]})`;
     document.getElementById("preview-emoji").textContent = emoji;
     document.getElementById("preview-title").textContent = title;
-
     const vVol = document.getElementById("video-volume").value;
     const mVol = document.getElementById("music-volume").value;
     const hint = document.getElementById("preview-sound-hint");
-    if (studioSoundMode === "muted") {
-      hint.textContent = "🔇 Без звука";
-    } else if (studioSoundMode === "music") {
-      hint.textContent = `🔊 Видео ${vVol}% + 🎵 Музыка ${mVol}%`;
-    } else {
-      hint.textContent = `🔊 Оригинальный звук видео (${vVol}%)`;
-    }
+    if (studioSoundMode === "muted") hint.textContent = "🔇 Без звука";
+    else if (studioSoundMode === "music") hint.textContent = `🔊 Видео ${vVol}% + 🎵 Музыка ${mVol}%`;
+    else hint.textContent = `🔊 Оригинальный звук видео (${vVol}%)`;
   };
 
   window.resetStudio = function() {
@@ -1573,6 +789,7 @@
     document.getElementById("post-emoji").value = "🎬";
     document.getElementById("video-volume").value = 100;
     document.getElementById("music-volume").value = 60;
+    document.getElementById("trim-settings-box").style.display = "none";
     onVolumeChange();
     setStudioSoundMode("original");
     onStudioMediaChange();
@@ -1589,21 +806,14 @@
   };
 
   function stopAllMediaAudio() {
-    if (activeAudioEl) {
-      activeAudioEl.pause();
-      activeAudioEl.currentTime = 0;
-      activeAudioEl = null;
-    }
-    document.querySelectorAll(".video-card video").forEach(v => {
-      v.muted = true;
-    });
+    if (activeAudioEl) { activeAudioEl.pause(); activeAudioEl.currentTime = 0; activeAudioEl = null; }
+    document.querySelectorAll(".video-card video").forEach(v => { v.muted = true; });
   }
 
   async function applyMediaPlaybackForVisibleCard() {
     stopAllMediaAudio();
     isCurrentVideoPaused = false;
     document.querySelectorAll(".video-card").forEach(c => c.classList.remove("paused"));
-
     const pool = profileViewerPosts || [...realPosts, ...generatedPosts];
     const post = pool.find(p => p.id === currentVisiblePostId);
     const cardEl = currentVisiblePostId ? document.querySelector(`.video-card[data-post-id="${currentVisiblePostId}"]`) : null;
@@ -1616,9 +826,7 @@
     const musicVol = typeof post.musicVolume === "number" ? post.musicVolume / 100 : 0.6;
 
     let audioSrc = post.audioUrl || post.audioData || "";
-    if (!audioSrc && post.localAudioKey) {
-      audioSrc = await getLocalMediaUrl(post.localAudioKey);
-    }
+    if (!audioSrc && post.localAudioKey) audioSrc = await getLocalMediaUrl(post.localAudioKey);
 
     if (videoEl) {
       videoEl.volume = Math.max(0, Math.min(1, videoVol));
@@ -1626,9 +834,7 @@
       if (!isMutedByPost && globalSoundEnabled && videoVol > 0) {
         videoEl.muted = false;
         videoEl.play().catch(() => {});
-      } else {
-        videoEl.muted = true;
-      }
+      } else videoEl.muted = true;
     }
 
     if (!isMutedByPost && globalSoundEnabled && audioSrc && musicVol > 0) {
@@ -1644,10 +850,8 @@
     const cardEl = document.querySelector(`.video-card[data-post-id="${postId}"]`);
     if (!cardEl) return;
     const videoEl = cardEl.querySelector("video");
-
     isCurrentVideoPaused = !isCurrentVideoPaused;
     cardEl.classList.toggle("paused", isCurrentVideoPaused);
-
     if (isCurrentVideoPaused) {
       if (videoEl) videoEl.pause();
       if (activeAudioEl) activeAudioEl.pause();
@@ -1658,42 +862,20 @@
   };
 
   window.handleCardTap = function(e, postId) {
-    if (e.target.closest("button") || e.target.closest(".avatar-wrap") || e.target.closest(".author-name")) {
-      return;
-    }
-    if (tapTimeout) {
-      clearTimeout(tapTimeout);
-      tapTimeout = null;
-      handleDoubleTap(e, postId);
-    } else {
-      tapTimeout = setTimeout(() => {
-        tapTimeout = null;
-        toggleCardPause(postId);
-      }, 230);
-    }
+    if (e.target.closest("button") || e.target.closest(".avatar-wrap") || e.target.closest(".author-name")) return;
+    if (tapTimeout) { clearTimeout(tapTimeout); tapTimeout = null; handleDoubleTap(e, postId); }
+    else tapTimeout = setTimeout(() => { tapTimeout = null; toggleCardPause(postId); }, 230);
   };
 
   function generateMorePosts(count = 6) {
     for (let i = 0; i < count; i++) {
       const tpl = BOT_TEMPLATES[(generatedPosts.length + i) % BOT_TEMPLATES.length];
-      const id = "gen_" + (generatedPosts.length + 1);
       generatedPosts.push({
-        id,
-        isReal: false,
-        authorId: "bot_" + tpl.author,
-        authorName: tpl.author,
-        authorAvatar: tpl.emoji,
-        emoji: tpl.emoji,
-        title: tpl.title,
-        caption: "Рекомендации для тебя ✨",
-        tags: tpl.tags,
-        theme: tpl.theme,
-        soundMode: "original",
+        id: "gen_" + (generatedPosts.length + 1), isReal: false, authorId: "bot_" + tpl.author,
+        authorName: tpl.author, authorAvatar: tpl.emoji, emoji: tpl.emoji, title: tpl.title,
+        caption: "Рекомендации для тебя ✨", tags: tpl.tags, theme: tpl.theme, soundMode: "original",
         likes: Math.floor(120 + Math.random() * 4500),
-        comments: [
-          { author: "Гость_77", avatar: "🔥", text: "Жиза жизненная 😂" },
-          { author: "Алина", avatar: "✨", text: "Топ контент!" }
-        ],
+        comments: [{ author: "Гость_77", avatar: "🔥", text: "Жиза жизненная 😂" }, { author: "Алина", avatar: "✨", text: "Топ контент!" }],
         createdAt: Date.now() - i * 10000
       });
     }
@@ -1701,28 +883,16 @@
 
   async function hydrateLocalMediaUrls(posts) {
     for (const p of posts) {
-      if (p.videoUrl) {
-        p._resolvedVideoUrl = p.videoUrl;
-        p._isLocalOnlyVideo = false;
-      } else if (p.videoData) {
-        p._resolvedVideoUrl = p.videoData;
-        p._isLocalOnlyVideo = false;
-      } else if (p.localVideoKey) {
-        p._resolvedVideoUrl = await getLocalMediaUrl(p.localVideoKey);
-        p._isLocalOnlyVideo = Boolean(p._resolvedVideoUrl);
-      } else {
-        p._resolvedVideoUrl = "";
-        p._isLocalOnlyVideo = false;
-      }
+      if (p.videoUrl) { p._resolvedVideoUrl = p.videoUrl; p._isLocalOnlyVideo = false; }
+      else if (p.videoData) { p._resolvedVideoUrl = p.videoData; p._isLocalOnlyVideo = false; }
+      else if (p.localVideoKey) { p._resolvedVideoUrl = await getLocalMediaUrl(p.localVideoKey); p._isLocalOnlyVideo = Boolean(p._resolvedVideoUrl); }
+      else { p._resolvedVideoUrl = ""; p._isLocalOnlyVideo = false; }
     }
     return posts;
   }
 
   async function initCloud() {
-    try {
-      await signInAnonymously(auth);
-    } catch (_) {}
-
+    try { await signInAnonymously(auth); } catch (_) {}
     onAuthStateChanged(auth, (user) => {
       if (user && !localProfile.uid.startsWith("firebase_")) {
         localProfile.uid = "firebase_" + user.uid;
@@ -1740,76 +910,48 @@
         setCloudStatus("firestore", `Онлайн • Роликов: ${realPosts.length}`);
         renderFeed(currentVisiblePostId);
         renderDiscover();
-        if (document.getElementById("screen-profile").classList.contains("active")) {
-          renderProfile(viewedUserId);
-        }
-      }, () => {
-        initRealtimeFallback();
-      });
+        if (document.getElementById("screen-profile").classList.contains("active")) renderProfile(viewedUserId);
+      }, () => initRealtimeFallback());
 
       onSnapshot(collection(db, "tiktak_users"), (snap) => {
         snap.docs.forEach(d => { usersMap[d.id] = d.data(); });
         renderDiscover();
       });
-    } catch (_) {
-      initRealtimeFallback();
-    }
+    } catch (_) { initRealtimeFallback(); }
   }
 
   function initRealtimeFallback() {
     rtdbOnValue(rtdbRef(rtdb, "tiktak_posts"), async (snap) => {
       const val = snap.val() || {};
-      const items = Object.entries(val)
-        .map(([id, data]) => ({ id, isReal: true, ...data }))
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const items = Object.entries(val).map(([id, data]) => ({ id, isReal: true, ...data })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       detectActivityFromCloudPosts(items);
       realPosts = await hydrateLocalMediaUrls(items);
       setCloudStatus("rtdb", `Онлайн (RTDB) • Роликов: ${realPosts.length}`);
       renderFeed(currentVisiblePostId);
       renderDiscover();
-    }, () => {
-      setCloudStatus("offline", "Локальный режим");
-    });
+    }, () => setCloudStatus("offline", "Локальный режим"));
 
-    rtdbOnValue(rtdbRef(rtdb, "tiktak_users"), (snap) => {
-      usersMap = snap.val() || {};
-      renderDiscover();
-    });
+    rtdbOnValue(rtdbRef(rtdb, "tiktak_users"), (snap) => { usersMap = snap.val() || {}; renderDiscover(); });
   }
 
   async function syncUserProfileToCloud() {
     usersMap[localProfile.uid] = localProfile;
-    try {
-      await setDoc(doc(db, "tiktak_users", localProfile.uid), localProfile, { merge: true });
-    } catch (_) {}
-    try {
-      await rtdbSet(rtdbRef(rtdb, "tiktak_users/" + localProfile.uid), localProfile);
-    } catch (_) {}
+    try { await setDoc(doc(db, "tiktak_users", localProfile.uid), localProfile, { merge: true }); } catch (_) {}
+    try { await rtdbSet(rtdbRef(rtdb, "tiktak_users/" + localProfile.uid), localProfile); } catch (_) {}
   }
 
   function getActiveFeedPosts() {
-    if (profileViewerPosts && profileViewerPosts.length > 0) {
-      return profileViewerPosts;
-    }
+    if (profileViewerPosts && profileViewerPosts.length > 0) return profileViewerPosts;
     const combined = [...realPosts, ...generatedPosts];
-    if (feedMode === "following") {
-      return combined.filter(p => localProfile.following.includes(p.authorId) || p.authorId === localProfile.uid);
-    }
+    if (feedMode === "following") return combined.filter(p => localProfile.following.includes(p.authorId) || p.authorId === localProfile.uid);
     return combined;
   }
 
   window.renderFeed = function(scrollToPostId = null) {
     const container = document.getElementById("feed-container");
     const posts = getActiveFeedPosts();
-
     if (posts.length === 0 && feedMode === "following" && !profileViewerPosts) {
-      container.innerHTML = `
-        <div class="video-card" style="flex-direction:column; padding:32px; text-align:center; gap:14px;">
-          <div style="font-size:48px;">👥</div>
-          <h3>Пока нет подписок</h3>
-          <p style="color:#a1a1aa; font-size:14px;">Подпишись на друзей во вкладке «Друзья» или в ленте рекомендаций, чтобы видеть их ролики здесь.</p>
-          <button class="secondary-btn" onclick="switchFeedMode('foryou')">Перейти в Рекомендации</button>
-        </div>`;
+      container.innerHTML = `<div class="video-card" style="flex-direction:column; padding:32px; text-align:center; gap:14px;"><div style="font-size:48px;">👥</div><h3>Пока нет подписок</h3><p style="color:#a1a1aa; font-size:14px;">Подпишись на друзей во вкладке «Друзья» или в ленте рекомендаций.</p><button class="secondary-btn" onclick="switchFeedMode('foryou')">В Рекомендации</button></div>`;
       return;
     }
 
@@ -1824,27 +966,16 @@
       const hasCustomAudio = Boolean(post.audioUrl || post.audioData || post.localAudioKey);
 
       let audioPillText = "";
-      if (soundMode === "muted") {
-        audioPillText = "🔇 Без звука";
-      } else if (soundMode === "music" || hasCustomAudio) {
-        audioPillText = `🎵 Музыка ${post.musicVolume ?? 60}%`;
-      } else if (videoSrc) {
-        audioPillText = "🔊 Оригинальный звук";
-      }
+      if (soundMode === "muted") audioPillText = "🔇 Без звука";
+      else if (soundMode === "music" || hasCustomAudio) audioPillText = `🎵 Музыка ${post.musicVolume ?? 60}%`;
+      else if (videoSrc) audioPillText = "🔊 Оригинальный звук";
 
       return `
         <div class="video-card" data-post-id="${post.id}" style="background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]});" onclick="handleCardTap(event, '${post.id}')">
           ${videoSrc ? `<video class="video-media" src="${videoSrc}" loop playsinline muted autoplay preload="metadata"></video>` : (post.imageData ? `<img class="video-media" src="${post.imageData}" alt="" />` : "")}
           <div class="video-vignette"></div>
           <div class="pause-indicator">⏸</div>
-
-          ${(!videoSrc || post.title) ? `
-            <div class="meme-overlay ${videoSrc ? "has-video" : ""}">
-              ${!videoSrc ? `<span class="meme-emoji">${post.emoji || "🎬"}</span>` : ""}
-              ${post.title ? `<div class="meme-title">${escapeHtml(post.title)}</div>` : ""}
-            </div>
-          ` : ""}
-
+          ${(!videoSrc || post.title) ? `<div class="meme-overlay ${videoSrc ? "has-video" : ""}">${!videoSrc ? `<span class="meme-emoji">${post.emoji || "🎬"}</span>` : ""}${post.title ? `<div class="meme-title">${escapeHtml(post.title)}</div>` : ""}</div>` : ""}
           <div class="video-meta">
             <div class="meta-badges">
               ${post.isReal ? `<span class="real-badge">● Реальный автор</span>` : ""}
@@ -1855,36 +986,14 @@
             ${post.caption ? `<div class="video-caption">${escapeHtml(post.caption)}</div>` : ""}
             <div class="video-tags">${escapeHtml(post.tags || "#тиктак")}</div>
           </div>
-
           <div class="actions-col">
             <div class="avatar-wrap" onclick="openUserProfile('${post.authorId}', '${escapeAttr(post.authorName)}', '${escapeAttr(post.authorAvatar || "😎")}')">
               <div class="avatar-circle">${post.authorAvatar || "😎"}</div>
-              ${!isMine ? `
-                <button class="follow-badge ${isSub ? "subscribed" : ""}" onclick="event.stopPropagation(); toggleFollow('${post.authorId}')">${isSub ? "✓" : "+"}</button>
-              ` : ""}
+              ${!isMine ? `<button class="follow-badge ${isSub ? "subscribed" : ""}" onclick="event.stopPropagation(); toggleFollow('${post.authorId}')">${isSub ? "✓" : "+"}</button>` : ""}
             </div>
-
-            <button class="action-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${post.id}')">
-              <div class="action-icon">${isLiked ? "❤️" : "🤍"}</div>
-              <span class="action-count">${post.likes || 0}</span>
-            </button>
-
-            <button class="action-btn" onclick="openComments('${post.id}')">
-              <div class="action-icon">💬</div>
-              <span class="action-count">${commentsCount}</span>
-            </button>
-
-            ${isMine ? `
-              <button class="action-btn delete-btn" onclick="deletePost('${post.id}')">
-                <div class="action-icon">🗑️</div>
-                <span class="action-count">Удалить</span>
-              </button>
-            ` : `
-              <button class="action-btn" onclick="copyInviteLink()">
-                <div class="action-icon">↪️</div>
-                <span class="action-count">Позвать</span>
-              </button>
-            `}
+            <button class="action-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${post.id}')"><div class="action-icon">${isLiked ? "❤️" : "🤍"}</div><span class="action-count">${post.likes || 0}</span></button>
+            <button class="action-btn" onclick="openComments('${post.id}')"><div class="action-icon">💬</div><span class="action-count">${commentsCount}</span></button>
+            ${isMine ? `<button class="action-btn delete-btn" onclick="deletePost('${post.id}')"><div class="action-icon">🗑️</div><span class="action-count">Удалить</span></button>` : `<button class="action-btn" onclick="copyInviteLink()"><div class="action-icon">↪️</div><span class="action-count">Позвать</span></button>`}
           </div>
         </div>
       `;
@@ -1892,11 +1001,8 @@
 
     if (scrollToPostId) {
       const targetCard = container.querySelector(`.video-card[data-post-id="${scrollToPostId}"]`);
-      if (targetCard) {
-        targetCard.scrollIntoView({ behavior: "instant" });
-      }
+      if (targetCard) targetCard.scrollIntoView({ behavior: "instant" });
     }
-
     observeVisibleCards(scrollToPostId);
   };
 
@@ -1905,7 +1011,6 @@
     if (!cards.length) return;
     currentVisiblePostId = initialPostId || cards[0].getAttribute("data-post-id");
     applyMediaPlaybackForVisibleCard();
-
     if (window._cardObserver) window._cardObserver.disconnect();
     window._cardObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
@@ -1915,7 +1020,6 @@
         }
       });
     }, { root: document.getElementById("feed-container"), threshold: [0.6] });
-
     cards.forEach(c => window._cardObserver.observe(c));
   }
 
@@ -1944,13 +1048,10 @@
     }
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
     document.getElementById("screen-" + name).classList.add("active");
-
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
     const navBtn = document.getElementById("nav-" + name);
     if (navBtn) navBtn.classList.add("active");
-
-    const showTopBar = name === "feed" && !profileViewerPosts;
-    document.getElementById("top-bar").style.display = showTopBar ? "flex" : "none";
+    document.getElementById("top-bar").style.display = (name === "feed" && !profileViewerPosts) ? "flex" : "none";
     if (name !== "feed") stopAllMediaAudio();
     else applyMediaPlaybackForVisibleCard();
     if (name === "discover") renderDiscover();
@@ -1958,21 +1059,17 @@
 
   window.openProfilePost = function(postId) {
     const authorPosts = [...realPosts, ...generatedPosts].filter(p => p.authorId === viewedUserId);
-    if (authorPosts.length === 0) return;
-    openSpecificPostInViewer(postId, authorPosts);
+    if (authorPosts.length > 0) openSpecificPostInViewer(postId, authorPosts);
   };
 
   function openSpecificPostInViewer(postId, postsList) {
-    const found = postsList.find(p => p.id === postId);
-    if (!found) return;
+    if (!postsList.find(p => p.id === postId)) return;
     profileViewerPosts = postsList;
-
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
     document.getElementById("screen-feed").classList.add("active");
     document.getElementById("top-bar").style.display = "none";
     document.getElementById("profile-viewer-bar").classList.add("active");
     document.getElementById("viewer-sound-btn").textContent = globalSoundEnabled ? "🔊 Звук вкл" : "🔇 Звук выкл";
-
     renderFeed(postId);
   }
 
@@ -1987,34 +1084,17 @@
   window.deletePost = async function(postId) {
     if (!confirm("Удалить этот ролик для всех?")) return;
     const target = realPosts.find(p => p.id === postId);
-    if (target) {
-      await deleteLocalMedia(target.localVideoKey);
-      await deleteLocalMedia(target.localAudioKey);
-    }
-
+    if (target) { await deleteLocalMedia(target.localVideoKey); await deleteLocalMedia(target.localAudioKey); }
     realPosts = realPosts.filter(p => p.id !== postId);
     if (profileViewerPosts) {
       profileViewerPosts = profileViewerPosts.filter(p => p.id !== postId);
-      if (profileViewerPosts.length === 0) {
-        exitProfilePostViewer();
-      } else {
-        renderFeed();
-      }
-    } else {
-      renderFeed();
-    }
+      if (profileViewerPosts.length === 0) exitProfilePostViewer();
+      else renderFeed();
+    } else renderFeed();
     renderDiscover();
-    if (document.getElementById("screen-profile").classList.contains("active")) {
-      renderProfile(viewedUserId);
-    }
-
-    try {
-      await deleteDoc(doc(db, "tiktak_posts", postId));
-    } catch (_) {}
-    try {
-      await rtdbRemove(rtdbRef(rtdb, "tiktak_posts/" + postId));
-    } catch (_) {}
-
+    if (document.getElementById("screen-profile").classList.contains("active")) renderProfile(viewedUserId);
+    try { await deleteDoc(doc(db, "tiktak_posts", postId)); } catch (_) {}
+    try { await rtdbRemove(rtdbRef(rtdb, "tiktak_posts/" + postId)); } catch (_) {}
     showToast("Ролик удалён 🗑️");
   };
 
@@ -2026,26 +1106,15 @@
     localStorage.setItem("tiktak_likes", JSON.stringify([...likedPosts]));
 
     const gen = generatedPosts.find(p => p.id === postId);
-    if (gen) {
-      gen.likes = Math.max(0, (gen.likes || 0) + delta);
-      renderFeed(currentVisiblePostId);
-      return;
-    }
+    if (gen) { gen.likes = Math.max(0, (gen.likes || 0) + delta); renderFeed(currentVisiblePostId); return; }
 
     const real = realPosts.find(p => p.id === postId);
     if (real) {
       real.likes = Math.max(0, (real.likes || 0) + delta);
-      if (prevPostSnapshots[postId]) {
-        prevPostSnapshots[postId].likes = real.likes;
-      }
+      if (prevPostSnapshots[postId]) prevPostSnapshots[postId].likes = real.likes;
       renderFeed(currentVisiblePostId);
-      try {
-        await updateDoc(doc(db, "tiktak_posts", postId), { likes: increment(delta) });
-      } catch (_) {
-        try {
-          await rtdbUpdate(rtdbRef(rtdb, "tiktak_posts/" + postId), { likes: real.likes });
-        } catch (__) {}
-      }
+      try { await updateDoc(doc(db, "tiktak_posts", postId), { likes: increment(delta) }); }
+      catch (_) { try { await rtdbUpdate(rtdbRef(rtdb, "tiktak_posts/" + postId), { likes: real.likes }); } catch (__) {} }
     }
   };
 
@@ -2057,36 +1126,22 @@
     heart.style.top = e.clientY + "px";
     e.currentTarget.appendChild(heart);
     setTimeout(() => heart.remove(), 750);
-
     if (!likedPosts.has(postId)) toggleLike(postId);
   }
 
   window.toggleFollow = function(authorId) {
     if (!authorId || authorId === localProfile.uid) return;
     const idx = localProfile.following.indexOf(authorId);
-    if (idx >= 0) {
-      localProfile.following.splice(idx, 1);
-      showToast("Вы отписались");
-    } else {
-      localProfile.following.push(authorId);
-      showToast("Вы подписались! ✅");
-    }
+    if (idx >= 0) { localProfile.following.splice(idx, 1); showToast("Вы отписались"); }
+    else { localProfile.following.push(authorId); showToast("Вы подписались! ✅"); }
     localStorage.setItem("tiktak_user", JSON.stringify(localProfile));
     syncUserProfileToCloud();
     renderFeed(currentVisiblePostId);
     renderDiscover();
   };
 
-  window.openComments = function(postId) {
-    activeCommentPostId = postId;
-    document.getElementById("comments-drawer").classList.add("open");
-    renderCommentsList();
-  };
-
-  window.closeComments = function() {
-    document.getElementById("comments-drawer").classList.remove("open");
-    activeCommentPostId = null;
-  };
+  window.openComments = function(postId) { activeCommentPostId = postId; document.getElementById("comments-drawer").classList.add("open"); renderCommentsList(); };
+  window.closeComments = function() { document.getElementById("comments-drawer").classList.remove("open"); activeCommentPostId = null; };
 
   function renderCommentsList() {
     const post = [...realPosts, ...generatedPosts].find(p => p.id === activeCommentPostId);
@@ -2094,21 +1149,8 @@
     if (!post) return;
     const comments = Array.isArray(post.comments) ? post.comments : [];
     document.getElementById("comments-title").textContent = `Комментарии (${comments.length})`;
-
-    if (comments.length === 0) {
-      list.innerHTML = `<div style="text-align:center; color:#71717a; padding:24px;">Пока нет комментариев. Будь первым!</div>`;
-      return;
-    }
-
-    list.innerHTML = comments.map(c => `
-      <div class="comment-item">
-        <div class="comment-avatar">${c.avatar || "💬"}</div>
-        <div class="comment-body">
-          <div class="comment-author">@${escapeHtml(c.author || "Гость")}</div>
-          <div class="comment-text">${escapeHtml(c.text || "")}</div>
-        </div>
-      </div>
-    `).join("");
+    if (comments.length === 0) { list.innerHTML = `<div style="text-align:center; color:#71717a; padding:24px;">Пока нет комментариев. Будь первым!</div>`; return; }
+    list.innerHTML = comments.map(c => `<div class="comment-item"><div class="comment-avatar">${c.avatar || "💬"}</div><div class="comment-body"><div class="comment-author">@${escapeHtml(c.author || "Гость")}</div><div class="comment-text">${escapeHtml(c.text || "")}</div></div></div>`).join("");
   }
 
   window.sendComment = async function() {
@@ -2116,42 +1158,17 @@
     const text = input.value.trim();
     if (!text || !activeCommentPostId) return;
     input.value = "";
-
-    const newComment = {
-      author: localProfile.name,
-      avatar: localProfile.avatar,
-      text,
-      createdAt: Date.now()
-    };
-
+    const newComment = { author: localProfile.name, avatar: localProfile.avatar, text, createdAt: Date.now() };
     const gen = generatedPosts.find(p => p.id === activeCommentPostId);
-    if (gen) {
-      gen.comments.push(newComment);
-      renderCommentsList();
-      renderFeed(currentVisiblePostId);
-      return;
-    }
-
+    if (gen) { gen.comments.push(newComment); renderCommentsList(); renderFeed(currentVisiblePostId); return; }
     const real = realPosts.find(p => p.id === activeCommentPostId);
     if (real) {
       if (!Array.isArray(real.comments)) real.comments = [];
       real.comments.push(newComment);
-      if (prevPostSnapshots[activeCommentPostId]) {
-        prevPostSnapshots[activeCommentPostId].comments = real.comments.length;
-      }
-      renderCommentsList();
-      renderFeed(currentVisiblePostId);
-      try {
-        await updateDoc(doc(db, "tiktak_posts", activeCommentPostId), {
-          comments: arrayUnion(newComment)
-        });
-      } catch (_) {
-        try {
-          await rtdbUpdate(rtdbRef(rtdb, "tiktak_posts/" + activeCommentPostId), {
-            comments: real.comments
-          });
-        } catch (__) {}
-      }
+      if (prevPostSnapshots[activeCommentPostId]) prevPostSnapshots[activeCommentPostId].comments = real.comments.length;
+      renderCommentsList(); renderFeed(currentVisiblePostId);
+      try { await updateDoc(doc(db, "tiktak_posts", activeCommentPostId), { comments: arrayUnion(newComment) }); }
+      catch (_) { try { await rtdbUpdate(rtdbRef(rtdb, "tiktak_posts/" + activeCommentPostId), { comments: real.comments }); } catch (__) {} }
     }
   };
 
@@ -2176,23 +1193,13 @@
     const audioFile = document.getElementById("post-audio").files?.[0] || null;
     const imageFile = document.getElementById("post-image").files?.[0] || null;
 
-    if (!title && !videoFile && !imageFile && !audioFile) {
-      showToast("Выбери видео/фото или напиши текст!");
-      return;
-    }
+    if (!title && !videoFile && !imageFile && !audioFile) { showToast("Выбери видео/фото или напиши текст!"); return; }
 
     btn.disabled = true;
     btn.textContent = "Публикуем...";
 
-    let imageData = "";
-    if (imageFile) {
-      imageData = await compressImage(imageFile);
-    }
-
-    let videoUrl = "";
-    let videoData = "";
-    let localVideoKey = "";
-    let sharedVideoToCloud = false;
+    let imageData = imageFile ? await compressImage(imageFile) : "";
+    let videoUrl = "", videoData = "", localVideoKey = "", sharedVideoToCloud = false;
 
     if (videoFile) {
       const mediaId = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
@@ -2202,60 +1209,40 @@
       videoUrl = await uploadFileFast(videoFile, "videos");
       if (videoUrl) {
         sharedVideoToCloud = true;
-      } else if (videoFile.size <= 650 * 1024) {
+      } else if (videoFile.size <= 620 * 1024) {
         videoData = await fileToDataUrl(videoFile);
         sharedVideoToCloud = true;
+      } else {
+        const startSec = Number(document.getElementById("trim-start")?.value || 0);
+        const durSec = Number(document.getElementById("trim-duration")?.value || 3.5);
+        const qualMode = document.getElementById("trim-quality")?.value || "ultra";
+        btn.textContent = `Обрезаем и сжимаем (${durSec}с)...`;
+        videoData = await trimAndCompressVideo(videoFile, startSec, durSec, qualMode);
+        if (videoData) sharedVideoToCloud = true;
       }
     }
 
-    let audioUrl = "";
-    let audioData = "";
-    let localAudioKey = "";
+    let audioUrl = "", audioData = "", localAudioKey = "";
     if (audioFile) {
       const audioId = "aud_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
       await saveLocalMedia(audioId, audioFile);
       localAudioKey = audioId;
-
       audioUrl = await uploadFileFast(audioFile, "audios");
-      if (!audioUrl && audioFile.size <= 450 * 1024) {
-        audioData = await fileToDataUrl(audioFile);
-      }
+      if (!audioUrl && audioFile.size <= 450 * 1024) audioData = await fileToDataUrl(audioFile);
     }
 
     const effectiveSoundMode = (studioSoundMode === "music" && !audioFile) ? "original" : studioSoundMode;
-
     const postPayload = {
-      authorId: localProfile.uid,
-      authorName: localProfile.name,
-      authorAvatar: localProfile.avatar,
-      emoji,
-      title,
-      caption,
-      tags: "#видео #тиктак #друзья",
-      theme,
-      soundMode: effectiveSoundMode,
-      videoVolume,
-      musicVolume,
-      imageData,
-      videoUrl,
-      videoData,
-      localVideoKey,
-      audioUrl,
-      audioData,
-      localAudioKey,
-      likes: 0,
-      comments: [],
-      createdAt: Date.now()
+      authorId: localProfile.uid, authorName: localProfile.name, authorAvatar: localProfile.avatar,
+      emoji, title, caption, tags: "#видео #тиктак #друзья", theme, soundMode: effectiveSoundMode,
+      videoVolume, musicVolume, imageData, videoUrl, videoData, localVideoKey, audioUrl, audioData, localAudioKey,
+      likes: 0, comments: [], createdAt: Date.now()
     };
 
     try {
       const docRef = await addDoc(collection(db, "tiktak_posts"), postPayload);
       prevPostSnapshots[docRef.id] = { likes: 0, comments: 0 };
-      if (videoFile && !sharedVideoToCloud) {
-        showToast("Опубликовано! Видео >650 КБ видно только у вас (без Storage)");
-      } else {
-        showToast("Ролик опубликован для всех! 🚀");
-      }
+      showToast(videoFile && !sharedVideoToCloud ? "Опубликовано! Сделай короче кусок для общей ленты" : "Ролик опубликован для всех! 🚀");
     } catch (_) {
       try {
         const newRef = rtdbPush(rtdbRef(rtdb, "tiktak_posts"));
@@ -2289,8 +1276,7 @@
           const scale = Math.min(1, maxW / img.width);
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
           resolve(canvas.toDataURL("image/jpeg", 0.72));
         };
         img.src = e.target.result;
@@ -2299,82 +1285,41 @@
     });
   }
 
+  window.allCombinedRef = function() { return [...realPosts, ...generatedPosts]; };
+
   window.renderDiscover = function() {
     const q = (document.getElementById("search-input")?.value || "").toLowerCase().trim();
     const authorsBox = document.getElementById("real-authors-list");
     const allUsers = Object.values(usersMap);
+    authorsBox.innerHTML = allUsers.length === 0
+      ? `<div style="font-size:13px; color:#a1a1aa;">Пока никого не видно. Выложи ролик или позови друга по ссылке!</div>`
+      : allUsers.map(u => {
+          const isMe = u.uid === localProfile.uid;
+          const isSub = localProfile.following.includes(u.uid);
+          return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #27272a;"><div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="openUserProfile('${u.uid}', '${escapeAttr(u.name)}', '${escapeAttr(u.avatar || "😎")}')"><div style="width:36px; height:36px; border-radius:50%; background:#27272a; display:flex; align-items:center; justify-content:center; font-size:18px;">${u.avatar || "😎"}</div><div><div style="font-weight:800; font-size:14px;">@${escapeHtml(u.name)} ${isMe ? "(Вы)" : ""}</div><div style="font-size:12px; color:#a1a1aa;">${escapeHtml(u.bio || "")}</div></div></div>${!isMe ? `<button class="secondary-btn" style="${isSub ? "background:#22c55e; border:none;" : ""}" onclick="toggleFollow('${u.uid}')">${isSub ? "Вы подписаны" : "Подписаться"}</button>` : ""}</div>`;
+        }).join("");
 
-    if (allUsers.length === 0) {
-      authorsBox.innerHTML = `<div style="font-size:13px; color:#a1a1aa;">Пока никого не видно. Выложи ролик или позови друга по ссылке!</div>`;
-    } else {
-      authorsBox.innerHTML = allUsers.map(u => {
-        const isMe = u.uid === localProfile.uid;
-        const isSub = localProfile.following.includes(u.uid);
-        return `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #27272a;">
-            <div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="openUserProfile('${u.uid}', '${escapeAttr(u.name)}', '${escapeAttr(u.avatar || "😎")}')">
-              <div style="width:36px; height:36px; border-radius:50%; background:#27272a; display:flex; align-items:center; justify-content:center; font-size:18px;">${u.avatar || "😎"}</div>
-              <div>
-                <div style="font-weight:800; font-size:14px;">@${escapeHtml(u.name)} ${isMe ? "(Вы)" : ""}</div>
-                <div style="font-size:12px; color:#a1a1aa;">${escapeHtml(u.bio || "")}</div>
-              </div>
-            </div>
-            ${!isMe ? `<button class="secondary-btn" style="${isSub ? "background:#22c55e; border:none;" : ""}" onclick="toggleFollow('${u.uid}')">${isSub ? "Вы подписаны" : "Подписаться"}</button>` : ""}
-          </div>
-        `;
-      }).join("");
-    }
-
-    const allCombined = [...realPosts, ...generatedPosts];
-    const filtered = allCombined.filter(p =>
-      !q ||
-      (p.title || "").toLowerCase().includes(q) ||
-      (p.authorName || "").toLowerCase().includes(q) ||
-      (p.tags || "").toLowerCase().includes(q)
-    );
-
+    const filtered = [...realPosts, ...generatedPosts].filter(p => !q || (p.title || "").toLowerCase().includes(q) || (p.authorName || "").toLowerCase().includes(q) || (p.tags || "").toLowerCase().includes(q));
     document.getElementById("discover-grid").innerHTML = filtered.slice(0, 18).map(p => {
       const colors = THEMES[p.theme] || THEMES.neon;
       const vSrc = p._resolvedVideoUrl || p.videoUrl || p.videoData || "";
-      return `
-        <div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openSpecificPostInViewer('${p.id}', allCombinedRef())">
-          ${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (p.imageData ? `<img src="${p.imageData}" />` : "")}
-          <div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || "Видео").slice(0, 32))}</div>
-          <div class="grid-item-content" style="color:#a1a1aa;">@${escapeHtml(p.authorName)}</div>
-        </div>
-      `;
+      return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openSpecificPostInViewer('${p.id}', allCombinedRef())">${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (p.imageData ? `<img src="${p.imageData}" />` : "")}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || "Видео").slice(0, 32))}</div><div class="grid-item-content" style="color:#a1a1aa;">@${escapeHtml(p.authorName)}</div></div>`;
     }).join("");
   };
 
-  window.allCombinedRef = function() {
-    return [...realPosts, ...generatedPosts];
-  };
-
-  window.openMyProfile = function() {
-    viewedUserId = localProfile.uid;
-    switchScreen("profile");
-    renderProfile(localProfile.uid);
-  };
-
-  window.openUserProfile = function(uid, name, avatar) {
-    viewedUserId = uid;
-    switchScreen("profile");
-    renderProfile(uid, name, avatar);
-  };
+  window.openMyProfile = function() { viewedUserId = localProfile.uid; switchScreen("profile"); renderProfile(localProfile.uid); };
+  window.openUserProfile = function(uid, name, avatar) { viewedUserId = uid; switchScreen("profile"); renderProfile(uid, name, avatar); };
 
   function renderProfile(uid, fallbackName = "Автор", fallbackAvatar = "😎") {
     const isMe = uid === localProfile.uid;
     const userObj = isMe ? localProfile : (usersMap[uid] || { uid, name: fallbackName, avatar: fallbackAvatar, bio: "Автор ТикТак" });
-
     document.getElementById("profile-header-title").textContent = isMe ? "Мой профиль" : "Профиль автора";
     document.getElementById("back-to-my-profile").style.display = isMe ? "none" : "inline-block";
     document.getElementById("my-profile-controls").style.display = isMe ? "block" : "none";
     document.getElementById("other-profile-controls").style.display = isMe ? "none" : "block";
-
     document.getElementById("profile-avatar").textContent = userObj.avatar || "😎";
     document.getElementById("profile-name").textContent = "@" + (userObj.name || "user");
     document.getElementById("profile-bio").textContent = userObj.bio || "";
-
     if (isMe) {
       document.getElementById("edit-avatar").value = localProfile.avatar;
       document.getElementById("edit-name").value = localProfile.name;
@@ -2385,10 +1330,8 @@
       btn.textContent = isSub ? "Вы подписаны ✓" : "Подписаться";
       btn.style.background = isSub ? "#22c55e" : "linear-gradient(90deg, #fe2c55, #ff5e3a)";
     }
-
     const userPosts = [...realPosts, ...generatedPosts].filter(p => p.authorId === uid);
     const totalLikes = userPosts.reduce((sum, p) => sum + (p.likes || 0), 0);
-
     document.getElementById("stat-posts").textContent = userPosts.length;
     document.getElementById("stat-followers").textContent = isMe ? localProfile.following.length : "1+";
     document.getElementById("stat-likes").textContent = totalLikes;
@@ -2398,14 +1341,7 @@
       : userPosts.map(p => {
           const colors = THEMES[p.theme] || THEMES.neon;
           const vSrc = p._resolvedVideoUrl || p.videoUrl || p.videoData || "";
-          return `
-            <div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openProfilePost('${p.id}')">
-              ${isMe ? `<button class="grid-delete-btn" onclick="event.stopPropagation(); deletePost('${p.id}')">✕</button>` : ""}
-              ${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (p.imageData ? `<img src="${p.imageData}" />` : "")}
-              <div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || "Видео").slice(0, 36))}</div>
-              <div class="grid-item-content">❤️ ${p.likes || 0}</div>
-            </div>
-          `;
+          return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openProfilePost('${p.id}')">${isMe ? `<button class="grid-delete-btn" onclick="event.stopPropagation(); deletePost('${p.id}')">✕</button>` : ""}${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (p.imageData ? `<img src="${p.imageData}" />` : "")}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || "Видео").slice(0, 36))}</div><div class="grid-item-content">❤️ ${p.likes || 0}</div></div>`;
         }).join("");
   }
 
@@ -2419,22 +1355,11 @@
     showToast("Профиль сохранён! ✅");
   };
 
-  window.toggleFollowViewedUser = function() {
-    toggleFollow(viewedUserId);
-    renderProfile(viewedUserId);
-  };
+  window.toggleFollowViewedUser = function() { toggleFollow(viewedUserId); renderProfile(viewedUserId); };
+  window.copyInviteLink = function() { navigator.clipboard?.writeText(window.location.href); showToast("Ссылка скопирована! Отправь другу 🔗"); };
 
-  window.copyInviteLink = function() {
-    navigator.clipboard?.writeText(window.location.href);
-    showToast("Ссылка скопирована! Отправь другу 🔗");
-  };
-
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  }
-  function escapeAttr(str) {
-    return String(str).replace(/'/g, "\\'");
-  }
+  function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+  function escapeAttr(str) { return String(str).replace(/'/g, "\\'"); }
 
   renderNotificationsBadge();
   generateMorePosts(8);
