@@ -385,6 +385,7 @@
   const rtdb = getDatabase(app);
 
   const MAX_SHARED_BYTES = 760 * 1024;
+  let isPublishingNow = false;
 
   function openMediaDB() {
     return new Promise((resolve, reject) => {
@@ -529,7 +530,7 @@
     };
   }
 
-  // Надёжный захват аудиодорожки из видео через Web Audio API + Canvas для MediaRecorder
+  // Захват аудиодорожки из видео ТОЛЬКО в поток записи (без вывода на колонки во время сжатия)
   function attachAudioTrackToStream(videoEl, canvasStream, audioGainValue) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -544,8 +545,6 @@
         const dest = audioCtx.createMediaStreamDestination();
         source.connect(gainNode);
         gainNode.connect(dest);
-        // Также пускаем в выход, чтобы не заглушалось в некоторых браузерах
-        gainNode.connect(audioCtx.destination);
         dest.stream.getAudioTracks().forEach(t => canvasStream.addTrack(t));
         return () => {
           try { source.disconnect(); } catch (_) {}
@@ -677,7 +676,6 @@
     });
   }
 
-  // Если файл уже лёгкий (~до 650 КБ) и обрезка не меняет его — берём оригинал с родным звуком без потери качества
   async function makeSharedVideoData(file, startSec, durSec, qualMode, includeAudio, volRatio, onStep) {
     const isTrimmed = startSec > 0.1 || (sourceVideoDuration > durSec + 0.5);
     if (!isTrimmed && file.size <= 650 * 1024) {
@@ -691,7 +689,7 @@
     ];
 
     for (const att of attempts) {
-      if (onStep) onStep(`Сжимаем со звуком (${att.dur.toFixed(1)}с)...`);
+      if (onStep) onStep(`Сжимаем (${att.dur.toFixed(1)}с)...`);
       const blob = await compressAndTrimToBlob(file, startSec, att.dur, att.q, includeAudio, volRatio);
       if (blob && blob.size > 0 && blob.size <= MAX_SHARED_BYTES) {
         return await blobToDataUrl(blob);
@@ -938,6 +936,7 @@
 
   async function applyMediaPlaybackForVisibleCard() {
     stopAllMediaAudio();
+    if (isPublishingNow) return;
     isCurrentVideoPaused = false;
     document.querySelectorAll(".video-card").forEach(c => c.classList.remove("paused"));
     const pool = profileViewerPosts || [...realPosts, ...generatedPosts];
@@ -959,10 +958,7 @@
       videoEl.volume = effectiveVol;
       if (!isMutedByPost && globalSoundEnabled && videoVol > 0) {
         videoEl.muted = false;
-        videoEl.play().catch(() => {
-          // Если браузер заблокировал автозвук без жеста — пробуем повторно
-          videoEl.play().catch(() => {});
-        });
+        videoEl.play().catch(() => {});
       } else {
         videoEl.muted = true;
         videoEl.play().catch(() => {});
@@ -1086,7 +1082,6 @@
 
   function getActiveFeedPosts() {
     if (profileViewerPosts && profileViewerPosts.length > 0) return profileViewerPosts;
-    // В «Рекомендациях» всегда доступны все реальные ролики пользователей + рекомендации
     const combined = [...realPosts, ...generatedPosts];
     if (feedMode === "following") return combined.filter(p => localProfile.following.includes(p.authorId) || p.authorId === localProfile.uid);
     return combined;
@@ -1318,6 +1313,7 @@
   };
 
   window.publishPost = async function() {
+    if (isPublishingNow) return;
     const btn = document.getElementById("publish-btn");
     const emoji = document.getElementById("post-emoji").value.trim() || "🎬";
     const title = document.getElementById("post-title").value.trim();
@@ -1330,6 +1326,11 @@
     const imageFile = document.getElementById("post-image").files?.[0] || null;
 
     if (!title && !videoFile && !imageFile && !audioFile) { showToast("Выбери видео/фото или напиши текст!"); return; }
+
+    isPublishingNow = true;
+    stopAllMediaAudio();
+    const prevVid = document.getElementById("preview-video");
+    if (prevVid) { prevVid.pause(); prevVid.muted = true; }
 
     btn.disabled = true;
     btn.textContent = "Публикуем...";
@@ -1388,11 +1389,11 @@
       }
     }
 
+    isPublishingNow = false;
     btn.disabled = false;
     btn.textContent = "Выложить в Рекомендации 🚀";
     resetStudio();
 
-    // Всегда открываем именно вкладку «Рекомендации» с новым роликом сверху
     feedMode = "foryou";
     document.getElementById("tab-following").classList.remove("active");
     document.getElementById("tab-foryou").classList.add("active");
