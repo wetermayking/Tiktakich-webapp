@@ -213,7 +213,7 @@
         <div class="section-title">🌡️ Микро-градусник (лимит ~220 КБ)</div>
 
         <div id="trim-banner" class="limit-banner">
-          Чтобы точно выкладывалось — бери короткий кусок (1.5–3.5 с) в микро-градуснике.
+          Если со звуком браузер не отдаст аудиопоток — ролик всё равно выложится без звука, а не застрянет.
         </div>
 
         <div class="slider-group">
@@ -459,7 +459,7 @@
     document.getElementById("trim-qual-val").textContent = preset.label;
 
     banner.className = "limit-banner ok";
-    banner.textContent = `${preset.label}: ${durSec.toFixed(1)} с (потолок ~220 КБ, если не влезет — сам укоротит).`;
+    banner.textContent = `${preset.label}: ${durSec.toFixed(1)} с (потолок ~220 КБ; если звук не запишется — уйдёт без звука).`;
   };
 
   function prepareTrimForFile(videoFile) {
@@ -506,7 +506,8 @@
         const dest = ctx.createMediaStreamDestination();
         source.connect(gain);
         gain.connect(dest);
-        dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+        const tracks = dest.stream.getAudioTracks();
+        tracks.forEach(t => stream.addTrack(t));
         return () => {
           try { source.disconnect(); } catch (_) {}
           try { gain.disconnect(); } catch (_) {}
@@ -522,7 +523,7 @@
     return () => {};
   }
 
-  function recordTinyClip(file, startSec, durSec, qualKey, withAudio, volRatio) {
+  function recordOnce(file, startSec, durSec, qualKey, withAudio, volRatio) {
     return new Promise((resolve) => {
       try {
         if (typeof MediaRecorder === "undefined") { resolve(""); return; }
@@ -551,18 +552,23 @@
 
           const stream = canvas.captureStream(preset.fps);
           const cleanupAudio = withAudio ? attachOriginalAudio(video, stream, volRatio) : () => {};
+          const actualAudio = withAudio && stream.getAudioTracks().length > 0;
 
-          const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
-            ? "video/webm;codecs=vp8,opus"
-            : (MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm");
+          const candidates = actualAudio
+            ? ["video/webm;codecs=vp8,opus", "video/webm", ""]
+            : ["video/webm;codecs=vp8", "video/webm", ""];
+          const mime = candidates.find(m => !m || MediaRecorder.isTypeSupported(m)) || "";
 
           const opts = { videoBitsPerSecond: preset.vBits };
-          if (withAudio) opts.audioBitsPerSecond = preset.aBits;
+          if (actualAudio) opts.audioBitsPerSecond = preset.aBits;
           if (mime) opts.mimeType = mime;
 
           let rec;
           try { rec = new MediaRecorder(stream, opts); }
-          catch (_) { rec = new MediaRecorder(stream); }
+          catch (_) {
+            try { rec = new MediaRecorder(stream); }
+            catch (__) { cleanupAudio(); URL.revokeObjectURL(url); resolve(""); return; }
+          }
 
           const chunks = [];
           rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
@@ -627,9 +633,18 @@
     });
   }
 
+  async function recordTinyClip(file, startSec, durSec, qualKey, withAudio, volRatio) {
+    if (withAudio) {
+      const withSoundData = await recordOnce(file, startSec, durSec, qualKey, true, volRatio);
+      if (withSoundData) return { dataUrl: withSoundData, hadAudio: true };
+    }
+    const silentData = await recordOnce(file, startSec, durSec, qualKey, false, 0);
+    return { dataUrl: silentData, hadAudio: false };
+  }
+
   async function makeTinySharedVideo(file, startSec, durSec, qualKey, withAudio, volRatio, onProgress) {
     if (file.size <= MAX_SHARED_VIDEO_BYTES && startSec <= 0.1 && videoDurationSec <= durSec + 0.5) {
-      return await blobToDataUrl(file);
+      return { dataUrl: await blobToDataUrl(file), hadAudio: withAudio };
     }
 
     const candidates = [
@@ -640,10 +655,10 @@
 
     for (const c of candidates) {
       if (onProgress) onProgress(`Жмём ${c.d.toFixed(1)}с...`);
-      const dataUrl = await recordTinyClip(file, startSec, c.d, c.q, withAudio, volRatio);
-      if (dataUrl) return dataUrl;
+      const res = await recordTinyClip(file, startSec, c.d, c.q, withAudio, volRatio);
+      if (res.dataUrl) return res;
     }
-    return "";
+    return { dataUrl: "", hadAudio: false };
   }
 
   function blobToDataUrl(blob) {
@@ -776,7 +791,7 @@
     { emoji: "☕", title: "Утро начинается не с кофе", author: "СонныйЕнот", theme: "ocean" },
     { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", author: "ProGamer", theme: "neon" },
     { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", author: "ЛюбительПиццы", theme: "fire" },
-    { emoji: "🚀", title: "Микро-градусник со звуком готов!", author: "WebMaster", theme: "neon" }
+    { emoji: "🚀", title: "Микро-градусник готов!", author: "WebMaster", theme: "neon" }
   ];
 
   function showToast(msg) {
@@ -1057,7 +1072,7 @@
       let audioPillText = "";
       if (soundMode === "muted") audioPillText = "🔇 Без звука";
       else if (soundMode === "music" || hasCustomAudio) audioPillText = `🎵 Музыка ${post.musicVolume ?? 60}%`;
-      else if (videoSrc) audioPillText = "🔊 Звук видео";
+      else if (videoSrc && post.hasBakedAudio !== false) audioPillText = "🔊 Звук";
 
       return `
         <div class="video-card" data-post-id="${post.id}" style="background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]});" onclick="handleCardTap(event, '${post.id}')">
@@ -1282,7 +1297,7 @@
     btn.textContent = "Сжимаем в микро-градусник...";
 
     let imageData = imageFile ? await compressImage(imageFile) : "";
-    let videoData = "", localVideoKey = "";
+    let videoData = "", localVideoKey = "", hasBakedAudio = false;
 
     if (videoFile) {
       const mediaId = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
@@ -1295,9 +1310,11 @@
       const withAudio = studioSoundMode !== "muted" && videoVolume > 0;
       const volRatio = videoVolume / 100;
 
-      videoData = await makeTinySharedVideo(videoFile, startSec, durSec, qual, withAudio, volRatio, (stepText) => {
+      const clipRes = await makeTinySharedVideo(videoFile, startSec, durSec, qual, withAudio, volRatio, (stepText) => {
         btn.textContent = stepText;
       });
+      videoData = clipRes.dataUrl;
+      hasBakedAudio = clipRes.hadAudio;
     }
 
     let audioData = "", localAudioKey = "";
@@ -1311,7 +1328,7 @@
     const effectiveSoundMode = (studioSoundMode === "music" && !audioFile) ? "original" : studioSoundMode;
     const postPayload = {
       authorId: localProfile.uid, authorName: localProfile.name, authorAvatar: localProfile.avatar,
-      emoji, title, theme, soundMode: effectiveSoundMode,
+      emoji, title, theme, soundMode: effectiveSoundMode, hasBakedAudio,
       videoVolume, musicVolume, imageData, videoData, localVideoKey, audioData, localAudioKey,
       likes: 0, comments: [], createdAt: Date.now()
     };
@@ -1333,7 +1350,11 @@
     const localUrl = localVideoKey ? await getLocalMediaUrl(localVideoKey) : "";
 
     if (savedToCloud) {
-      showToast(videoFile && !videoData ? "Видео не влезло даже в 220 КБ — выложено без видео, у тебя лежит оригинал" : "Выложено в ленту! 🚀");
+      if (videoFile && studioSoundMode !== "muted" && !hasBakedAudio) {
+        showToast("Выложено без звука (браузер не отдал аудиопоток)");
+      } else {
+        showToast("Выложено в ленту! 🚀");
+      }
     } else {
       realPosts.unshift({ id: "local_" + Date.now(), isReal: true, ...postPayload, _resolvedVideoUrl: videoData || localUrl, _isLocalOnlyVideo: Boolean(videoData || localUrl) });
       showToast("База не приняла размер — сохранено у тебя");
