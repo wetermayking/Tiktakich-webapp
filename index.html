@@ -200,10 +200,6 @@
           </label>
         </div>
 
-        <div id="video-size-banner" class="limit-banner">
-          Из-за кодирования в base64 в общую базу надёжно входят видео только до ~480 КБ (обычно 1–3 сек). Видео тяжелее ~480 КБ (например, 7 сек) откроются только на этом устройстве.
-        </div>
-
         <label style="font-size:12px; color:#a1a1aa;">Фон (если ролик без видео и фото)</label>
         <select id="post-theme" class="select-field" style="margin-bottom:0;" onchange="updateStudioPreview()">
           <option value="neon">Неоновый закат</option>
@@ -212,6 +208,41 @@
           <option value="fire">Огненный вайб</option>
           <option value="purple">Космос</option>
         </select>
+      </div>
+
+      <div class="card-box" id="trim-box">
+        <div class="section-title">✂️ Обрезка длинного видео под лимит (~480 КБ)</div>
+
+        <div id="trim-banner" class="limit-banner">
+          Короткие лёгкие видео (до ~480 КБ) уходят со звуком и картинкой. Длинное видео можно обрезать ниже, чтобы вырезать нужный фрагмент.
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>С какой секунды обрезать</span>
+            <span id="trim-start-val">0.0 с</span>
+          </div>
+          <input type="range" id="trim-start" min="0" max="60" step="0.5" value="0" oninput="onTrimChange()" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Сколько секунд взять</span>
+            <span id="trim-dur-val">4.0 с</span>
+          </div>
+          <input type="range" id="trim-dur" min="1" max="20" step="0.5" value="4" oninput="onTrimChange()" />
+        </div>
+
+        <div class="slider-group" style="margin-bottom:0;">
+          <div class="slider-header">
+            <span>Плотность при обрезке</span>
+            <span id="trim-qual-val">Эконом</span>
+          </div>
+          <select id="trim-qual" class="select-field" style="margin-bottom:0;" onchange="onTrimChange()">
+            <option value="eco" selected>Эконом (160px, 8fps) — больше секунд влезет</option>
+            <option value="clear">Чётче (200px, 10fps) — поместится меньше секунд</option>
+          </select>
+        </div>
       </div>
 
       <div class="card-box">
@@ -347,9 +378,10 @@
   const db = getFirestore(app);
   const rtdb = getDatabase(app);
 
-  // Реальный безопасный потолок исходного видео с учётом +37% base64 и метаданных документа (~1 МБ)
+  // Безопасный лимит исходных байтов, чтобы base64 + документ влезали в ~1 МБ лимит базы
   const MAX_SHARED_VIDEO_BYTES = 480 * 1024;
   let isPublishingNow = false;
+  let videoDurationSec = 15;
 
   function openMediaDB() {
     return new Promise((resolve, reject) => {
@@ -397,22 +429,251 @@
     } catch (_) { return ""; }
   }
 
-  function updateVideoSizeBanner(videoFile) {
-    const banner = document.getElementById("video-size-banner");
-    if (!banner) return;
-    if (!videoFile) {
+  function estBytesPerSec(qual, withAudio) {
+    return (qual === "eco" ? 75000 : 110000) + (withAudio ? 16000 : 0);
+  }
+
+  window.onTrimChange = function() {
+    const startEl = document.getElementById("trim-start");
+    const durEl = document.getElementById("trim-dur");
+    const qualEl = document.getElementById("trim-qual");
+    const banner = document.getElementById("trim-banner");
+    const vFile = document.getElementById("post-video")?.files?.[0];
+    if (!startEl || !durEl || !qualEl || !banner) return;
+
+    let startSec = Number(startEl.value) || 0;
+    let durSec = Number(durEl.value) || 4;
+
+    if (startSec >= videoDurationSec) {
+      startSec = Math.max(0, videoDurationSec - 1);
+      startEl.value = String(startSec);
+    }
+    if (startSec + durSec > videoDurationSec) {
+      durSec = Math.max(1, Number((videoDurationSec - startSec).toFixed(1)));
+      durEl.value = String(durSec);
+    }
+
+    document.getElementById("trim-start-val").textContent = startSec.toFixed(1) + " с";
+    document.getElementById("trim-dur-val").textContent = durSec.toFixed(1) + " с";
+    document.getElementById("trim-qual-val").textContent = qualEl.value === "eco" ? "Эконом" : "Чётче";
+
+    const hasAudio = studioSoundMode !== "muted";
+    const bps = estBytesPerSec(qualEl.value, hasAudio);
+    const maxSafeSec = Math.max(1.5, Number((MAX_SHARED_VIDEO_BYTES / bps).toFixed(1)));
+    const estKb = Math.round((durSec * bps) / 1024);
+
+    if (!vFile) {
       banner.className = "limit-banner";
-      banner.textContent = "Из-за кодирования в base64 в общую базу надёжно входят видео только до ~480 КБ (обычно 1–3 сек). Видео тяжелее ~480 КБ (например, 7 сек) откроются только на этом устройстве.";
+      banner.textContent = `Выбери видео выше. При обрезке безопасно ~${maxSafeSec} с (${durSec.toFixed(1)} с ≈ ${estKb} КБ).`;
       return;
     }
-    const kb = Math.round(videoFile.size / 1024);
-    if (videoFile.size <= MAX_SHARED_VIDEO_BYTES) {
+
+    const isTrimmed = startSec > 0.1 || (videoDurationSec > durSec + 0.5);
+    if (!isTrimmed && vFile.size <= MAX_SHARED_VIDEO_BYTES) {
       banner.className = "limit-banner ok";
-      banner.textContent = `Видео ${kb} КБ — до лимита ~480 КБ, уйдёт в общую ленту со своим звуком ✅`;
+      banner.textContent = `Файл ${Math.round(vFile.size / 1024)} КБ — уйдёт целиком со звуком всем ✅`;
+      return;
+    }
+
+    if (durSec <= maxSafeSec) {
+      banner.className = "limit-banner ok";
+      banner.textContent = `Обрезка ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с (~${estKb} КБ): должно уйти всем со звуком (безопасно до ~${maxSafeSec} с) ✅`;
     } else {
       banner.className = "limit-banner warn";
-      banner.textContent = `Видео ${kb} КБ — больше лимита ~480 КБ! В общую базу не влезет: сыграет только на этом устройстве (без видео/звука в облаке для других).`;
+      banner.textContent = `Кусок ${durSec.toFixed(1)} с (~${estKb} КБ) может не влезть (безопасно до ~${maxSafeSec} с). Уменьши «Сколько секунд взять»!`;
     }
+
+    const prevVid = document.getElementById("preview-video");
+    if (prevVid && prevVid.src) {
+      try { prevVid.currentTime = startSec; } catch (_) {}
+    }
+  };
+
+  function prepareTrimForFile(videoFile) {
+    const startEl = document.getElementById("trim-start");
+    const durEl = document.getElementById("trim-dur");
+    if (!videoFile) {
+      videoDurationSec = 15;
+      startEl.max = "14";
+      startEl.value = "0";
+      durEl.max = "20";
+      durEl.value = "4";
+      onTrimChange();
+      return;
+    }
+
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.src = URL.createObjectURL(videoFile);
+    probe.onloadedmetadata = () => {
+      const d = probe.duration;
+      URL.revokeObjectURL(probe.src);
+      videoDurationSec = (Number.isFinite(d) && d > 0) ? Math.max(1, Number(d.toFixed(1))) : 15;
+      startEl.max = String(Math.max(0, videoDurationSec - 1));
+      startEl.value = "0";
+      const qual = document.getElementById("trim-qual")?.value || "eco";
+      const safeSec = Math.max(1.5, Number((MAX_SHARED_VIDEO_BYTES / estBytesPerSec(qual, studioSoundMode !== "muted")).toFixed(1)));
+      durEl.max = String(Math.min(30, videoDurationSec));
+      durEl.value = String(Math.min(safeSec, Number(durEl.max)));
+      onTrimChange();
+    };
+    probe.onerror = () => {
+      URL.revokeObjectURL(probe.src);
+      videoDurationSec = 15;
+      durEl.value = "4";
+      onTrimChange();
+    };
+  }
+
+  function attachAudioToStream(videoEl, canvasStream, volRatio) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      try {
+        const ctx = new AudioCtx();
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const src = ctx.createMediaElementSource(videoEl);
+        const gain = ctx.createGain();
+        gain.gain.value = Math.max(0, Math.min(1, volRatio));
+        const dest = ctx.createMediaStreamDestination();
+        src.connect(gain);
+        gain.connect(dest);
+        dest.stream.getAudioTracks().forEach(t => canvasStream.addTrack(t));
+        return () => {
+          try { src.disconnect(); } catch (_) {}
+          try { gain.disconnect(); } catch (_) {}
+          try { ctx.close(); } catch (_) {}
+        };
+      } catch (_) {}
+    }
+    if (videoEl.captureStream) {
+      try {
+        videoEl.captureStream().getAudioTracks().forEach(t => canvasStream.addTrack(t));
+      } catch (_) {}
+    }
+    return () => {};
+  }
+
+  function isValidBlob(blob) {
+    return new Promise((resolve) => {
+      if (!blob || blob.size < 1024 || blob.size > MAX_SHARED_VIDEO_BYTES) {
+        resolve(false);
+        return;
+      }
+      const u = URL.createObjectURL(blob);
+      const v = document.createElement("video");
+      v.preload = "metadata";
+      v.src = u;
+      let done = false;
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        URL.revokeObjectURL(u);
+        resolve(ok);
+      };
+      v.onloadedmetadata = () => finish(v.videoWidth > 0 && v.videoHeight > 0);
+      v.onerror = () => finish(false);
+      setTimeout(() => finish(false), 1600);
+    });
+  }
+
+  function cutAndEncodeBlob(file, startSec, durSec, qual, withAudio, volRatio) {
+    return new Promise((resolve) => {
+      try {
+        if (typeof MediaRecorder === "undefined") { resolve(null); return; }
+        const url = URL.createObjectURL(file);
+        const video = document.createElement("video");
+        video.src = url;
+        video.muted = false;
+        video.volume = withAudio ? Math.max(0.05, Math.min(1, volRatio)) : 0;
+        video.playsInline = true;
+
+        const isEco = qual === "eco";
+        const w = isEco ? 160 : 200;
+        const fps = isEco ? 8 : 10;
+        const vBits = isEco ? 50000 : 80000;
+        const aBits = withAudio ? (isEco ? 24000 : 32000) : 0;
+
+        video.onloadedmetadata = () => {
+          const vDur = (Number.isFinite(video.duration) && video.duration > 0) ? video.duration : (startSec + durSec);
+          const safeStart = Math.min(Math.max(0, startSec), Math.max(0, vDur - 0.5));
+          const takeDur = Math.max(0.5, Math.min(durSec, Math.max(0.5, vDur - safeStart)));
+
+          const ratio = (video.videoHeight && video.videoWidth) ? (video.videoHeight / video.videoWidth) : (16 / 9);
+          const h = Math.max(96, Math.round(w * ratio));
+
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+
+          const stream = canvas.captureStream(fps);
+          const cleanupAudio = withAudio ? attachAudioToStream(video, stream, volRatio) : () => {};
+
+          const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+            ? "video/webm;codecs=vp8,opus"
+            : (MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm");
+
+          const opts = { videoBitsPerSecond: vBits };
+          if (aBits > 0) opts.audioBitsPerSecond = aBits;
+          if (mime) opts.mimeType = mime;
+
+          let rec;
+          try { rec = new MediaRecorder(stream, opts); }
+          catch (_) { rec = new MediaRecorder(stream); }
+
+          const chunks = [];
+          rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+          let done = false;
+          const finishRec = () => {
+            if (done) return;
+            done = true;
+            video.pause();
+            if (rec.state !== "inactive") { try { rec.stop(); } catch (_) {} }
+            setTimeout(cleanupAudio, 150);
+          };
+
+          rec.onstop = async () => {
+            URL.revokeObjectURL(url);
+            const blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
+            resolve((await isValidBlob(blob)) ? blob : null);
+          };
+
+          const stepFrame = () => {
+            if (done) return;
+            try { ctx.drawImage(video, 0, 0, w, h); } catch (_) {}
+            if (video.ended || (video.currentTime - safeStart) >= takeDur) finishRec();
+            else requestAnimationFrame(stepFrame);
+          };
+
+          const begin = () => {
+            if (done) return;
+            try { rec.start(200); } catch (_) { cleanupAudio(); resolve(null); return; }
+            video.play().then(() => {
+              stepFrame();
+              setTimeout(finishRec, Math.ceil((takeDur + 1.0) * 1000));
+            }).catch(() => {
+              cleanupAudio();
+              URL.revokeObjectURL(url);
+              resolve(null);
+            });
+          };
+
+          try {
+            video.currentTime = safeStart;
+            video.onseeked = begin;
+            setTimeout(() => { if (!done && rec.state === "inactive") begin(); }, 800);
+          } catch (_) {
+            begin();
+          }
+        };
+
+        video.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(null);
+        };
+      } catch (_) { resolve(null); }
+    });
   }
 
   function blobToDataUrl(blob) {
@@ -422,6 +683,26 @@
       reader.onerror = () => resolve("");
       reader.readAsDataURL(blob);
     });
+  }
+
+  async function buildSharedVideoData(file, startSec, durSec, qual, withAudio, volRatio, onProgress) {
+    const isTrimmed = startSec > 0.1 || (videoDurationSec > durSec + 0.5);
+    if (!isTrimmed && file.size <= MAX_SHARED_VIDEO_BYTES) {
+      return await blobToDataUrl(file);
+    }
+
+    const tries = [
+      { dur: durSec, q: qual },
+      { dur: Math.min(durSec, 3.0), q: "eco" },
+      { dur: 1.5, q: "eco" }
+    ];
+
+    for (const t of tries) {
+      if (onProgress) onProgress(`Обрезаем (${t.dur.toFixed(1)}с)...`);
+      const blob = await cutAndEncodeBlob(file, startSec, t.dur, t.q, withAudio, volRatio);
+      if (blob) return await blobToDataUrl(blob);
+    }
+    return "";
   }
 
   let localProfile = JSON.parse(localStorage.getItem("tiktak_user") || "null") || {
@@ -545,7 +826,7 @@
     { emoji: "☕", title: "Утро начинается не с кофе", author: "СонныйЕнот", theme: "ocean" },
     { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", author: "ProGamer", theme: "neon" },
     { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", author: "ЛюбительПиццы", theme: "fire" },
-    { emoji: "🚀", title: "Настроили ленту и звук!", author: "WebMaster", theme: "neon" }
+    { emoji: "🚀", title: "Настроили ленту и обрезку!", author: "WebMaster", theme: "neon" }
   ];
 
   function showToast(msg) {
@@ -571,6 +852,7 @@
     document.getElementById("smode-muted").classList.toggle("active", mode === "muted");
     document.getElementById("original-vol-box").style.display = mode === "muted" ? "none" : "block";
     document.getElementById("music-settings-box").style.display = mode === "music" ? "block" : "none";
+    onTrimChange();
     updateStudioPreview();
   };
 
@@ -584,10 +866,10 @@
     const vFile = document.getElementById("post-video").files?.[0];
     const iFile = document.getElementById("post-image").files?.[0];
     const aFile = document.getElementById("post-audio").files?.[0];
-    updateVideoSizeBanner(vFile);
+    prepareTrimForFile(vFile);
 
     document.getElementById("tile-video").classList.toggle("selected", Boolean(vFile));
-    document.getElementById("video-file-name").textContent = vFile ? `${vFile.name} (${Math.round(vFile.size / 1024)} КБ)` : "MP4 / MOV / WebM";
+    document.getElementById("video-file-name").textContent = vFile ? `${vFile.name} (${(vFile.size / 1024 / 1024).toFixed(1)} МБ)` : "MP4 / MOV / WebM";
     document.getElementById("tile-image").classList.toggle("selected", Boolean(iFile));
     document.getElementById("image-file-name").textContent = iFile ? iFile.name : "JPG / PNG / WebP";
     document.getElementById("tile-audio").classList.toggle("selected", Boolean(aFile));
@@ -627,7 +909,7 @@
     document.getElementById("post-emoji").value = "🎬";
     document.getElementById("video-volume").value = 100;
     document.getElementById("music-volume").value = 60;
-    updateVideoSizeBanner(null);
+    prepareTrimForFile(null);
     onVolumeChange();
     setStudioSoundMode("original");
     onStudioMediaChange();
@@ -760,8 +1042,8 @@
         const rawItems = snap.docs.map(d => ({ id: d.id, isReal: true, ...d.data() }));
         detectActivityFromCloudPosts(rawItems);
         const hydrated = await hydrateLocalMediaUrls(rawItems);
-        const existingLocal = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
-        realPosts = [...existingLocal, ...hydrated];
+        const localOnlyPosts = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
+        realPosts = [...localOnlyPosts, ...hydrated];
         setCloudStatus("firestore", `Онлайн • Роликов: ${realPosts.length}`);
         renderFeed(currentVisiblePostId);
         renderDiscover();
@@ -781,8 +1063,8 @@
       const items = Object.entries(val).map(([id, data]) => ({ id, isReal: true, ...data })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       detectActivityFromCloudPosts(items);
       const hydrated = await hydrateLocalMediaUrls(items);
-      const existingLocal = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
-      realPosts = [...existingLocal, ...hydrated];
+      const localOnlyPosts = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
+      realPosts = [...localOnlyPosts, ...hydrated];
       setCloudStatus("rtdb", `Онлайн (RTDB) • Роликов: ${realPosts.length}`);
       renderFeed(currentVisiblePostId);
       renderDiscover();
@@ -1050,18 +1332,23 @@
     btn.textContent = "Публикуем...";
 
     let imageData = imageFile ? await compressImage(imageFile) : "";
-    let videoData = "", localVideoKey = "", videoTooLargeForCloud = false;
+    let videoData = "", localVideoKey = "", sharedVideoOk = false;
 
     if (videoFile) {
       const mediaId = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
       await saveLocalMedia(mediaId, videoFile);
       localVideoKey = mediaId;
 
-      if (videoFile.size <= MAX_SHARED_VIDEO_BYTES) {
-        videoData = await blobToDataUrl(videoFile);
-      } else {
-        videoTooLargeForCloud = true;
-      }
+      const startSec = Number(document.getElementById("trim-start")?.value || 0);
+      const durSec = Number(document.getElementById("trim-dur")?.value || 4);
+      const qual = document.getElementById("trim-qual")?.value || "eco";
+      const withAudio = studioSoundMode !== "muted" && videoVolume > 0;
+      const volRatio = videoVolume / 100;
+
+      videoData = await buildSharedVideoData(videoFile, startSec, durSec, qual, withAudio, volRatio, (stepText) => {
+        btn.textContent = stepText;
+      });
+      if (videoData) sharedVideoOk = true;
     }
 
     let audioData = "", localAudioKey = "";
@@ -1094,20 +1381,18 @@
       } catch (__) {}
     }
 
+    const localUrl = localVideoKey ? await getLocalMediaUrl(localVideoKey) : "";
+
     if (savedToCloud) {
-      if (videoTooLargeForCloud) {
-        const localUrl = localVideoKey ? await getLocalMediaUrl(localVideoKey) : "";
+      if (videoFile && !sharedVideoOk) {
         realPosts.unshift({ id: "local_" + Date.now(), isReal: true, ...postPayload, _resolvedVideoUrl: localUrl, _isLocalOnlyVideo: Boolean(localUrl) });
-        showToast("Видео >480 КБ: у тебя играет со звуком, для других не влезло в базу");
+        showToast("Длинное видео: у тебя играет со звуком, для всех укороти обрезку");
       } else {
         showToast("Ролик выложен со звуком! 🚀");
       }
     } else {
-      const localItem = { id: "local_" + Date.now(), isReal: true, ...postPayload };
-      localItem._resolvedVideoUrl = videoData || (localVideoKey ? await getLocalMediaUrl(localVideoKey) : "");
-      localItem._isLocalOnlyVideo = Boolean(localItem._resolvedVideoUrl);
-      realPosts.unshift(localItem);
-      showToast("Не влезло в базу — сохранено локально со звуком");
+      realPosts.unshift({ id: "local_" + Date.now(), isReal: true, ...postPayload, _resolvedVideoUrl: videoData || localUrl, _isLocalOnlyVideo: Boolean(videoData || localUrl) });
+      showToast("Не влезло в базу — сохранено у тебя со звуком");
     }
 
     isPublishingNow = false;
