@@ -214,7 +214,7 @@
         <div class="section-title">✂️ Обрезка и ухудшение под лимит (~480 КБ)</div>
 
         <div id="trim-banner" class="limit-banner">
-          Короткие лёгкие видео (до ~480 КБ) уходят со звуком и картинкой. Хочешь длиннее — выбери режим ухудшения и/или обрежь кусок.
+          Короткие лёгкие видео (до ~480 КБ) уходят со звуком и картинкой. Длинное видео режется в реальном времени (1 сек видео = ~1 сек ожидания).
         </div>
 
         <div class="slider-group">
@@ -228,9 +228,9 @@
         <div class="slider-group">
           <div class="slider-header">
             <span>Сколько секунд взять</span>
-            <span id="trim-dur-val">5.0 с</span>
+            <span id="trim-dur-val">4.0 с</span>
           </div>
-          <input type="range" id="trim-dur" min="1" max="30" step="0.5" value="5" oninput="onTrimChange()" />
+          <input type="range" id="trim-dur" min="1" max="20" step="0.5" value="4" oninput="onTrimChange()" />
         </div>
 
         <div class="slider-group" style="margin-bottom:0;">
@@ -239,10 +239,10 @@
             <span id="trim-qual-val">Сильно ужать</span>
           </div>
           <select id="trim-qual" class="select-field" style="margin-bottom:0;" onchange="onTrimChange()">
-            <option value="clear">Чётче (200px, 10fps) — меньше секунд</option>
-            <option value="eco">Средне (150px, 8fps) — норм баланс</option>
-            <option value="heavy" selected>Сильно ужать (116px, 6fps) — больше секунд</option>
-            <option value="potato">Максимум мыла (92px, 5fps) — самые длинные куски</option>
+            <option value="clear">Чётче (200px, 10fps)</option>
+            <option value="eco">Средне (150px, 8fps)</option>
+            <option value="heavy" selected>Сильно ужать (116px, 6fps)</option>
+            <option value="potato">Максимум мыла (92px, 5fps)</option>
           </select>
         </div>
       </div>
@@ -456,7 +456,7 @@
     if (!startEl || !durEl || !qualEl || !banner) return;
 
     let startSec = Number(startEl.value) || 0;
-    let durSec = Number(durEl.value) || 5;
+    let durSec = Number(durEl.value) || 4;
 
     if (startSec >= videoDurationSec) {
       startSec = Math.max(0, videoDurationSec - 1);
@@ -479,7 +479,7 @@
 
     if (!vFile) {
       banner.className = "limit-banner";
-      banner.textContent = `Режим «${preset.label}»: безопасно ~${maxSafeSec} с (${durSec.toFixed(1)} с ≈ ${estKb} КБ). Хочешь длиннее — выбери «Сильно ужать» или «Максимум мыла».`;
+      banner.textContent = `«${preset.label}»: безопасно ~${maxSafeSec} с (${durSec.toFixed(1)} с ≈ ${estKb} КБ). Кодирование идёт в реальном времени.`;
       return;
     }
 
@@ -497,11 +497,6 @@
       banner.className = "limit-banner warn";
       banner.textContent = `${durSec.toFixed(1)} с (~${estKb} КБ) выше лимита ~${maxSafeSec} с для «${preset.label}». Ухудши качество ниже или уменьши секунды.`;
     }
-
-    const prevVid = document.getElementById("preview-video");
-    if (prevVid && prevVid.src) {
-      try { prevVid.currentTime = startSec; } catch (_) {}
-    }
   };
 
   function prepareTrimForFile(videoFile) {
@@ -511,8 +506,8 @@
       videoDurationSec = 15;
       startEl.max = "14";
       startEl.value = "0";
-      durEl.max = "30";
-      durEl.value = "5";
+      durEl.max = "20";
+      durEl.value = "4";
       onTrimChange();
       return;
     }
@@ -528,14 +523,14 @@
       startEl.value = "0";
       const qual = document.getElementById("trim-qual")?.value || "heavy";
       const safeSec = Math.max(1.5, Number((MAX_SHARED_VIDEO_BYTES / estBytesPerSec(qual, studioSoundMode !== "muted")).toFixed(1)));
-      durEl.max = String(Math.min(30, videoDurationSec));
+      durEl.max = String(Math.min(20, videoDurationSec));
       durEl.value = String(Math.min(safeSec, Number(durEl.max)));
       onTrimChange();
     };
     probe.onerror = () => {
       URL.revokeObjectURL(probe.src);
       videoDurationSec = 15;
-      durEl.value = "5";
+      durEl.value = "4";
       onTrimChange();
     };
   }
@@ -587,7 +582,7 @@
       };
       v.onloadedmetadata = () => finish(v.videoWidth > 0 && v.videoHeight > 0);
       v.onerror = () => finish(false);
-      setTimeout(() => finish(false), 1600);
+      setTimeout(() => finish(false), 1400);
     });
   }
 
@@ -647,7 +642,7 @@
             done = true;
             video.pause();
             if (rec.state !== "inactive") { try { rec.stop(); } catch (_) {} }
-            setTimeout(cleanupAudio, 150);
+            setTimeout(cleanupAudio, 120);
           };
 
           rec.onstop = async () => {
@@ -663,12 +658,14 @@
             else requestAnimationFrame(stepFrame);
           };
 
+          let started = false;
           const begin = () => {
-            if (done) return;
-            try { rec.start(200); } catch (_) { cleanupAudio(); resolve(null); return; }
+            if (done || started) return;
+            started = true;
+            try { rec.start(200); } catch (_) { cleanupAudio(); URL.revokeObjectURL(url); resolve(null); return; }
             video.play().then(() => {
               stepFrame();
-              setTimeout(finishRec, Math.ceil((takeDur + 1.0) * 1000));
+              setTimeout(finishRec, Math.ceil((takeDur + 0.6) * 1000));
             }).catch(() => {
               cleanupAudio();
               URL.revokeObjectURL(url);
@@ -676,11 +673,15 @@
             });
           };
 
-          try {
-            video.currentTime = safeStart;
-            video.onseeked = begin;
-            setTimeout(() => { if (!done && rec.state === "inactive") begin(); }, 800);
-          } catch (_) {
+          if (safeStart > 0.1) {
+            try {
+              video.currentTime = safeStart;
+              video.onseeked = begin;
+              setTimeout(begin, 350);
+            } catch (_) {
+              begin();
+            }
+          } else {
             begin();
           }
         };
@@ -708,20 +709,16 @@
       return await blobToDataUrl(file);
     }
 
-    const fallbackOrder = ["potato", "heavy", "eco", "clear"];
-    const attempts = [
-      { dur: durSec, q: qualKey },
-      ...fallbackOrder.filter(q => q !== qualKey).map(q => ({ dur: durSec, q })),
-      { dur: Math.min(durSec, 6.0), q: "potato" },
-      { dur: 2.5, q: "potato" }
-    ];
+    if (onProgress) onProgress(`Жмём ${durSec.toFixed(1)}с...`);
+    const primaryBlob = await cutAndEncodeBlob(file, startSec, durSec, qualKey, withAudio, volRatio);
+    if (primaryBlob) return await blobToDataUrl(primaryBlob);
 
-    for (const t of attempts) {
-      const p = getPreset(t.q);
-      if (onProgress) onProgress(`Сжимаем (${p.label}, ${t.dur.toFixed(1)}с)...`);
-      const blob = await cutAndEncodeBlob(file, startSec, t.dur, t.q, withAudio, volRatio);
-      if (blob) return await blobToDataUrl(blob);
+    if (durSec > 2.5) {
+      if (onProgress) onProgress("Пробуем 2.5с...");
+      const shortBlob = await cutAndEncodeBlob(file, startSec, 2.5, "potato", withAudio, volRatio);
+      if (shortBlob) return await blobToDataUrl(shortBlob);
     }
+
     return "";
   }
 
@@ -1361,7 +1358,7 @@
       localVideoKey = mediaId;
 
       const startSec = Number(document.getElementById("trim-start")?.value || 0);
-      const durSec = Number(document.getElementById("trim-dur")?.value || 5);
+      const durSec = Number(document.getElementById("trim-dur")?.value || 4);
       const qual = document.getElementById("trim-qual")?.value || "heavy";
       const withAudio = studioSoundMode !== "muted" && videoVolume > 0;
       const volRatio = videoVolume / 100;
@@ -1388,32 +1385,32 @@
       likes: 0, comments: [], createdAt: Date.now()
     };
 
-    let savedToCloud = false;
-    try {
-      const docRef = await addDoc(collection(db, "tiktak_posts"), postPayload);
-      prevPostSnapshots[docRef.id] = { likes: 0, comments: 0 };
-      savedToCloud = true;
-    } catch (_) {
-      try {
-        const newRef = rtdbPush(rtdbRef(rtdb, "tiktak_posts"));
-        await rtdbSet(newRef, postPayload);
-        prevPostSnapshots[newRef.key] = { likes: 0, comments: 0 };
-        savedToCloud = true;
-      } catch (__) {}
-    }
-
     const localUrl = localVideoKey ? await getLocalMediaUrl(localVideoKey) : "";
 
-    if (savedToCloud) {
-      if (videoFile && !sharedVideoOk) {
-        realPosts.unshift({ id: "local_" + Date.now(), isReal: true, ...postPayload, _resolvedVideoUrl: localUrl, _isLocalOnlyVideo: Boolean(localUrl) });
-        showToast("Длинное видео: у тебя играет со звуком, для всех укороти кусок");
-      } else {
-        showToast("Ролик выложен со звуком! 🚀");
-      }
+    if (videoFile && !sharedVideoOk) {
+      realPosts.unshift({ id: "local_" + Date.now(), isReal: true, ...postPayload, _resolvedVideoUrl: localUrl, _isLocalOnlyVideo: Boolean(localUrl) });
+      showToast("Длинное видео не сжалось в лимит: сохранено у тебя со звуком");
     } else {
-      realPosts.unshift({ id: "local_" + Date.now(), isReal: true, ...postPayload, _resolvedVideoUrl: videoData || localUrl, _isLocalOnlyVideo: Boolean(videoData || localUrl) });
-      showToast("Не влезло в базу — сохранено у тебя со звуком");
+      let savedToCloud = false;
+      try {
+        const docRef = await addDoc(collection(db, "tiktak_posts"), postPayload);
+        prevPostSnapshots[docRef.id] = { likes: 0, comments: 0 };
+        savedToCloud = true;
+      } catch (_) {
+        try {
+          const newRef = rtdbPush(rtdbRef(rtdb, "tiktak_posts"));
+          await rtdbSet(newRef, postPayload);
+          prevPostSnapshots[newRef.key] = { likes: 0, comments: 0 };
+          savedToCloud = true;
+        } catch (__) {}
+      }
+
+      if (savedToCloud) {
+        showToast("Ролик выложен со звуком! 🚀");
+      } else {
+        realPosts.unshift({ id: "local_" + Date.now(), isReal: true, ...postPayload, _resolvedVideoUrl: videoData || localUrl, _isLocalOnlyVideo: Boolean(videoData || localUrl) });
+        showToast("Не влезло в базу — сохранено у тебя со звуком");
+      }
     }
 
     isPublishingNow = false;
