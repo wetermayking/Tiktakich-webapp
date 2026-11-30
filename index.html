@@ -38,12 +38,12 @@
     #feed-container::-webkit-scrollbar { display: none; }
     .video-card { width: 100%; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; cursor: pointer; }
     .video-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
-    .video-vignette { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.65) 0%, transparent 28%, transparent 78%, rgba(0,0,0,0.4) 100%); z-index: 2; pointer-events: none; }
+    .video-vignette { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 32%, transparent 78%, rgba(0,0,0,0.45) 100%); z-index: 2; pointer-events: none; }
     .pause-indicator { position: absolute; z-index: 15; width: 72px; height: 72px; border-radius: 50%; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.2); display: none; align-items: center; justify-content: center; font-size: 30px; pointer-events: none; }
     .video-card.paused .pause-indicator { display: flex; }
     .meme-overlay { position: relative; z-index: 5; padding: 16px; text-align: center; max-width: 85%; pointer-events: none; }
     .meme-emoji { font-size: 58px; margin-bottom: 12px; display: block; }
-    .meme-title { font-size: 20px; font-weight: 900; line-height: 1.25; text-shadow: 0 2px 12px rgba(0,0,0,0.85); background: rgba(0,0,0,0.35); padding: 8px 14px; border-radius: 14px; }
+    .meme-title { font-size: 20px; font-weight: 900; line-height: 1.25; text-shadow: 0 2px 12px rgba(0,0,0,0.85); background: rgba(0,0,0,0.38); padding: 8px 14px; border-radius: 14px; }
     .actions-col { position: absolute; right: 12px; bottom: 84px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 16px; }
     .avatar-wrap { position: relative; margin-bottom: 4px; cursor: pointer; }
     .avatar-circle { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff; background: #27272a; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
@@ -54,12 +54,16 @@
     .action-btn.liked .action-icon { color: #fe2c55; }
     .action-btn.delete-btn .action-icon { background: rgba(239,68,68,0.25); border: 1px solid rgba(239,68,68,0.5); }
     .action-count { font-size: 11px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
-    .video-meta { position: absolute; left: 14px; right: 76px; bottom: 78px; z-index: 20; display: flex; flex-direction: column; gap: 4px; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+    .video-meta { position: absolute; left: 14px; right: 76px; bottom: 76px; z-index: 20; display: flex; flex-direction: column; gap: 5px; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
     .meta-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .real-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(34,197,94,0.25); border: 1px solid rgba(34,197,94,0.6); color: #86efac; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
     .audio-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(24,24,27,0.72); border: 1px solid rgba(255,255,255,0.18); color: #e4e4e7; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
     .local-only-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(245,158,11,0.22); border: 1px solid rgba(245,158,11,0.55); color: #fde68a; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
     .author-name { font-size: 16px; font-weight: 800; cursor: pointer; }
+    .post-caption-title { font-size: 14px; font-weight: 700; line-height: 1.3; }
+    .post-desc-box { font-size: 12px; color: rgba(255,255,255,0.9); line-height: 1.35; background: rgba(0,0,0,0.35); border-radius: 10px; padding: 6px 9px; max-height: 62px; overflow: hidden; }
+    .post-desc-box.expanded { max-height: 160px; overflow-y: auto; }
+    .desc-toggle-btn { background: none; border: none; color: #38bdf8; font-size: 11px; font-weight: 700; cursor: pointer; align-self: flex-start; padding: 0; }
     .double-tap-heart { position: absolute; font-size: 84px; z-index: 25; pointer-events: none; animation: popHeart 0.7s ease-out forwards; }
     @keyframes popHeart { 0% { transform: translate(-50%,-50%) scale(0.3); opacity: 1; } 50% { transform: translate(-50%,-50%) scale(1.2); opacity: 1; } 100% { transform: translate(-50%,-80%) scale(1); opacity: 0; } }
     .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 62px; background: #09090b; border-top: 1px solid #27272a; display: flex; justify-content: space-around; align-items: center; z-index: 40; }
@@ -90,7 +94,9 @@
     .slider-header { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #e4e4e7; }
     input[type="range"] { width: 100%; accent-color: #fe2c55; cursor: pointer; }
     .limit-banner { background: #052e16; border: 1px solid #22c55e; color: #86efac; border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.35; margin-bottom: 10px; }
-    .input-field, .select-field { width: 100%; background: #09090b; border: 1px solid #3f3f46; color: #fff; border-radius: 12px; padding: 11px 12px; font-size: 14px; margin-top: 6px; margin-bottom: 12px; }
+    .limit-banner.warn { background: #1c1917; border-color: #f59e0b; color: #fde68a; }
+    .input-field, .select-field, .textarea-field { width: 100%; background: #09090b; border: 1px solid #3f3f46; color: #fff; border-radius: 12px; padding: 11px 12px; font-size: 14px; margin-top: 6px; margin-bottom: 12px; }
+    .textarea-field { min-height: 76px; resize: vertical; font-family: inherit; }
     .primary-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; background: linear-gradient(90deg, #fe2c55, #ff5e3a); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
     .secondary-btn { padding: 8px 14px; border-radius: 10px; border: 1px solid #3f3f46; background: #27272a; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
     .drawer-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; display: none; flex-direction: column; justify-content: flex-end; }
@@ -157,7 +163,7 @@
   <div id="screen-discover" class="screen">
     <div class="page-scroll">
       <h2 style="margin-bottom: 10px;">Поиск и авторы</h2>
-      <input type="text" id="search-input" class="input-field" placeholder="Поиск по нику или заголовку..." oninput="renderDiscover()" />
+      <input type="text" id="search-input" class="input-field" placeholder="Поиск по нику, заголовку или описанию..." oninput="renderDiscover()" />
       <div id="users-list-box" class="card-box">
         <div style="font-weight:800; margin-bottom:10px;">Реальные авторы в сети</div>
         <div id="real-authors-list"></div>
@@ -216,10 +222,10 @@
       </div>
 
       <div class="card-box" id="trim-box">
-        <div class="section-title">✂️ Обрезка и сжатие видео</div>
+        <div class="section-title">🎚️ Шкала качества и обрезка видео</div>
 
         <div id="trim-banner" class="limit-banner">
-          Короткие ролики с камеры (до ~700 КБ) уходят без перекодирования с родным звуком. Если видео тяжёлое — обрежем и сожмём.
+          Выбирай любую ступень от «Чёткого» до «Самого ужаснейшего». Если файл не влезет в лимит облака — система сама понизит качество или звук и оставит оригинал у тебя.
         </div>
 
         <div class="slider-group">
@@ -235,37 +241,55 @@
             <span>Длительность куска</span>
             <span id="trim-dur-val">3.0 с</span>
           </div>
-          <input type="range" id="trim-dur" min="1" max="10" step="0.5" value="3.0" oninput="onTrimChange()" />
+          <input type="range" id="trim-dur" min="1" max="12" step="0.5" value="3.0" oninput="onTrimChange()" />
         </div>
 
         <div class="slider-group" style="margin-bottom:0;">
           <div class="slider-header">
-            <span>Сжатие (если видео большое)</span>
-            <span id="trim-qual-val">Среднее</span>
+            <span>Ступень качества видео</span>
+            <span id="trim-qual-val">Нормальное</span>
           </div>
           <select id="trim-qual" class="select-field" style="margin-bottom:0;" onchange="onTrimChange()">
-            <option value="medium" selected>Среднее (120px, 6fps)</option>
-            <option value="light">Почище (180px, 8fps)</option>
-            <option value="strong">Сильное (80px, 4fps)</option>
+            <option value="ultra">1. Чёткое (360px, 15fps)</option>
+            <option value="high">2. Высокое (270px, 12fps)</option>
+            <option value="good" selected>3. Нормальное (200px, 10fps)</option>
+            <option value="medium">4. Среднее (144px, 8fps)</option>
+            <option value="low">5. Слабое (96px, 5fps)</option>
+            <option value="abysmal">6. Самое ужаснейшее (42px, 3fps)</option>
           </select>
         </div>
       </div>
 
       <div class="card-box">
-        <div class="section-title">2. Звук и музыка</div>
+        <div class="section-title">2. Настройка звука</div>
 
         <div class="segmented-control">
           <button type="button" class="seg-btn active" id="smode-original" onclick="setStudioSoundMode('original')">🔊 Звук видео</button>
-          <button type="button" class="seg-btn" id="smode-music" onclick="setStudioSoundMode('music')">🎵 + Музыка</button>
+          <button type="button" class="seg-btn" id="smode-music" onclick="setStudioSoundMode('music')">🎵 Своя музыка</button>
           <button type="button" class="seg-btn" id="smode-muted" onclick="setStudioSoundMode('muted')">🔇 Без звука</button>
         </div>
 
-        <div id="original-vol-box" class="slider-group">
-          <div class="slider-header">
-            <span>Громкость звука видео</span>
-            <span id="video-vol-val">100%</span>
+        <div id="original-vol-box">
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>Качество звука при сжатии</span>
+              <span id="audio-qual-val">Средний (24k)</span>
+            </div>
+            <select id="audio-qual" class="select-field" style="margin-bottom:0;" onchange="onVolumeChange()">
+              <option value="clean">Чище (48 kbps)</option>
+              <option value="balanced" selected>Средний (24 kbps)</option>
+              <option value="radio">Рация (12 kbps)</option>
+              <option value="phone">Телефон (8 kbps — минимум)</option>
+            </select>
           </div>
-          <input type="range" id="video-volume" min="0" max="100" value="100" oninput="onVolumeChange()" />
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>Громкость звука видео</span>
+              <span id="video-vol-val">100%</span>
+            </div>
+            <input type="range" id="video-volume" min="0" max="100" value="100" oninput="onVolumeChange()" />
+          </div>
         </div>
 
         <div id="music-settings-box" style="display:none;">
@@ -289,11 +313,13 @@
       </div>
 
       <div class="card-box">
-        <div class="section-title">3. Значок и заголовок</div>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="post-emoji" class="input-field" style="width:68px; text-align:center; margin-bottom:0;" value="🎬" maxlength="4" oninput="updateStudioPreview()" />
-          <input type="text" id="post-title" class="input-field" style="flex:1; margin-bottom:0;" placeholder="Заголовок (необязательно)" oninput="updateStudioPreview()" />
+        <div class="section-title">3. Значок, заголовок и описание</div>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input type="text" id="post-emoji" class="input-field" style="width:68px; text-align:center; margin:0;" value="🎬" maxlength="4" oninput="updateStudioPreview()" />
+          <input type="text" id="post-title" class="input-field" style="flex:1; margin:0;" placeholder="Заголовок ролика..." oninput="updateStudioPreview()" />
         </div>
+        <label style="font-size:12px; color:#a1a1aa;">Описание видео (хэштеги, детали, контекст)</label>
+        <textarea id="post-description" class="textarea-field" style="margin-bottom:0;" maxlength="500" placeholder="Напиши описание ролика..."></textarea>
       </div>
 
       <button id="publish-btn" class="primary-btn" onclick="publishPost()">Выложить в Рекомендации 🚀</button>
@@ -384,21 +410,33 @@
   const db = getFirestore(app);
   const rtdb = getDatabase(app);
 
-  // Порог прямого безперекодировочного прохода для коротких видео с камеры / лёгких файлов
-  const DIRECT_VIDEO_LIMIT_BYTES = 700 * 1024;
-  // Максимальный размер видео в base64, который пробуем положить в документ базы
-  const MAX_CLOUD_VIDEO_BYTES = 550 * 1024;
-  // Максимальный размер идеального фото в base64 для базы
-  const MAX_CLOUD_PERFECT_PHOTO_BYTES = 650 * 1024;
+  // Прямая отправка без перекодирования для лёгких роликов с камеры/галереи
+  const DIRECT_VIDEO_LIMIT_BYTES = 650 * 1024;
+  // Лимит одного чанка (куска) строки в базе, чтобы легально разбивать видео на части без превышения лимита записи
+  const CHUNK_CHAR_SIZE = 180 * 1024;
+  // Максимум чанков на один ролик (защита от переполнения базы)
+  const MAX_CHUNKS = 5; // ~900 КБ суммарной строки видео
+  const MAX_CLOUD_PERFECT_PHOTO_BYTES = 700 * 1024;
 
   let isPublishingNow = false;
   let videoDurationSec = 15;
   let photoQualityMode = "perfect";
 
-  const PRESETS = {
-    light:  { label: "Почище",  w: 180, fps: 8, vBits: 90000, aBits: 32000 },
-    medium: { label: "Среднее", w: 120, fps: 6, vBits: 55000, aBits: 24000 },
-    strong: { label: "Сильное", w: 80,  fps: 4, vBits: 32000, aBits: 16000 }
+  // Полная шкала качества видео от чёткого до самого ужаснейшего
+  const QUALITY_SCALE = {
+    ultra:   { id: "ultra",   label: "Чёткое",           w: 360, fps: 15, vBits: 240000, smooth: true },
+    high:    { id: "high",    label: "Высокое",          w: 270, fps: 12, vBits: 150000, smooth: true },
+    good:    { id: "good",    label: "Нормальное",       w: 200, fps: 10, vBits: 95000,  smooth: true },
+    medium:  { id: "medium",  label: "Среднее",          w: 144, fps: 8,  vBits: 55000,  smooth: true },
+    low:     { id: "low",     label: "Слабое",           w: 96,  fps: 5,  vBits: 28000,  smooth: false },
+    abysmal: { id: "abysmal", label: "Самое ужаснейшее", w: 42,  fps: 3,  vBits: 10000,  smooth: false }
+  };
+
+  const AUDIO_PROFILES = {
+    clean:    { label: "Чище (48k)",          aBits: 48000, filterHz: 14000 },
+    balanced: { label: "Средний (24k)",       aBits: 24000, filterHz: 6500 },
+    radio:    { label: "Рация (12k)",         aBits: 12000, filterHz: 2800 },
+    phone:    { label: "Телефон (8k — мин.)", aBits: 8000,  filterHz: 1800 }
   };
 
   function openMediaDB() {
@@ -447,6 +485,78 @@
     } catch (_) { return ""; }
   }
 
+  // Легальная разбивка строки base64 на чанки и сохранение в RTDB / Firestore
+  async function saveVideoChunksToCloud(postId, dataUrl) {
+    if (!dataUrl || !postId) return false;
+    const totalChunks = Math.ceil(dataUrl.length / CHUNK_CHAR_SIZE);
+    if (totalChunks > MAX_CHUNKS) return false;
+
+    const chunksObj = {};
+    for (let i = 0; i < totalChunks; i++) {
+      chunksObj[i] = dataUrl.slice(i * CHUNK_CHAR_SIZE, (i + 1) * CHUNK_CHAR_SIZE);
+    }
+
+    let ok = false;
+    try {
+      await rtdbSet(rtdbRef(rtdb, `tiktak_video_chunks/${postId}`), {
+        count: totalChunks,
+        parts: chunksObj
+      });
+      ok = true;
+    } catch (_) {}
+
+    try {
+      await setDoc(doc(db, "tiktak_video_chunks", postId), {
+        count: totalChunks,
+        parts: chunksObj
+      });
+      ok = true;
+    } catch (_) {}
+
+    return ok;
+  }
+
+  async function loadVideoFromCloudChunks(postId, expectedCount = 0) {
+    if (!postId) return "";
+    try {
+      const { get, child } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+      const snap = await get(child(rtdbRef(rtdb), `tiktak_video_chunks/${postId}`));
+      if (snap.exists()) {
+        const val = snap.val();
+        const count = Number(val.count || expectedCount || 0);
+        const parts = val.parts || {};
+        let out = "";
+        for (let i = 0; i < count; i++) {
+          if (typeof parts[i] === "string") out += parts[i];
+        }
+        if (out.startsWith("data:video")) return out;
+      }
+    } catch (_) {}
+
+    try {
+      const { getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      const dSnap = await getDoc(doc(db, "tiktak_video_chunks", postId));
+      if (dSnap.exists()) {
+        const val = dSnap.data();
+        const count = Number(val.count || expectedCount || 0);
+        const parts = val.parts || {};
+        let out = "";
+        for (let i = 0; i < count; i++) {
+          if (typeof parts[i] === "string") out += parts[i];
+        }
+        if (out.startsWith("data:video")) return out;
+      }
+    } catch (_) {}
+
+    return "";
+  }
+
+  async function deleteVideoChunksFromCloud(postId) {
+    if (!postId) return;
+    try { await rtdbRemove(rtdbRef(rtdb, `tiktak_video_chunks/${postId}`)); } catch (_) {}
+    try { await deleteDoc(doc(db, "tiktak_video_chunks", postId)); } catch (_) {}
+  }
+
   window.setPhotoQuality = function(mode) {
     photoQualityMode = mode;
     document.getElementById("pqual-perfect").classList.toggle("active", mode === "perfect");
@@ -457,6 +567,7 @@
     const startEl = document.getElementById("trim-start");
     const durEl = document.getElementById("trim-dur");
     const qualEl = document.getElementById("trim-qual");
+    const banner = document.getElementById("trim-banner");
     if (!startEl || !durEl || !qualEl) return;
 
     let startSec = Number(startEl.value) || 0;
@@ -470,10 +581,18 @@
       durEl.value = String(durSec);
     }
 
-    const preset = PRESETS[qualEl.value] || PRESETS.medium;
+    const q = QUALITY_SCALE[qualEl.value] || QUALITY_SCALE.good;
     document.getElementById("trim-start-val").textContent = startSec.toFixed(1) + " с";
     document.getElementById("trim-dur-val").textContent = durSec.toFixed(1) + " с";
-    document.getElementById("trim-qual-val").textContent = preset.label;
+    document.getElementById("trim-qual-val").textContent = q.label;
+
+    if (banner) {
+      const highTier = q.id === "ultra" || q.id === "high";
+      banner.className = highTier ? "limit-banner warn" : "limit-banner";
+      banner.textContent = highTier
+        ? `Ступень «${q.label}» (${q.w}px, ${q.fps}fps) — для коротких клипов. Если не влезет, система сама понизит ступень/звук.`
+        : `Ступень «${q.label}» (${q.w}px, ${q.fps}fps) + чанки в облако. Оригинал сохраняется у тебя в памяти.`;
+    }
   };
 
   function prepareTrimForFile(videoFile) {
@@ -483,7 +602,7 @@
       videoDurationSec = 15;
       startEl.max = "14";
       startEl.value = "0";
-      durEl.max = "10";
+      durEl.max = "12";
       durEl.value = "3";
       onTrimChange();
       return;
@@ -497,7 +616,7 @@
       videoDurationSec = (Number.isFinite(d) && d > 0) ? Math.max(1, Number(d.toFixed(1))) : 15;
       startEl.max = String(Math.max(0, videoDurationSec - 1));
       startEl.value = "0";
-      durEl.max = String(Math.min(10, videoDurationSec));
+      durEl.max = String(Math.min(12, videoDurationSec));
       durEl.value = String(Math.min(3, Number(durEl.max)));
       onTrimChange();
     };
@@ -508,21 +627,27 @@
     };
   }
 
-  function attachAudioTrack(videoEl, stream, volRatio) {
+  function attachAudioStream(videoEl, stream, volRatio, audioProfileKey) {
+    const ap = AUDIO_PROFILES[audioProfileKey] || AUDIO_PROFILES.balanced;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) {
       try {
         const ctx = new AudioCtx();
         if (ctx.state === "suspended") ctx.resume().catch(() => {});
         const source = ctx.createMediaElementSource(videoEl);
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = ap.filterHz;
         const gain = ctx.createGain();
         gain.gain.value = Math.max(0, Math.min(1, volRatio));
         const dest = ctx.createMediaStreamDestination();
-        source.connect(gain);
+        source.connect(filter);
+        filter.connect(gain);
         gain.connect(dest);
         dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
         return () => {
           try { source.disconnect(); } catch (_) {}
+          try { filter.disconnect(); } catch (_) {}
           try { gain.disconnect(); } catch (_) {}
           try { ctx.close(); } catch (_) {}
         };
@@ -534,11 +659,12 @@
     return () => {};
   }
 
-  function encodeVideoClip(file, startSec, durSec, qualKey, withAudio, volRatio) {
+  function recordVideoWithQuality(file, startSec, durSec, qualKey, withAudio, volRatio, audioProfileKey, maxBytesAllowed) {
     return new Promise((resolve) => {
       try {
         if (typeof MediaRecorder === "undefined") { resolve(""); return; }
-        const preset = PRESETS[qualKey] || PRESETS.medium;
+        const q = QUALITY_SCALE[qualKey] || QUALITY_SCALE.good;
+        const ap = AUDIO_PROFILES[audioProfileKey] || AUDIO_PROFILES.balanced;
         const url = URL.createObjectURL(file);
         const video = document.createElement("video");
         video.src = url;
@@ -554,25 +680,26 @@
           const takeDur = Math.max(0.5, Math.min(durSec, Math.max(0.5, vDur - safeStart)));
 
           const ratio = (video.videoHeight && video.videoWidth) ? (video.videoHeight / video.videoWidth) : (16 / 9);
-          const w = preset.w;
-          const h = Math.max(48, Math.round(w * ratio));
+          const w = q.w;
+          const h = Math.max(36, Math.round(w * ratio));
 
           const canvas = document.createElement("canvas");
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = Boolean(q.smooth);
 
-          const stream = canvas.captureStream(preset.fps);
-          const cleanupAudio = withAudio ? attachAudioTrack(video, stream, volRatio) : () => {};
-          const hasAudio = withAudio && stream.getAudioTracks().length > 0;
+          const stream = canvas.captureStream(q.fps);
+          const cleanupAudio = withAudio ? attachAudioStream(video, stream, volRatio, audioProfileKey) : () => {};
+          const actualAudio = withAudio && stream.getAudioTracks().length > 0;
 
-          const mimeList = hasAudio
+          const mimeList = actualAudio
             ? ["video/webm;codecs=vp8,opus", "video/webm", ""]
             : ["video/webm;codecs=vp8", "video/webm", ""];
           const mime = mimeList.find(m => !m || MediaRecorder.isTypeSupported(m)) || "";
 
-          const opts = { videoBitsPerSecond: preset.vBits };
-          if (hasAudio) opts.audioBitsPerSecond = preset.aBits;
+          const opts = { videoBitsPerSecond: q.vBits };
+          if (actualAudio) opts.audioBitsPerSecond = ap.aBits;
           if (mime) opts.mimeType = mime;
 
           let rec;
@@ -602,7 +729,7 @@
             clearTimeout(hardTimer);
             URL.revokeObjectURL(url);
             const blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
-            if (!blob.size || blob.size > MAX_CLOUD_VIDEO_BYTES) { resolve(""); return; }
+            if (!blob.size || blob.size > maxBytesAllowed) { resolve(""); return; }
             const reader = new FileReader();
             reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
             reader.onerror = () => resolve("");
@@ -621,7 +748,7 @@
             if (done || started) return;
             started = true;
             try { rec.start(250); } catch (_) { cleanupAudio(); URL.revokeObjectURL(url); resolve(""); return; }
-            hardTimer = setTimeout(finish, Math.ceil((takeDur + 0.8) * 1000));
+            hardTimer = setTimeout(finish, Math.ceil((takeDur + 0.9) * 1000));
             video.play().then(() => draw()).catch(() => finish());
           };
 
@@ -645,25 +772,73 @@
     });
   }
 
-  async function prepareVideoForPublish(file, startSec, durSec, qualKey, withAudio, volRatio) {
-    // 1. Короткий ролик с камеры или лёгкий файл — берём напрямую без перекодирования (звук на месте!)
+  async function smartEncodeVideo(file, startSec, durSec, qualKey, withAudio, volRatio, audioProfileKey, onProgress) {
+    // 1. Если файл сам по себе небольшой — кладём напрямую без потери качества и с родным звуком
     if (file.size <= DIRECT_VIDEO_LIMIT_BYTES) {
       const rawUrl = await blobToDataUrl(file);
-      if (rawUrl) return { cloudVideoData: rawUrl, hadAudio: withAudio };
+      if (rawUrl) {
+        return {
+          dataUrl: rawUrl,
+          hadAudio: withAudio,
+          usedFallback: false,
+          note: ""
+        };
+      }
     }
 
-    // 2. Если файл потяжелее — пробуем перекодировать в выбранном качестве
-    const encoded = await encodeVideoClip(file, startSec, durSec, qualKey, withAudio, volRatio);
-    if (encoded) return { cloudVideoData: encoded, hadAudio: withAudio };
+    const maxBytes = CHUNK_CHAR_SIZE * MAX_CHUNKS;
+    const order = ["ultra", "high", "good", "medium", "low", "abysmal"];
+    const startIdx = Math.max(0, order.indexOf(qualKey));
+    const downQualities = order.slice(startIdx);
 
-    // 3. Если со звуком не влезло — пробуем без звука
-    if (withAudio) {
-      const silent = await encodeVideoClip(file, startSec, Math.min(durSec, 3), qualKey, false, 0);
-      if (silent) return { cloudVideoData: silent, hadAudio: false };
+    // 2. Пробуем выбранную ступень и при необходимости плавно спускаемся вниз со звуком
+    for (let i = 0; i < downQualities.length; i++) {
+      const qKey = downQualities[i];
+      const qLabel = QUALITY_SCALE[qKey].label;
+      if (withAudio) {
+        const aKeys = i === 0 ? [audioProfileKey, "radio", "phone"] : ["radio", "phone"];
+        for (const aKey of [...new Set(aKeys)]) {
+          if (onProgress) onProgress(`${qLabel} + звук (${AUDIO_PROFILES[aKey].label})...`);
+          const dataUrl = await recordVideoWithQuality(file, startSec, durSec, qKey, true, volRatio, aKey, maxBytes);
+          if (dataUrl) {
+            return {
+              dataUrl,
+              hadAudio: true,
+              usedFallback: i > 0 || aKey !== audioProfileKey,
+              note: (i > 0 || aKey !== audioProfileKey)
+                ? `Выложено со звуком на ступени «${qLabel}» (${AUDIO_PROFILES[aKey].label})`
+                : ""
+            };
+          }
+        }
+      }
     }
 
-    // 4. Если и это больше лимита облака — не роняем публикацию, оставляем в локальном хранилище
-    return { cloudVideoData: "", hadAudio: withAudio };
+    // 3. Если со звуком не влезло даже на минимуме — пробуем записать без звука от выбранной ступени вниз
+    for (let i = startIdx; i < order.length; i++) {
+      const qKey = order[i];
+      const qLabel = QUALITY_SCALE[qKey].label;
+      if (onProgress) onProgress(`${qLabel} без звука...`);
+      const dataUrl = await recordVideoWithQuality(file, startSec, durSec, qKey, false, 0, "phone", maxBytes);
+      if (dataUrl) {
+        return {
+          dataUrl,
+          hadAudio: false,
+          usedFallback: true,
+          note: withAudio
+            ? `Звук не влез в лимит облака — выложено без звука (${qLabel})`
+            : `Выложено на ступени «${qLabel}»`
+        };
+      }
+    }
+
+    // 4. Если и это больше потолка облака — оставляем у тебя в IndexedDB, не роняя публикацию
+    return {
+      dataUrl: "",
+      hadAudio: withAudio,
+      usedFallback: true,
+      note: "Файл большой для облака — оставлен на твоём устройстве"
+    };
   }
 
   function blobToDataUrl(blob) {
@@ -681,8 +856,7 @@
         const raw = await blobToDataUrl(file);
         if (raw) return raw;
       }
-      // Если оригинал слишком большой для одного документа базы — отдаём высокое качество (1280px, 0.92)
-      return compressImageWithOptions(file, 1280, 0.92);
+      return compressImageWithOptions(file, 1440, 0.93);
     }
     return compressImageWithOptions(file, 640, 0.75);
   }
@@ -824,12 +998,12 @@
   };
 
   const BOT_TEMPLATES = [
-    { emoji: "🐱", title: "Кот в 3 часа ночи: пора бегать по потолку", author: "КотБарсик", theme: "purple" },
-    { emoji: "💻", title: "Когда код заработал с первого раза", author: "DevMem", theme: "cyber" },
-    { emoji: "☕", title: "Утро начинается не с кофе", author: "СонныйЕнот", theme: "ocean" },
-    { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", author: "ProGamer", theme: "neon" },
-    { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", author: "ЛюбительПиццы", theme: "fire" },
-    { emoji: "🚀", title: "Свежий ролик в ленте!", author: "WebMaster", theme: "neon" }
+    { emoji: "🐱", title: "Кот в 3 часа ночи: пора бегать по потолку", description: "Каждый вечер ровно в 03:00 начинается марафон по квартире.", author: "КотБарсик", theme: "purple" },
+    { emoji: "💻", title: "Когда код заработал с первого раза", description: "Подозреваю подвох, где-то точно что-то сломалось.", author: "DevMem", theme: "cyber" },
+    { emoji: "☕", title: "Утро начинается не с кофе", description: "А с попытки понять, какой сегодня день недели.", author: "СонныйЕнот", theme: "ocean" },
+    { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", description: "Сказал он в 23:30. На часах уже 04:15.", author: "ProGamer", theme: "neon" },
+    { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", description: "Сегодня доедаем всё, что осталось в холодильнике.", author: "ЛюбительПиццы", theme: "fire" },
+    { emoji: "🚀", title: "Полная шкала качества и чанки", description: "Теперь можно подобрать ступень под свой клип.", author: "WebMaster", theme: "neon" }
   ];
 
   function showToast(msg) {
@@ -837,7 +1011,7 @@
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3600);
+    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 4200);
   }
 
   function setCloudStatus(mode, text) {
@@ -861,6 +1035,8 @@
   window.onVolumeChange = function() {
     document.getElementById("video-vol-val").textContent = document.getElementById("video-volume").value + "%";
     document.getElementById("music-vol-val").textContent = document.getElementById("music-volume").value + "%";
+    const aqKey = document.getElementById("audio-qual")?.value || "balanced";
+    document.getElementById("audio-qual-val").textContent = (AUDIO_PROFILES[aqKey] || AUDIO_PROFILES.balanced).label;
     updateStudioPreview();
   };
 
@@ -908,10 +1084,12 @@
     document.getElementById("post-image").value = "";
     document.getElementById("post-audio").value = "";
     document.getElementById("post-title").value = "";
+    document.getElementById("post-description").value = "";
     document.getElementById("post-emoji").value = "🎬";
     document.getElementById("video-volume").value = 100;
     document.getElementById("music-volume").value = 60;
-    document.getElementById("trim-qual").value = "medium";
+    document.getElementById("audio-qual").value = "balanced";
+    document.getElementById("trim-qual").value = "good";
     setPhotoQuality("perfect");
     prepareTrimForFile(null);
     onVolumeChange();
@@ -1001,8 +1179,17 @@
     }
   };
 
+  window.toggleDescriptionExpand = function(e, postId) {
+    e.stopPropagation();
+    const box = document.getElementById(`desc-box-${postId}`);
+    const btn = document.getElementById(`desc-btn-${postId}`);
+    if (!box || !btn) return;
+    const expanded = box.classList.toggle("expanded");
+    btn.textContent = expanded ? "Свернуть" : "Ещё";
+  };
+
   window.handleCardTap = function(e, postId) {
-    if (e.target.closest("button") || e.target.closest(".avatar-wrap") || e.target.closest(".author-name")) return;
+    if (e.target.closest("button") || e.target.closest(".avatar-wrap") || e.target.closest(".author-name") || e.target.closest(".post-desc-box")) return;
     if (tapTimeout) { clearTimeout(tapTimeout); tapTimeout = null; handleDoubleTap(e, postId); }
     else tapTimeout = setTimeout(() => { tapTimeout = null; toggleCardPause(postId); }, 230);
   };
@@ -1013,7 +1200,7 @@
       generatedPosts.push({
         id: "gen_" + (generatedPosts.length + 1), isReal: false, authorId: "bot_" + tpl.author,
         authorName: tpl.author, authorAvatar: tpl.emoji, emoji: tpl.emoji, title: tpl.title,
-        theme: tpl.theme, soundMode: "original",
+        description: tpl.description, theme: tpl.theme, soundMode: "original",
         likes: Math.floor(120 + Math.random() * 4500),
         comments: [{ author: "Гость_77", avatar: "🔥", text: "Жиза жизненная 😂" }, { author: "Алина", avatar: "✨", text: "Топ контент!" }],
         createdAt: Date.now() - i * 10000
@@ -1021,11 +1208,30 @@
     }
   }
 
-  async function hydrateLocalMediaUrls(posts) {
+  async function hydrateMediaForPosts(posts) {
     for (const p of posts) {
-      if (p.videoData) { p._resolvedVideoUrl = p.videoData; p._isLocalOnlyVideo = false; }
-      else if (p.localVideoKey) { p._resolvedVideoUrl = await getLocalMediaUrl(p.localVideoKey); p._isLocalOnlyVideo = Boolean(p._resolvedVideoUrl); }
-      else { p._resolvedVideoUrl = ""; p._isLocalOnlyVideo = false; }
+      if (p.videoData) {
+        p._resolvedVideoUrl = p.videoData;
+        p._isLocalOnlyVideo = false;
+      } else if (p.hasVideoChunks && p.id) {
+        const assembled = await loadVideoFromCloudChunks(p.id, p.videoChunkCount || 0);
+        if (assembled) {
+          p._resolvedVideoUrl = assembled;
+          p._isLocalOnlyVideo = false;
+        } else if (p.localVideoKey) {
+          p._resolvedVideoUrl = await getLocalMediaUrl(p.localVideoKey);
+          p._isLocalOnlyVideo = Boolean(p._resolvedVideoUrl);
+        } else {
+          p._resolvedVideoUrl = "";
+          p._isLocalOnlyVideo = false;
+        }
+      } else if (p.localVideoKey) {
+        p._resolvedVideoUrl = await getLocalMediaUrl(p.localVideoKey);
+        p._isLocalOnlyVideo = Boolean(p._resolvedVideoUrl);
+      } else {
+        p._resolvedVideoUrl = "";
+        p._isLocalOnlyVideo = false;
+      }
 
       if (p.imageData) { p._resolvedImageUrl = p.imageData; }
       else if (p.localImageKey) { p._resolvedImageUrl = await getLocalMediaUrl(p.localImageKey); }
@@ -1049,7 +1255,7 @@
       onSnapshot(q, async (snap) => {
         const rawItems = snap.docs.map(d => ({ id: d.id, isReal: true, ...d.data() }));
         detectActivityFromCloudPosts(rawItems);
-        const hydrated = await hydrateLocalMediaUrls(rawItems);
+        const hydrated = await hydrateMediaForPosts(rawItems);
         const localOnlyPosts = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
         realPosts = [...localOnlyPosts, ...hydrated];
         setCloudStatus("firestore", `Онлайн • Роликов: ${realPosts.length}`);
@@ -1070,7 +1276,7 @@
       const val = snap.val() || {};
       const items = Object.entries(val).map(([id, data]) => ({ id, isReal: true, ...data })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       detectActivityFromCloudPosts(items);
-      const hydrated = await hydrateLocalMediaUrls(items);
+      const hydrated = await hydrateMediaForPosts(items);
       const localOnlyPosts = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
       realPosts = [...localOnlyPosts, ...hydrated];
       setCloudStatus("rtdb", `Онлайн (RTDB) • Роликов: ${realPosts.length}`);
@@ -1119,13 +1325,15 @@
       else if (videoSrc && post.hasBakedAudio !== false) audioPillText = "🔊 Звук";
 
       const hasVisualMedia = Boolean(videoSrc || imageSrc);
+      const descText = (post.description || "").trim();
+      const showExpandBtn = descText.length > 90;
 
       return `
         <div class="video-card" data-post-id="${post.id}" style="background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]});" onclick="handleCardTap(event, '${post.id}')">
           ${videoSrc ? `<video class="video-media" src="${videoSrc}" loop playsinline muted autoplay preload="auto"></video>` : (imageSrc ? `<img class="video-media" src="${imageSrc}" alt="" />` : "")}
           <div class="video-vignette"></div>
           <div class="pause-indicator">⏸</div>
-          ${!hasVisualMedia ? `<div class="meme-overlay"><span class="meme-emoji">${post.emoji || "🎬"}</span>${post.title ? `<div class="meme-title">${escapeHtml(post.title)}</div>` : ""}</div>` : (post.title ? `<div class="meme-overlay" style="align-self:flex-start; margin-top:78px;"><div class="meme-title" style="font-size:15px;">${escapeHtml(post.title)}</div></div>` : "")}
+          ${!hasVisualMedia ? `<div class="meme-overlay"><span class="meme-emoji">${post.emoji || "🎬"}</span>${post.title ? `<div class="meme-title">${escapeHtml(post.title)}</div>` : ""}</div>` : ""}
           <div class="video-meta">
             <div class="meta-badges">
               ${post.isReal ? `<span class="real-badge">● Рекомендации</span>` : ""}
@@ -1133,6 +1341,9 @@
               ${post._isLocalOnlyVideo ? `<span class="local-only-pill">📱 Только на этом устройстве</span>` : ""}
             </div>
             <div class="author-name" onclick="openUserProfile('${post.authorId}', '${escapeAttr(post.authorName)}', '${escapeAttr(post.authorAvatar || "😎")}')">@${escapeHtml(post.authorName)}</div>
+            ${post.title && hasVisualMedia ? `<div class="post-caption-title">${escapeHtml(post.title)}</div>` : ""}
+            ${descText ? `<div id="desc-box-${post.id}" class="post-desc-box">${escapeHtml(descText)}</div>` : ""}
+            ${showExpandBtn ? `<button id="desc-btn-${post.id}" class="desc-toggle-btn" onclick="toggleDescriptionExpand(event, '${post.id}')">Ещё</button>` : ""}
           </div>
           <div class="actions-col">
             <div class="avatar-wrap" onclick="openUserProfile('${post.authorId}', '${escapeAttr(post.authorName)}', '${escapeAttr(post.authorAvatar || "😎")}')">
@@ -1237,6 +1448,7 @@
       await deleteLocalMedia(target.localAudioKey);
       await deleteLocalMedia(target.localImageKey);
     }
+    await deleteVideoChunksFromCloud(postId);
     realPosts = realPosts.filter(p => p.id !== postId);
     if (profileViewerPosts) {
       profileViewerPosts = profileViewerPosts.filter(p => p.id !== postId);
@@ -1329,14 +1541,19 @@
     const btn = document.getElementById("publish-btn");
     const emoji = document.getElementById("post-emoji").value.trim() || "🎬";
     const title = document.getElementById("post-title").value.trim();
+    const description = document.getElementById("post-description").value.trim();
     const theme = document.getElementById("post-theme").value;
     const videoVolume = Number(document.getElementById("video-volume").value);
     const musicVolume = Number(document.getElementById("music-volume").value);
+    const audioProfileKey = document.getElementById("audio-qual")?.value || "balanced";
     const videoFile = document.getElementById("post-video").files?.[0] || null;
     const audioFile = document.getElementById("post-audio").files?.[0] || null;
     const imageFile = document.getElementById("post-image").files?.[0] || null;
 
-    if (!title && !videoFile && !imageFile && !audioFile) { showToast("Выбери видео, фото или напиши текст!"); return; }
+    if (!title && !description && !videoFile && !imageFile && !audioFile) {
+      showToast("Добавь видео, фото, заголовок или описание!");
+      return;
+    }
 
     isPublishingNow = true;
     stopAllMediaAudio();
@@ -1344,7 +1561,7 @@
     if (prevVid) { prevVid.pause(); prevVid.muted = true; }
 
     btn.disabled = true;
-    btn.textContent = "Публикуем...";
+    btn.textContent = "Готовим ролик...";
 
     let imageData = "";
     let localImageKey = "";
@@ -1357,6 +1574,7 @@
     let videoData = "";
     let localVideoKey = "";
     let hasBakedAudio = studioSoundMode !== "muted" && videoVolume > 0;
+    let videoNote = "";
 
     if (videoFile) {
       localVideoKey = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
@@ -1364,13 +1582,16 @@
 
       const startSec = Number(document.getElementById("trim-start")?.value || 0);
       const durSec = Number(document.getElementById("trim-dur")?.value || 3);
-      const qual = document.getElementById("trim-qual")?.value || "medium";
+      const qual = document.getElementById("trim-qual")?.value || "good";
       const withAudio = studioSoundMode !== "muted" && videoVolume > 0;
       const volRatio = videoVolume / 100;
 
-      const prep = await prepareVideoForPublish(videoFile, startSec, durSec, qual, withAudio, volRatio);
-      videoData = prep.cloudVideoData;
-      hasBakedAudio = prep.hadAudio;
+      const enc = await smartEncodeVideo(videoFile, startSec, durSec, qual, withAudio, volRatio, audioProfileKey, (stepLabel) => {
+        btn.textContent = stepLabel;
+      });
+      videoData = enc.dataUrl;
+      hasBakedAudio = enc.hadAudio;
+      videoNote = enc.note;
     }
 
     let audioData = "";
@@ -1382,12 +1603,17 @@
     }
 
     const effectiveSoundMode = (studioSoundMode === "music" && !audioFile) ? "original" : studioSoundMode;
+    const inlineVideoData = videoData && videoData.length <= 320 * 1024 ? videoData : "";
+    const usesChunks = Boolean(videoData && !inlineVideoData);
+    const chunkCount = usesChunks ? Math.ceil(videoData.length / CHUNK_CHAR_SIZE) : 0;
+
     const postPayload = {
       authorId: localProfile.uid,
       authorName: localProfile.name,
       authorAvatar: localProfile.avatar,
       emoji,
       title,
+      description,
       theme,
       soundMode: effectiveSoundMode,
       hasBakedAudio,
@@ -1395,7 +1621,9 @@
       musicVolume,
       imageData,
       localImageKey,
-      videoData,
+      videoData: inlineVideoData,
+      hasVideoChunks: usesChunks,
+      videoChunkCount: chunkCount,
       localVideoKey,
       audioData,
       localAudioKey,
@@ -1404,16 +1632,32 @@
       createdAt: Date.now()
     };
 
+    let savedPostId = "";
     let savedToCloud = false;
+
     try {
       const docRef = await addDoc(collection(db, "tiktak_posts"), postPayload);
-      prevPostSnapshots[docRef.id] = { likes: 0, comments: 0 };
+      savedPostId = docRef.id;
+      if (usesChunks) {
+        const chunksOk = await saveVideoChunksToCloud(savedPostId, videoData);
+        if (!chunksOk) {
+          await updateDoc(doc(db, "tiktak_posts", savedPostId), { hasVideoChunks: false, videoChunkCount: 0 });
+        }
+      }
+      prevPostSnapshots[savedPostId] = { likes: 0, comments: 0 };
       savedToCloud = true;
     } catch (_) {
       try {
         const newRef = rtdbPush(rtdbRef(rtdb, "tiktak_posts"));
         await rtdbSet(newRef, postPayload);
-        prevPostSnapshots[newRef.key] = { likes: 0, comments: 0 };
+        savedPostId = newRef.key;
+        if (usesChunks) {
+          const chunksOk = await saveVideoChunksToCloud(savedPostId, videoData);
+          if (!chunksOk) {
+            await rtdbUpdate(rtdbRef(rtdb, `tiktak_posts/${savedPostId}`), { hasVideoChunks: false, videoChunkCount: 0 });
+          }
+        }
+        prevPostSnapshots[savedPostId] = { likes: 0, comments: 0 };
         savedToCloud = true;
       } catch (__) {}
     }
@@ -1430,9 +1674,9 @@
         _resolvedImageUrl: imageData || localImgUrl,
         _isLocalOnlyVideo: Boolean(localVidUrl && !videoData)
       });
-      showToast("Сохранено на устройстве (файл большой для облака)");
-    } else if (videoFile && !videoData && localVidUrl) {
-      showToast("Выложено (видео сохранено на твоём устройстве)");
+      showToast("Сохранено у тебя (облако недоступно или лимит)");
+    } else if (videoNote) {
+      showToast(videoNote);
     } else {
       showToast("Выложено в ленту! 🚀");
     }
@@ -1464,12 +1708,17 @@
           return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #27272a;"><div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="openUserProfile('${u.uid}', '${escapeAttr(u.name)}', '${escapeAttr(u.avatar || "😎")}')"><div style="width:36px; height:36px; border-radius:50%; background:#27272a; display:flex; align-items:center; justify-content:center; font-size:18px;">${u.avatar || "😎"}</div><div><div style="font-weight:800; font-size:14px;">@${escapeHtml(u.name)} ${isMe ? "(Вы)" : ""}</div><div style="font-size:12px; color:#a1a1aa;">${escapeHtml(u.bio || "")}</div></div></div>${!isMe ? `<button class="secondary-btn" style="${isSub ? "background:#22c55e; border:none;" : ""}" onclick="toggleFollow('${u.uid}')">${isSub ? "Вы подписаны" : "Подписаться"}</button>` : ""}</div>`;
         }).join("");
 
-    const filtered = [...realPosts, ...generatedPosts].filter(p => !q || (p.title || "").toLowerCase().includes(q) || (p.authorName || "").toLowerCase().includes(q));
+    const filtered = [...realPosts, ...generatedPosts].filter(p =>
+      !q ||
+      (p.title || "").toLowerCase().includes(q) ||
+      (p.description || "").toLowerCase().includes(q) ||
+      (p.authorName || "").toLowerCase().includes(q)
+    );
     document.getElementById("discover-grid").innerHTML = filtered.slice(0, 18).map(p => {
       const colors = THEMES[p.theme] || THEMES.neon;
       const vSrc = p._resolvedVideoUrl || p.videoData || "";
       const iSrc = p._resolvedImageUrl || p.imageData || "";
-      return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openSpecificPostInViewer('${p.id}', allCombinedRef())">${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (iSrc ? `<img src="${iSrc}" />` : "")}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || "Видео").slice(0, 32))}</div><div class="grid-item-content" style="color:#a1a1aa;">@${escapeHtml(p.authorName)}</div></div>`;
+      return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openSpecificPostInViewer('${p.id}', allCombinedRef())">${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (iSrc ? `<img src="${iSrc}" />` : "")}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 32))}</div><div class="grid-item-content" style="color:#a1a1aa;">@${escapeHtml(p.authorName)}</div></div>`;
     }).join("");
   };
 
@@ -1508,7 +1757,7 @@
           const colors = THEMES[p.theme] || THEMES.neon;
           const vSrc = p._resolvedVideoUrl || p.videoData || "";
           const iSrc = p._resolvedImageUrl || p.imageData || "";
-          return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openProfilePost('${p.id}')">${isMe ? `<button class="grid-delete-btn" onclick="event.stopPropagation(); deletePost('${p.id}')">✕</button>` : ""}${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (iSrc ? `<img src="${iSrc}" />` : "")}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || "Видео").slice(0, 36))}</div><div class="grid-item-content">❤️ ${p.likes || 0}</div></div>`;
+          return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openProfilePost('${p.id}')">${isMe ? `<button class="grid-delete-btn" onclick="event.stopPropagation(); deletePost('${p.id}')">✕</button>` : ""}${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (iSrc ? `<img src="${iSrc}" />` : "")}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 36))}</div><div class="grid-item-content">❤️ ${p.likes || 0}</div></div>`;
         }).join("");
   }
 
