@@ -201,7 +201,7 @@
         </div>
 
         <div id="video-size-banner" class="limit-banner">
-          Видео до ~760 КБ уходят в общую ленту со своим звуком и картинкой. Файлы больше ~760 КБ сохраняются локально на этом устройстве.
+          Из-за кодирования в base64 в общую базу надёжно входят видео только до ~480 КБ (обычно 1–3 сек). Видео тяжелее ~480 КБ (например, 7 сек) откроются только на этом устройстве.
         </div>
 
         <label style="font-size:12px; color:#a1a1aa;">Фон (если ролик без видео и фото)</label>
@@ -347,8 +347,8 @@
   const db = getFirestore(app);
   const rtdb = getDatabase(app);
 
-  // Лимит документа в Firestore ~1 МБ (с учётом base64-кодирования берём до ~760 КБ исходного файла)
-  const MAX_SHARED_VIDEO_BYTES = 760 * 1024;
+  // Реальный безопасный потолок исходного видео с учётом +37% base64 и метаданных документа (~1 МБ)
+  const MAX_SHARED_VIDEO_BYTES = 480 * 1024;
   let isPublishingNow = false;
 
   function openMediaDB() {
@@ -402,16 +402,16 @@
     if (!banner) return;
     if (!videoFile) {
       banner.className = "limit-banner";
-      banner.textContent = "Видео до ~760 КБ уходят в общую ленту со своим звуком и картинкой. Файлы больше ~760 КБ сохраняются локально на этом устройстве.";
+      banner.textContent = "Из-за кодирования в base64 в общую базу надёжно входят видео только до ~480 КБ (обычно 1–3 сек). Видео тяжелее ~480 КБ (например, 7 сек) откроются только на этом устройстве.";
       return;
     }
     const kb = Math.round(videoFile.size / 1024);
     if (videoFile.size <= MAX_SHARED_VIDEO_BYTES) {
       banner.className = "limit-banner ok";
-      banner.textContent = `Видео ${kb} КБ — вписывается в лимит базы (~760 КБ) и выложится в общую ленту со звуком ✅`;
+      banner.textContent = `Видео ${kb} КБ — до лимита ~480 КБ, уйдёт в общую ленту со своим звуком ✅`;
     } else {
       banner.className = "limit-banner warn";
-      banner.textContent = `Видео ${kb} КБ — больше лимита ~760 КБ. Выложится только на этом устройстве; для общей ленты возьми короткий/лёгкий файл.`;
+      banner.textContent = `Видео ${kb} КБ — больше лимита ~480 КБ! В общую базу не влезет: сыграет только на этом устройстве (без видео/звука в облаке для других).`;
     }
   }
 
@@ -553,7 +553,7 @@
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3400);
+    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3600);
   }
 
   function setCloudStatus(mode, text) {
@@ -759,7 +759,9 @@
       onSnapshot(q, async (snap) => {
         const rawItems = snap.docs.map(d => ({ id: d.id, isReal: true, ...d.data() }));
         detectActivityFromCloudPosts(rawItems);
-        realPosts = await hydrateLocalMediaUrls(rawItems);
+        const hydrated = await hydrateLocalMediaUrls(rawItems);
+        const existingLocal = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
+        realPosts = [...existingLocal, ...hydrated];
         setCloudStatus("firestore", `Онлайн • Роликов: ${realPosts.length}`);
         renderFeed(currentVisiblePostId);
         renderDiscover();
@@ -778,7 +780,9 @@
       const val = snap.val() || {};
       const items = Object.entries(val).map(([id, data]) => ({ id, isReal: true, ...data })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       detectActivityFromCloudPosts(items);
-      realPosts = await hydrateLocalMediaUrls(items);
+      const hydrated = await hydrateLocalMediaUrls(items);
+      const existingLocal = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
+      realPosts = [...existingLocal, ...hydrated];
       setCloudStatus("rtdb", `Онлайн (RTDB) • Роликов: ${realPosts.length}`);
       renderFeed(currentVisiblePostId);
       renderDiscover();
@@ -1065,7 +1069,7 @@
       const audioId = "aud_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
       await saveLocalMedia(audioId, audioFile);
       localAudioKey = audioId;
-      if (audioFile.size <= 400 * 1024) audioData = await blobToDataUrl(audioFile);
+      if (audioFile.size <= 350 * 1024) audioData = await blobToDataUrl(audioFile);
     }
 
     const effectiveSoundMode = (studioSoundMode === "music" && !audioFile) ? "original" : studioSoundMode;
@@ -1076,26 +1080,34 @@
       likes: 0, comments: [], createdAt: Date.now()
     };
 
+    let savedToCloud = false;
     try {
       const docRef = await addDoc(collection(db, "tiktak_posts"), postPayload);
       prevPostSnapshots[docRef.id] = { likes: 0, comments: 0 };
-      if (videoTooLargeForCloud) {
-        showToast("Видео >760 КБ: у тебя играет, в общей ленте нужен файл поменьше");
-      } else {
-        showToast("Ролик выложен со звуком! 🚀");
-      }
+      savedToCloud = true;
     } catch (_) {
       try {
         const newRef = rtdbPush(rtdbRef(rtdb, "tiktak_posts"));
         await rtdbSet(newRef, postPayload);
         prevPostSnapshots[newRef.key] = { likes: 0, comments: 0 };
-        showToast(videoTooLargeForCloud ? "Видео >760 КБ: у тебя играет, для всех нужен файл поменьше" : "Ролик выложен со звуком! 🚀");
-      } catch (__) {
-        const localItem = { id: "local_" + Date.now(), isReal: true, ...postPayload };
-        localItem._resolvedVideoUrl = videoData || (localVideoKey ? await getLocalMediaUrl(localVideoKey) : "");
-        realPosts.unshift(localItem);
-        showToast("Сохранено локально");
+        savedToCloud = true;
+      } catch (__) {}
+    }
+
+    if (savedToCloud) {
+      if (videoTooLargeForCloud) {
+        const localUrl = localVideoKey ? await getLocalMediaUrl(localVideoKey) : "";
+        realPosts.unshift({ id: "local_" + Date.now(), isReal: true, ...postPayload, _resolvedVideoUrl: localUrl, _isLocalOnlyVideo: Boolean(localUrl) });
+        showToast("Видео >480 КБ: у тебя играет со звуком, для других не влезло в базу");
+      } else {
+        showToast("Ролик выложен со звуком! 🚀");
       }
+    } else {
+      const localItem = { id: "local_" + Date.now(), isReal: true, ...postPayload };
+      localItem._resolvedVideoUrl = videoData || (localVideoKey ? await getLocalMediaUrl(localVideoKey) : "");
+      localItem._isLocalOnlyVideo = Boolean(localItem._resolvedVideoUrl);
+      realPosts.unshift(localItem);
+      showToast("Не влезло в базу — сохранено локально со звуком");
     }
 
     isPublishingNow = false;
