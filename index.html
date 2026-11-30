@@ -210,10 +210,10 @@
       </div>
 
       <div class="card-box" id="trim-box">
-        <div class="section-title">🌡️ Градусник и обрезка</div>
+        <div class="section-title">🌡️ Микро-градусник (лимит ~220 КБ)</div>
 
         <div id="trim-banner" class="limit-banner">
-          Режим «Градусник» жмёт видео в мыло, чтобы ролики уходили в ленту со звуком.
+          Чтобы точно выкладывалось — бери короткий кусок (1.5–3.5 с) в микро-градуснике.
         </div>
 
         <div class="slider-group">
@@ -226,21 +226,21 @@
 
         <div class="slider-group">
           <div class="slider-header">
-            <span>Сколько секунд</span>
-            <span id="trim-dur-val">4.0 с</span>
+            <span>Сколько секунд (до 8 с)</span>
+            <span id="trim-dur-val">2.5 с</span>
           </div>
-          <input type="range" id="trim-dur" min="1" max="20" step="0.5" value="4" oninput="onTrimChange()" />
+          <input type="range" id="trim-dur" min="1" max="8" step="0.5" value="2.5" oninput="onTrimChange()" />
         </div>
 
         <div class="slider-group" style="margin-bottom:0;">
           <div class="slider-header">
-            <span>Режим</span>
-            <span id="trim-qual-val">Градусник</span>
+            <span>Степень мыла</span>
+            <span id="trim-qual-val">Микро-градусник</span>
           </div>
           <select id="trim-qual" class="select-field" style="margin-bottom:0;" onchange="onTrimChange()">
-            <option value="thermometer" selected>Градусник (96px, 5fps — смешное мыло)</option>
-            <option value="micro">Супер-градусник (72px, 4fps — ещё длиннее)</option>
-            <option value="normal">Почётче (160px, 8fps)</option>
+            <option value="nano" selected>Микро-градусник (48px, 3fps — супер маленький)</option>
+            <option value="thermometer">Градусник (64px, 4fps)</option>
+            <option value="mini">Мини-мыло (96px, 5fps)</option>
           </select>
         </div>
       </div>
@@ -378,14 +378,15 @@
   const db = getFirestore(app);
   const rtdb = getDatabase(app);
 
-  const MAX_SHARED_VIDEO_BYTES = 520 * 1024;
+  // Супер-маленький потолок для видео в облаке (~220 КБ), чтобы точно влезало в документ базы
+  const MAX_SHARED_VIDEO_BYTES = 220 * 1024;
   let isPublishingNow = false;
   let videoDurationSec = 15;
 
   const PRESETS = {
-    thermometer: { label: "Градусник",       w: 96,  fps: 5, vBits: 26000, aBits: 24000 },
-    micro:       { label: "Супер-градусник", w: 72,  fps: 4, vBits: 18000, aBits: 18000 },
-    normal:      { label: "Почётче",         w: 160, fps: 8, vBits: 52000, aBits: 32000 }
+    nano:        { label: "Микро-градусник", w: 48, fps: 3, vBits: 12000, aBits: 12000 },
+    thermometer: { label: "Градусник",       w: 64, fps: 4, vBits: 16000, aBits: 14000 },
+    mini:        { label: "Мини-мыло",       w: 96, fps: 5, vBits: 22000, aBits: 18000 }
   };
 
   function openMediaDB() {
@@ -442,7 +443,7 @@
     if (!startEl || !durEl || !qualEl || !banner) return;
 
     let startSec = Number(startEl.value) || 0;
-    let durSec = Number(durEl.value) || 4;
+    let durSec = Number(durEl.value) || 2.5;
     if (startSec >= videoDurationSec) {
       startSec = Math.max(0, videoDurationSec - 1);
       startEl.value = String(startSec);
@@ -452,13 +453,13 @@
       durEl.value = String(durSec);
     }
 
-    const preset = PRESETS[qualEl.value] || PRESETS.thermometer;
+    const preset = PRESETS[qualEl.value] || PRESETS.nano;
     document.getElementById("trim-start-val").textContent = startSec.toFixed(1) + " с";
     document.getElementById("trim-dur-val").textContent = durSec.toFixed(1) + " с";
     document.getElementById("trim-qual-val").textContent = preset.label;
 
     banner.className = "limit-banner ok";
-    banner.textContent = `${preset.label}: кусок ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с с оригинальным звуком.`;
+    banner.textContent = `${preset.label}: ${durSec.toFixed(1)} с (потолок ~220 КБ, если не влезет — сам укоротит).`;
   };
 
   function prepareTrimForFile(videoFile) {
@@ -468,8 +469,8 @@
       videoDurationSec = 15;
       startEl.max = "14";
       startEl.value = "0";
-      durEl.max = "20";
-      durEl.value = "4";
+      durEl.max = "8";
+      durEl.value = "2.5";
       onTrimChange();
       return;
     }
@@ -482,8 +483,8 @@
       videoDurationSec = (Number.isFinite(d) && d > 0) ? Math.max(1, Number(d.toFixed(1))) : 15;
       startEl.max = String(Math.max(0, videoDurationSec - 1));
       startEl.value = "0";
-      durEl.max = String(Math.min(20, videoDurationSec));
-      durEl.value = String(Math.min(5, Number(durEl.max)));
+      durEl.max = String(Math.min(8, videoDurationSec));
+      durEl.value = String(Math.min(2.5, Number(durEl.max)));
       onTrimChange();
     };
     probe.onerror = () => {
@@ -521,11 +522,11 @@
     return () => {};
   }
 
-  function recordThermometerClip(file, startSec, durSec, qualKey, withAudio, volRatio) {
+  function recordTinyClip(file, startSec, durSec, qualKey, withAudio, volRatio) {
     return new Promise((resolve) => {
       try {
         if (typeof MediaRecorder === "undefined") { resolve(""); return; }
-        const preset = PRESETS[qualKey] || PRESETS.thermometer;
+        const preset = PRESETS[qualKey] || PRESETS.nano;
         const url = URL.createObjectURL(file);
         const video = document.createElement("video");
         video.src = url;
@@ -540,7 +541,7 @@
 
           const ratio = (video.videoHeight && video.videoWidth) ? (video.videoHeight / video.videoWidth) : (16 / 9);
           const w = preset.w;
-          const h = Math.max(48, Math.round(w * ratio));
+          const h = Math.max(36, Math.round(w * ratio));
 
           const canvas = document.createElement("canvas");
           canvas.width = w;
@@ -599,7 +600,7 @@
             try { rec.start(200); } catch (_) { cleanupAudio(); URL.revokeObjectURL(url); resolve(""); return; }
             video.play().then(() => {
               drawLoop();
-              setTimeout(finish, Math.ceil((takeDur + 0.6) * 1000));
+              setTimeout(finish, Math.ceil((takeDur + 0.5) * 1000));
             }).catch(() => {
               cleanupAudio();
               URL.revokeObjectURL(url);
@@ -611,7 +612,7 @@
             try {
               video.currentTime = safeStart;
               video.onseeked = startRec;
-              setTimeout(startRec, 350);
+              setTimeout(startRec, 300);
             } catch (_) { startRec(); }
           } else {
             startRec();
@@ -624,6 +625,25 @@
         };
       } catch (_) { resolve(""); }
     });
+  }
+
+  async function makeTinySharedVideo(file, startSec, durSec, qualKey, withAudio, volRatio, onProgress) {
+    if (file.size <= MAX_SHARED_VIDEO_BYTES && startSec <= 0.1 && videoDurationSec <= durSec + 0.5) {
+      return await blobToDataUrl(file);
+    }
+
+    const candidates = [
+      { d: durSec, q: qualKey },
+      { d: Math.min(durSec, 1.5), q: "nano" },
+      { d: 1.0, q: "nano" }
+    ];
+
+    for (const c of candidates) {
+      if (onProgress) onProgress(`Жмём ${c.d.toFixed(1)}с...`);
+      const dataUrl = await recordTinyClip(file, startSec, c.d, c.q, withAudio, volRatio);
+      if (dataUrl) return dataUrl;
+    }
+    return "";
   }
 
   function blobToDataUrl(blob) {
@@ -756,7 +776,7 @@
     { emoji: "☕", title: "Утро начинается не с кофе", author: "СонныйЕнот", theme: "ocean" },
     { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", author: "ProGamer", theme: "neon" },
     { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", author: "ЛюбительПиццы", theme: "fire" },
-    { emoji: "🚀", title: "Градусник со звуком готов!", author: "WebMaster", theme: "neon" }
+    { emoji: "🚀", title: "Микро-градусник со звуком готов!", author: "WebMaster", theme: "neon" }
   ];
 
   function showToast(msg) {
@@ -764,7 +784,7 @@
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3600);
+    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3800);
   }
 
   function setCloudStatus(mode, text) {
@@ -838,7 +858,7 @@
     document.getElementById("post-emoji").value = "🎬";
     document.getElementById("video-volume").value = 100;
     document.getElementById("music-volume").value = 60;
-    document.getElementById("trim-qual").value = "thermometer";
+    document.getElementById("trim-qual").value = "nano";
     prepareTrimForFile(null);
     onVolumeChange();
     setStudioSoundMode("original");
@@ -1259,7 +1279,7 @@
     if (prevVid) { prevVid.pause(); prevVid.muted = true; }
 
     btn.disabled = true;
-    btn.textContent = "Снимаем на градусник...";
+    btn.textContent = "Сжимаем в микро-градусник...";
 
     let imageData = imageFile ? await compressImage(imageFile) : "";
     let videoData = "", localVideoKey = "";
@@ -1270,16 +1290,14 @@
       localVideoKey = mediaId;
 
       const startSec = Number(document.getElementById("trim-start")?.value || 0);
-      const durSec = Number(document.getElementById("trim-dur")?.value || 4);
-      const qual = document.getElementById("trim-qual")?.value || "thermometer";
+      const durSec = Number(document.getElementById("trim-dur")?.value || 2.5);
+      const qual = document.getElementById("trim-qual")?.value || "nano";
       const withAudio = studioSoundMode !== "muted" && videoVolume > 0;
       const volRatio = videoVolume / 100;
 
-      if (videoFile.size <= MAX_SHARED_VIDEO_BYTES && startSec <= 0.1 && videoDurationSec <= durSec + 0.5) {
-        videoData = await blobToDataUrl(videoFile);
-      } else {
-        videoData = await recordThermometerClip(videoFile, startSec, durSec, qual, withAudio, volRatio);
-      }
+      videoData = await makeTinySharedVideo(videoFile, startSec, durSec, qual, withAudio, volRatio, (stepText) => {
+        btn.textContent = stepText;
+      });
     }
 
     let audioData = "", localAudioKey = "";
@@ -1287,7 +1305,7 @@
       const audioId = "aud_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
       await saveLocalMedia(audioId, audioFile);
       localAudioKey = audioId;
-      if (audioFile.size <= 350 * 1024) audioData = await blobToDataUrl(audioFile);
+      if (audioFile.size <= 250 * 1024) audioData = await blobToDataUrl(audioFile);
     }
 
     const effectiveSoundMode = (studioSoundMode === "music" && !audioFile) ? "original" : studioSoundMode;
@@ -1315,10 +1333,10 @@
     const localUrl = localVideoKey ? await getLocalMediaUrl(localVideoKey) : "";
 
     if (savedToCloud) {
-      showToast("Выложено со звуком! 🚀");
+      showToast(videoFile && !videoData ? "Видео не влезло даже в 220 КБ — выложено без видео, у тебя лежит оригинал" : "Выложено в ленту! 🚀");
     } else {
       realPosts.unshift({ id: "local_" + Date.now(), isReal: true, ...postPayload, _resolvedVideoUrl: videoData || localUrl, _isLocalOnlyVideo: Boolean(videoData || localUrl) });
-      showToast("Сохранено локально со звуком");
+      showToast("База не приняла размер — сохранено у тебя");
     }
 
     isPublishingNow = false;
