@@ -37,10 +37,8 @@
     #feed-container { flex: 1; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
     #feed-container::-webkit-scrollbar { display: none; }
     .video-card { width: 100%; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; cursor: pointer; }
-    .video-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; transition: opacity 0.08s linear; }
-    .video-deck-layer { opacity: 0; }
-    .video-deck-layer.front { opacity: 1; z-index: 2; }
-    .video-vignette { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 32%, transparent 78%, rgba(0,0,0,0.45) 100%); z-index: 3; pointer-events: none; }
+    .video-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+    .video-vignette { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 32%, transparent 78%, rgba(0,0,0,0.45) 100%); z-index: 2; pointer-events: none; }
     .pause-indicator { position: absolute; z-index: 15; width: 72px; height: 72px; border-radius: 50%; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.2); display: none; align-items: center; justify-content: center; font-size: 30px; pointer-events: none; }
     .video-card.paused .pause-indicator { display: flex; }
     .meme-overlay { position: relative; z-index: 5; padding: 16px; text-align: center; max-width: 85%; pointer-events: none; }
@@ -223,10 +221,10 @@
       </div>
 
       <div class="card-box" id="trim-box">
-        <div class="section-title">🎞️ Потоковая нарезка и шкала качества</div>
+        <div class="section-title">🎞️ Фрагмент и качество</div>
 
         <div id="trim-banner" class="limit-banner">
-          Каждый кусок весит сам за себя и уходит в облако поштучно без суммирования в один тяжёлый блок. Двойной буфер видео убирает моргание при смене кусков.
+          Плавное воспроизведение без рваных склеек по таймеру. Выбирай начало и длительность — каждый кусок идёт отдельно, без суммирования веса в один блок.
         </div>
 
         <div class="slider-group">
@@ -234,7 +232,7 @@
             <span>С какой секунды</span>
             <span id="trim-start-val">0.0 с</span>
           </div>
-          <input type="range" id="trim-start" min="0" max="120" step="0.5" value="0" oninput="onTrimChange()" />
+          <input type="range" id="trim-start" min="0" max="300" step="0.5" value="0" oninput="onTrimChange()" />
         </div>
 
         <div class="slider-group">
@@ -242,21 +240,21 @@
             <span>Длительность ролика</span>
             <span id="trim-dur-val">3.0 с</span>
           </div>
-          <input type="range" id="trim-dur" min="1" max="60" step="0.5" value="3.0" oninput="onTrimChange()" />
+          <input type="range" id="trim-dur" min="1" max="120" step="0.5" value="3.0" oninput="onTrimChange()" />
         </div>
 
         <div class="slider-group" style="margin-bottom:0;">
           <div class="slider-header">
-            <span>Ступень качества видео</span>
-            <span id="trim-qual-val">Нормальное</span>
+            <span>Ступень сжатия видео</span>
+            <span id="trim-qual-val">Оригинал / Прямой</span>
           </div>
           <select id="trim-qual" class="select-field" style="margin-bottom:0;" onchange="onTrimChange()">
+            <option value="direct" selected>0. Прямой (без перекодировки — звук не режет)</option>
             <option value="ultra">1. Чёткое (320px, 15fps)</option>
             <option value="high">2. Высокое (240px, 12fps)</option>
-            <option value="good" selected>3. Нормальное (180px, 10fps)</option>
-            <option value="medium">4. Среднее (128px, 8fps)</option>
-            <option value="low">5. Слабое (84px, 5fps)</option>
-            <option value="abysmal">6. Самое ужаснейшее (40px, 3fps)</option>
+            <option value="good">3. Нормальное (180px, 10fps)</option>
+            <option value="low">4. Слабое (84px, 5fps)</option>
+            <option value="abysmal">5. Самое ужаснейшее (40px, 3fps)</option>
           </select>
         </div>
       </div>
@@ -271,19 +269,6 @@
         </div>
 
         <div id="original-vol-box">
-          <div class="slider-group">
-            <div class="slider-header">
-              <span>Качество звука при сжатии</span>
-              <span id="audio-qual-val">Средний (24k)</span>
-            </div>
-            <select id="audio-qual" class="select-field" style="margin-bottom:0;" onchange="onVolumeChange()">
-              <option value="clean">Чище (48 kbps)</option>
-              <option value="balanced" selected>Средний (24 kbps)</option>
-              <option value="radio">Рация (12 kbps)</option>
-              <option value="phone">Телефон (8 kbps — минимум)</option>
-            </select>
-          </div>
-
           <div class="slider-group">
             <div class="slider-header">
               <span>Громкость звука видео</span>
@@ -306,9 +291,9 @@
           <div class="slider-group" style="margin-bottom:0;">
             <div class="slider-header">
               <span>Громкость добавленной музыки</span>
-              <span id="music-vol-val">60%</span>
+              <span id="music-vol-val">75%</span>
             </div>
-            <input type="range" id="music-volume" min="0" max="100" value="60" oninput="onVolumeChange()" />
+            <input type="range" id="music-volume" min="0" max="100" value="75" oninput="onVolumeChange()" />
           </div>
         </div>
       </div>
@@ -392,7 +377,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, arrayUnion, increment, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
   import { getDatabase, ref as rtdbRef, set as rtdbSet, push as rtdbPush, remove as rtdbRemove, onValue as rtdbOnValue, update as rtdbUpdate, get, child } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
@@ -411,30 +396,22 @@
   const db = getFirestore(app);
   const rtdb = getDatabase(app);
 
-  // Длина одного микро-куска (в секундах): каждый кусок лёгкий сам по себе и уходит поштучно
-  const SEGMENT_SEC = 1.0;
-  // Максимальный размер одного куска в символах base64, чтобы он гарантированно пролетал в облако
-  const SINGLE_PIECE_MAX_CHARS = 280 * 1024;
+  // Каждый кусок исходного файла режем по байтам/блокам отдельно (без склейки и без перекодирования, ломающего звук)
+  const RAW_CHUNK_BYTES = 260 * 1024;
   const MAX_CLOUD_PERFECT_PHOTO_BYTES = 700 * 1024;
+  const MAX_DIRECT_CLOUD_VIDEO_BYTES = 750 * 1024;
 
   let isPublishingNow = false;
-  let videoDurationSec = 30;
+  let videoDurationSec = 60;
   let photoQualityMode = "perfect";
 
   const QUALITY_SCALE = {
-    ultra:   { id: "ultra",   label: "Чёткое",           w: 320, fps: 15, vBits: 220000, smooth: true },
-    high:    { id: "high",    label: "Высокое",          w: 240, fps: 12, vBits: 140000, smooth: true },
-    good:    { id: "good",    label: "Нормальное",       w: 180, fps: 10, vBits: 90000,  smooth: true },
-    medium:  { id: "medium",  label: "Среднее",          w: 128, fps: 8,  vBits: 50000,  smooth: true },
-    low:     { id: "low",     label: "Слабое",           w: 84,  fps: 5,  vBits: 24000,  smooth: false },
-    abysmal: { id: "abysmal", label: "Самое ужаснейшее", w: 40,  fps: 3,  vBits: 10000,  smooth: false }
-  };
-
-  const AUDIO_PROFILES = {
-    clean:    { label: "Чище (48k)",          aBits: 48000, filterHz: 14000 },
-    balanced: { label: "Средний (24k)",       aBits: 24000, filterHz: 6500 },
-    radio:    { label: "Рация (12k)",         aBits: 12000, filterHz: 2800 },
-    phone:    { label: "Телефон (8k — мин.)", aBits: 8000,  filterHz: 1800 }
+    direct:  { id: "direct",  label: "Прямой (без перекодировки)" },
+    ultra:   { id: "ultra",   label: "Чёткое (320px)",           w: 320, fps: 15, vBits: 260000, smooth: true },
+    high:    { id: "high",    label: "Высокое (240px)",          w: 240, fps: 12, vBits: 160000, smooth: true },
+    good:    { id: "good",    label: "Нормальное (180px)",       w: 180, fps: 10, vBits: 100000, smooth: true },
+    low:     { id: "low",     label: "Слабое (84px)",            w: 84,  fps: 5,  vBits: 32000,  smooth: false },
+    abysmal: { id: "abysmal", label: "Самое ужаснейшее (40px)",  w: 40,  fps: 3,  vBits: 14000,  smooth: false }
   };
 
   function openMediaDB() {
@@ -470,398 +447,22 @@
     } catch (_) {}
   }
 
-  async function getLocalMediaUrl(key) {
-    if (!key) return "";
+  async function getLocalMediaBlob(key) {
+    if (!key) return null;
     try {
       const database = await openMediaDB();
       return new Promise((resolve) => {
         const tx = database.transaction("media", "readonly");
         const req = tx.objectStore("media").get(key);
-        req.onsuccess = () => resolve(req.result instanceof Blob ? URL.createObjectURL(req.result) : "");
-        req.onerror = () => resolve("");
+        req.onsuccess = () => resolve(req.result instanceof Blob ? req.result : null);
+        req.onerror = () => resolve(null);
       });
-    } catch (_) { return ""; }
+    } catch (_) { return null; }
   }
 
-  // Запись одного куска в облако поштучно (не суммируя всё видео в один документ/ветку)
-  async function uploadSinglePieceToCloud(postId, index, dataUrl) {
-    if (!postId || !dataUrl) return false;
-    let ok = false;
-    try {
-      await rtdbSet(rtdbRef(rtdb, `tiktak_pieces/${postId}/${index}`), dataUrl);
-      ok = true;
-    } catch (_) {}
-    try {
-      await setDoc(doc(db, `tiktak_posts/${postId}/pieces`, String(index)), { idx: index, data: dataUrl });
-      ok = true;
-    } catch (_) {}
-    return ok;
-  }
-
-  async function loadPiecesFromCloud(postId, expectedCount = 0) {
-    if (!postId) return [];
-    const byIdx = {};
-    let maxFound = -1;
-
-    try {
-      const snap = await get(child(rtdbRef(rtdb), `tiktak_pieces/${postId}`));
-      if (snap.exists()) {
-        const val = snap.val() || {};
-        Object.entries(val).forEach(([k, v]) => {
-          const i = Number(k);
-          if (Number.isInteger(i) && typeof v === "string" && v.startsWith("data:")) {
-            byIdx[i] = v;
-            if (i > maxFound) maxFound = i;
-          }
-        });
-      }
-    } catch (_) {}
-
-    if (maxFound < 0) {
-      try {
-        const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-        const qSnap = await getDocs(collection(db, `tiktak_posts/${postId}/pieces`));
-        qSnap.forEach(d => {
-          const dt = d.data() || {};
-          const i = Number(dt.idx ?? d.id);
-          if (Number.isInteger(i) && typeof dt.data === "string" && dt.data.startsWith("data:")) {
-            byIdx[i] = dt.data;
-            if (i > maxFound) maxFound = i;
-          }
-        });
-      } catch (_) {}
-    }
-
-    const total = Math.max(maxFound + 1, Number(expectedCount || 0));
-    const list = [];
-    for (let i = 0; i < total; i++) {
-      if (byIdx[i]) list.push(byIdx[i]);
-    }
-    return list;
-  }
-
-  async function deletePiecesFromCloud(postId) {
-    if (!postId) return;
-    try { await rtdbRemove(rtdbRef(rtdb, `tiktak_pieces/${postId}`)); } catch (_) {}
-    try {
-      const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-      const qSnap = await getDocs(collection(db, `tiktak_posts/${postId}/pieces`));
-      await Promise.all(qSnap.docs.map(d => deleteDoc(d.ref).catch(() => {})));
-    } catch (_) {}
-  }
-
-  window.setPhotoQuality = function(mode) {
-    photoQualityMode = mode;
-    document.getElementById("pqual-perfect").classList.toggle("active", mode === "perfect");
-    document.getElementById("pqual-compact").classList.toggle("active", mode === "compact");
-  };
-
-  window.onTrimChange = function() {
-    const startEl = document.getElementById("trim-start");
-    const durEl = document.getElementById("trim-dur");
-    const qualEl = document.getElementById("trim-qual");
-    const banner = document.getElementById("trim-banner");
-    if (!startEl || !durEl || !qualEl) return;
-
-    let startSec = Number(startEl.value) || 0;
-    let durSec = Number(durEl.value) || 3;
-    if (startSec >= videoDurationSec) {
-      startSec = Math.max(0, videoDurationSec - 1);
-      startEl.value = String(startSec);
-    }
-    if (startSec + durSec > videoDurationSec) {
-      durSec = Math.max(1, Number((videoDurationSec - startSec).toFixed(1)));
-      durEl.value = String(durSec);
-    }
-
-    const q = QUALITY_SCALE[qualEl.value] || QUALITY_SCALE.good;
-    const approxPieces = Math.max(1, Math.ceil(durSec / SEGMENT_SEC));
-    document.getElementById("trim-start-val").textContent = startSec.toFixed(1) + " с";
-    document.getElementById("trim-dur-val").textContent = durSec.toFixed(1) + " с";
-    document.getElementById("trim-qual-val").textContent = q.label;
-
-    if (banner) {
-      banner.className = "limit-banner";
-      banner.textContent = `~${approxPieces} лёгких кусков по ${SEGMENT_SEC} с • Ступень «${q.label}» (${q.w}px, ${q.fps}fps) • Без суммирования веса.`;
-    }
-  };
-
-  function prepareTrimForFile(videoFile) {
-    const startEl = document.getElementById("trim-start");
-    const durEl = document.getElementById("trim-dur");
-    if (!videoFile) {
-      videoDurationSec = 30;
-      startEl.max = "29";
-      startEl.value = "0";
-      durEl.max = "60";
-      durEl.value = "3";
-      onTrimChange();
-      return;
-    }
-    const probe = document.createElement("video");
-    probe.preload = "metadata";
-    probe.src = URL.createObjectURL(videoFile);
-    probe.onloadedmetadata = () => {
-      const d = probe.duration;
-      URL.revokeObjectURL(probe.src);
-      videoDurationSec = (Number.isFinite(d) && d > 0) ? Math.max(1, Number(d.toFixed(1))) : 30;
-      startEl.max = String(Math.max(0, videoDurationSec - 1));
-      startEl.value = "0";
-      durEl.max = String(Math.max(1, videoDurationSec));
-      durEl.value = String(Math.min(3, Number(durEl.max)));
-      onTrimChange();
-    };
-    probe.onerror = () => {
-      URL.revokeObjectURL(probe.src);
-      videoDurationSec = 30;
-      onTrimChange();
-    };
-  }
-
-  // Один постоянный аудио-мост на весь процесс нарезки (чтобы звук не отваливался между кусками)
-  function createPersistentAudioBridge(videoEl, volRatio, audioProfileKey) {
-    const ap = AUDIO_PROFILES[audioProfileKey] || AUDIO_PROFILES.balanced;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtx) {
-      try {
-        const ctx = new AudioCtx();
-        if (ctx.state === "suspended") ctx.resume().catch(() => {});
-        const source = ctx.createMediaElementSource(videoEl);
-        const filter = ctx.createBiquadFilter();
-        filter.type = "lowpass";
-        filter.frequency.value = ap.filterHz;
-        const gain = ctx.createGain();
-        gain.gain.value = Math.max(0.08, Math.min(1, volRatio));
-        const dest = ctx.createMediaStreamDestination();
-        source.connect(filter);
-        filter.connect(gain);
-        gain.connect(dest);
-        return {
-          tracks: dest.stream.getAudioTracks(),
-          setProfile(nextProfileKey) {
-            const nextAp = AUDIO_PROFILES[nextProfileKey] || AUDIO_PROFILES.balanced;
-            try { filter.frequency.value = nextAp.filterHz; } catch (_) {}
-          },
-          cleanup() {
-            try { source.disconnect(); } catch (_) {}
-            try { filter.disconnect(); } catch (_) {}
-            try { gain.disconnect(); } catch (_) {}
-            try { ctx.close(); } catch (_) {}
-          }
-        };
-      } catch (_) {}
-    }
-    if (typeof videoEl.captureStream === "function") {
-      try {
-        const tracks = videoEl.captureStream().getAudioTracks();
-        return { tracks, setProfile() {}, cleanup() {} };
-      } catch (_) {}
-    }
-    return { tracks: [], setProfile() {}, cleanup() {} };
-  }
-
-  function recordPieceWithBridge(sourceVideo, bridge, segStartSec, segLenSec, qualKey, wantAudio, audioProfileKey) {
-    return new Promise((resolve) => {
-      try {
-        if (typeof MediaRecorder === "undefined") { resolve({ dataUrl: "", hasAudio: false }); return; }
-        const q = QUALITY_SCALE[qualKey] || QUALITY_SCALE.good;
-        const ap = AUDIO_PROFILES[audioProfileKey] || AUDIO_PROFILES.balanced;
-
-        const ratio = (sourceVideo.videoHeight && sourceVideo.videoWidth)
-          ? (sourceVideo.videoHeight / sourceVideo.videoWidth)
-          : (16 / 9);
-        const w = q.w;
-        const h = Math.max(32, Math.round(w * ratio));
-
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.imageSmoothingEnabled = Boolean(q.smooth);
-
-        const stream = canvas.captureStream(q.fps);
-        const audioTracks = wantAudio && bridge ? bridge.tracks.filter(t => t.readyState === "live") : [];
-        audioTracks.forEach(t => stream.addTrack(t));
-        const hasAudio = audioTracks.length > 0;
-
-        const mimeList = hasAudio
-          ? ["video/webm;codecs=vp8,opus", "video/webm", ""]
-          : ["video/webm;codecs=vp8", "video/webm", ""];
-        const mime = mimeList.find(m => !m || MediaRecorder.isTypeSupported(m)) || "";
-
-        const opts = { videoBitsPerSecond: q.vBits };
-        if (hasAudio) opts.audioBitsPerSecond = ap.aBits;
-        if (mime) opts.mimeType = mime;
-
-        let rec;
-        try { rec = new MediaRecorder(stream, opts); }
-        catch (_) {
-          try { rec = new MediaRecorder(stream); }
-          catch (__) { resolve({ dataUrl: "", hasAudio: false }); return; }
-        }
-
-        const chunks = [];
-        rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
-        let done = false;
-        let timer = null;
-
-        const finish = () => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          try { sourceVideo.pause(); } catch (_) {}
-          if (rec.state !== "inactive") {
-            try { rec.requestData(); } catch (_) {}
-            try { rec.stop(); } catch (_) {}
-          }
-        };
-
-        rec.onstop = () => {
-          clearTimeout(timer);
-          const blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
-          if (!blob.size) { resolve({ dataUrl: "", hasAudio: false }); return; }
-          const reader = new FileReader();
-          reader.onload = () => {
-            const res = typeof reader.result === "string" ? reader.result : "";
-            resolve({ dataUrl: res, hasAudio });
-          };
-          reader.onerror = () => resolve({ dataUrl: "", hasAudio: false });
-          reader.readAsDataURL(blob);
-        };
-
-        const drawLoop = () => {
-          if (done) return;
-          try { ctx.drawImage(sourceVideo, 0, 0, w, h); } catch (_) {}
-          if (sourceVideo.ended || (sourceVideo.currentTime - segStartSec) >= segLenSec) {
-            finish();
-          } else {
-            requestAnimationFrame(drawLoop);
-          }
-        };
-
-        const startPiece = () => {
-          if (done) return;
-          try { rec.start(120); } catch (_) { resolve({ dataUrl: "", hasAudio: false }); return; }
-          timer = setTimeout(finish, Math.ceil((segLenSec + 0.5) * 1000));
-          sourceVideo.play().then(() => drawLoop()).catch(() => finish());
-        };
-
-        if (Math.abs(sourceVideo.currentTime - segStartSec) > 0.12) {
-          sourceVideo.onseeked = () => {
-            sourceVideo.onseeked = null;
-            startPiece();
-          };
-          try { sourceVideo.currentTime = segStartSec; } catch (_) { startPiece(); }
-          setTimeout(startPiece, 300);
-        } else {
-          startPiece();
-        }
-      } catch (_) {
-        resolve({ dataUrl: "", hasAudio: false });
-      }
-    });
-  }
-
-  // Потоковая нарезка и поштучная отправка каждого куска (без накопления большого массива в памяти и без лимита длины)
-  async function streamEncodeAndUploadPieces({
-    file,
-    startSec,
-    durSec,
-    qualKey,
-    withAudio,
-    volRatio,
-    audioProfileKey,
-    postId,
-    canUploadCloud,
-    onProgress
-  }) {
-    return new Promise((resolve) => {
-      const url = URL.createObjectURL(file);
-      const vid = document.createElement("video");
-      vid.src = url;
-      vid.playsInline = true;
-      vid.preload = "auto";
-      vid.muted = false;
-      vid.volume = withAudio ? Math.max(0.1, Math.min(1, volRatio)) : 0;
-
-      vid.onloadedmetadata = async () => {
-        const totalD = (Number.isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (startSec + durSec);
-        const safeStart = Math.min(Math.max(0, startSec), Math.max(0, totalD - 0.5));
-        const safeDur = Math.max(0.5, Math.min(durSec, Math.max(0.5, totalD - safeStart)));
-
-        const totalPieces = Math.max(1, Math.ceil(safeDur / SEGMENT_SEC));
-        const sliceLen = Math.max(0.4, Number((safeDur / totalPieces).toFixed(2)));
-
-        const bridge = withAudio ? createPersistentAudioBridge(vid, volRatio, audioProfileKey) : null;
-        if (bridge && bridge.tracks.length === 0) {
-          // Если AudioContext не дал трек, пробуем разогреть через play/pause
-          try { await vid.play(); vid.pause(); } catch (_) {}
-        }
-
-        const localPieces = [];
-        let uploadedCount = 0;
-        let anyAudio = false;
-        let firstPieceData = "";
-
-        for (let i = 0; i < totalPieces; i++) {
-          const sStart = Number((safeStart + i * sliceLen).toFixed(2));
-          if (onProgress) onProgress(`Кусок ${i + 1}/${totalPieces}...`);
-
-          let piece = { dataUrl: "", hasAudio: false };
-
-          if (withAudio && bridge) {
-            bridge.setProfile(audioProfileKey);
-            piece = await recordPieceWithBridge(vid, bridge, sStart, sliceLen, qualKey, true, audioProfileKey);
-            if (!piece.dataUrl || piece.dataUrl.length > SINGLE_PIECE_MAX_CHARS) {
-              bridge.setProfile("phone");
-              const phonePiece = await recordPieceWithBridge(vid, bridge, sStart, sliceLen, qualKey, true, "phone");
-              if (phonePiece.dataUrl && phonePiece.dataUrl.length <= SINGLE_PIECE_MAX_CHARS) {
-                piece = phonePiece;
-              } else {
-                const silentPiece = await recordPieceWithBridge(vid, bridge, sStart, sliceLen, qualKey, false, "phone");
-                if (silentPiece.dataUrl) piece = silentPiece;
-              }
-            }
-          } else {
-            piece = await recordPieceWithBridge(vid, null, sStart, sliceLen, qualKey, false, "phone");
-            if (!piece.dataUrl || piece.dataUrl.length > SINGLE_PIECE_MAX_CHARS) {
-              const smaller = await recordPieceWithBridge(vid, null, sStart, sliceLen, "abysmal", false, "phone");
-              if (smaller.dataUrl) piece = smaller;
-            }
-          }
-
-          if (piece.dataUrl) {
-            localPieces.push(piece.dataUrl);
-            if (!firstPieceData && piece.dataUrl.length <= SINGLE_PIECE_MAX_CHARS) {
-              firstPieceData = piece.dataUrl;
-            }
-            if (piece.hasAudio) anyAudio = true;
-
-            if (canUploadCloud && postId && piece.dataUrl.length <= SINGLE_PIECE_MAX_CHARS) {
-              const sent = await uploadSinglePieceToCloud(postId, i, piece.dataUrl);
-              if (sent) uploadedCount++;
-            }
-          }
-        }
-
-        if (bridge) bridge.cleanup();
-        URL.revokeObjectURL(url);
-
-        resolve({
-          localPieces,
-          uploadedCount,
-          totalPieces,
-          firstPieceData,
-          hasAudio: anyAudio
-        });
-      };
-
-      vid.onerror = () => {
-        URL.revokeObjectURL(url);
-        resolve({ localPieces: [], uploadedCount: 0, totalPieces: 0, firstPieceData: "", hasAudio: false });
-      };
-    });
+  async function getLocalMediaUrl(key) {
+    const blob = await getLocalMediaBlob(key);
+    return blob ? URL.createObjectURL(blob) : "";
   }
 
   function blobToDataUrl(blob) {
@@ -870,6 +471,197 @@
       reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
       reader.onerror = () => resolve("");
       reader.readAsDataURL(blob);
+    });
+  }
+
+  // Отправка одного независимого байтового куска в облако (без суммирования всех кусков в один документ)
+  async function uploadSingleByteChunk(postId, index, base64Chunk) {
+    if (!postId || !base64Chunk) return false;
+    let ok = false;
+    try {
+      await rtdbSet(rtdbRef(rtdb, `tiktak_raw_chunks/${postId}/${index}`), base64Chunk);
+      ok = true;
+    } catch (_) {}
+    try {
+      await setDoc(doc(db, `tiktak_posts/${postId}/rawChunks`, String(index)), { idx: index, chunk: base64Chunk });
+      ok = true;
+    } catch (_) {}
+    return ok;
+  }
+
+  async function loadByteChunksAndAssembleBlob(postId, expectedCount, mimeType) {
+    if (!postId) return null;
+    const chunksByIdx = {};
+    let maxIdx = -1;
+
+    try {
+      const snap = await get(child(rtdbRef(rtdb), `tiktak_raw_chunks/${postId}`));
+      if (snap.exists()) {
+        const val = snap.val() || {};
+        Object.entries(val).forEach(([k, v]) => {
+          const i = Number(k);
+          if (Number.isInteger(i) && typeof v === "string" && v.length > 0) {
+            chunksByIdx[i] = v;
+            if (i > maxIdx) maxIdx = i;
+          }
+        });
+      }
+    } catch (_) {}
+
+    if (maxIdx < 0) {
+      try {
+        const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+        const qSnap = await getDocs(collection(db, `tiktak_posts/${postId}/rawChunks`));
+        qSnap.forEach(d => {
+          const dt = d.data() || {};
+          const i = Number(dt.idx ?? d.id);
+          if (Number.isInteger(i) && typeof dt.chunk === "string" && dt.chunk.length > 0) {
+            chunksByIdx[i] = dt.chunk;
+            if (i > maxIdx) maxIdx = i;
+          }
+        });
+      } catch (_) {}
+    }
+
+    const count = Math.max(maxIdx + 1, Number(expectedCount || 0));
+    if (count <= 0) return null;
+
+    const byteArrays = [];
+    for (let i = 0; i < count; i++) {
+      const b64 = chunksByIdx[i];
+      if (!b64) return null;
+      const binStr = atob(b64);
+      const len = binStr.length;
+      const arr = new Uint8Array(len);
+      for (let j = 0; j < len; j++) arr[j] = binStr.charCodeAt(j);
+      byteArrays.push(arr);
+    }
+
+    return new Blob(byteArrays, { type: mimeType || "video/mp4" });
+  }
+
+  async function deleteByteChunksFromCloud(postId) {
+    if (!postId) return;
+    try { await rtdbRemove(rtdbRef(rtdb, `tiktak_raw_chunks/${postId}`)); } catch (_) {}
+    try {
+      const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      const qSnap = await getDocs(collection(db, `tiktak_posts/${postId}/rawChunks`));
+      await Promise.all(qSnap.docs.map(d => deleteDoc(d.ref).catch(() => {})));
+    } catch (_) {}
+  }
+
+  // Нарезаем файл на независимые байтовые куски (каждый кусок маленький сам по себе, звук файла остаётся нетронутым)
+  async function uploadFileInIndependentChunks(file, postId, onProgress) {
+    const totalChunks = Math.max(1, Math.ceil(file.size / RAW_CHUNK_BYTES));
+    let uploaded = 0;
+
+    for (let i = 0; i < totalChunks; i++) {
+      const start = i * RAW_CHUNK_BYTES;
+      const end = Math.min(file.size, start + RAW_CHUNK_BYTES);
+      const sliceBlob = file.slice(start, end);
+      const dataUrl = await blobToDataUrl(sliceBlob);
+      const base64Only = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
+      if (!base64Only) break;
+
+      if (onProgress) onProgress(`Отправка куска ${i + 1}/${totalChunks}...`);
+      const ok = await uploadSingleByteChunk(postId, i, base64Only);
+      if (!ok) break;
+      uploaded++;
+    }
+
+    return { uploaded, totalChunks };
+  }
+
+  // Запись видео со сжатием через canvas + MediaRecorder без склеек (одним непрерывным потоком)
+  function encodeVideoSinglePass(file, startSec, durSec, qualKey) {
+    return new Promise((resolve) => {
+      try {
+        if (typeof MediaRecorder === "undefined") { resolve(""); return; }
+        const q = QUALITY_SCALE[qualKey] || QUALITY_SCALE.good;
+        const url = URL.createObjectURL(file);
+        const vid = document.createElement("video");
+        vid.src = url;
+        vid.playsInline = true;
+        vid.preload = "auto";
+        vid.muted = true;
+
+        vid.onloadedmetadata = () => {
+          const totalD = (Number.isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (startSec + durSec);
+          const safeStart = Math.min(Math.max(0, startSec), Math.max(0, totalD - 0.5));
+          const safeDur = Math.max(0.5, Math.min(durSec, Math.max(0.5, totalD - safeStart)));
+
+          const ratio = (vid.videoHeight && vid.videoWidth) ? (vid.videoHeight / vid.videoWidth) : (16 / 9);
+          const w = q.w;
+          const h = Math.max(32, Math.round(w * ratio));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.imageSmoothingEnabled = Boolean(q.smooth);
+
+          const stream = canvas.captureStream(q.fps);
+          const mime = ["video/webm;codecs=vp8", "video/webm", ""].find(m => !m || MediaRecorder.isTypeSupported(m)) || "";
+          let rec;
+          try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: q.vBits } : { videoBitsPerSecond: q.vBits }); }
+          catch (_) {
+            try { rec = new MediaRecorder(stream); }
+            catch (__) { URL.revokeObjectURL(url); resolve(""); return; }
+          }
+
+          const chunks = [];
+          rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+          let done = false;
+          let timer = null;
+
+          const finish = () => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            try { vid.pause(); } catch (_) {}
+            if (rec.state !== "inactive") {
+              try { rec.requestData(); } catch (_) {}
+              try { rec.stop(); } catch (_) {}
+            }
+          };
+
+          rec.onstop = async () => {
+            clearTimeout(timer);
+            URL.revokeObjectURL(url);
+            const blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
+            if (!blob.size) { resolve(""); return; }
+            const dUrl = await blobToDataUrl(blob);
+            resolve(dUrl);
+          };
+
+          const drawFrame = () => {
+            if (done) return;
+            try { ctx.drawImage(vid, 0, 0, w, h); } catch (_) {}
+            if (vid.ended || (vid.currentTime - safeStart) >= safeDur) {
+              finish();
+            } else {
+              requestAnimationFrame(drawFrame);
+            }
+          };
+
+          const begin = () => {
+            if (done) return;
+            try { rec.start(200); } catch (_) { URL.revokeObjectURL(url); resolve(""); return; }
+            timer = setTimeout(finish, Math.ceil((safeDur + 0.7) * 1000));
+            vid.play().then(() => drawFrame()).catch(() => finish());
+          };
+
+          if (safeStart > 0.1) {
+            vid.onseeked = () => { vid.onseeked = null; begin(); };
+            try { vid.currentTime = safeStart; } catch (_) { begin(); }
+            setTimeout(begin, 350);
+          } else {
+            begin();
+          }
+        };
+
+        vid.onerror = () => { URL.revokeObjectURL(url); resolve(""); };
+      } catch (_) { resolve(""); }
     });
   }
 
@@ -1011,8 +803,7 @@
   let cloudMode = "connecting", realPosts = [], generatedPosts = [], usersMap = {}, feedMode = "foryou", activeCommentPostId = null, viewedUserId = localProfile.uid, profileViewerPosts = null;
   let likedPosts = new Set(JSON.parse(localStorage.getItem("tiktak_likes") || "[]"));
   let globalSoundEnabled = false, activeAudioEl = null, currentVisiblePostId = null, isCurrentVideoPaused = false, tapTimeout = null, studioSoundMode = "original";
-  let deckTimer = null;
-  let activeDeckSlot = 0;
+  let clipWindowTimer = null;
 
   const THEMES = {
     neon: ["#ff007f", "#7928ca", "#00d4ff"],
@@ -1028,7 +819,7 @@
     { emoji: "☕", title: "Утро начинается не с кофе", description: "А с попытки понять, какой сегодня день недели.", author: "СонныйЕнот", theme: "ocean" },
     { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", description: "Сказал он в 23:30. На часах уже 04:15.", author: "ProGamer", theme: "neon" },
     { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", description: "Сегодня доедаем всё, что осталось в холодильнике.", author: "ЛюбительПиццы", theme: "fire" },
-    { emoji: "🚀", title: "Двойной буфер без склейки", description: "Куски чередуются плавно через два слоя видео.", author: "WebMaster", theme: "neon" }
+    { emoji: "🚀", title: "Плавный звук и без склеек", description: "Реальный плеер с честным звуком и кусками без суммирования.", author: "WebMaster", theme: "neon" }
   ];
 
   function showToast(msg) {
@@ -1047,6 +838,73 @@
     label.textContent = text;
   }
 
+  window.setPhotoQuality = function(mode) {
+    photoQualityMode = mode;
+    document.getElementById("pqual-perfect").classList.toggle("active", mode === "perfect");
+    document.getElementById("pqual-compact").classList.toggle("active", mode === "compact");
+  };
+
+  window.onTrimChange = function() {
+    const startEl = document.getElementById("trim-start");
+    const durEl = document.getElementById("trim-dur");
+    const qualEl = document.getElementById("trim-qual");
+    const banner = document.getElementById("trim-banner");
+    if (!startEl || !durEl || !qualEl) return;
+
+    let startSec = Number(startEl.value) || 0;
+    let durSec = Number(durEl.value) || 3;
+    if (startSec >= videoDurationSec) {
+      startSec = Math.max(0, videoDurationSec - 1);
+      startEl.value = String(startSec);
+    }
+    if (startSec + durSec > videoDurationSec) {
+      durSec = Math.max(1, Number((videoDurationSec - startSec).toFixed(1)));
+      durEl.value = String(durSec);
+    }
+
+    const q = QUALITY_SCALE[qualEl.value] || QUALITY_SCALE.direct;
+    document.getElementById("trim-start-val").textContent = startSec.toFixed(1) + " с";
+    document.getElementById("trim-dur-val").textContent = durSec.toFixed(1) + " с";
+    document.getElementById("trim-qual-val").textContent = q.label;
+
+    if (banner) {
+      banner.className = "limit-banner";
+      banner.textContent = `Фрагмент: с ${startSec.toFixed(1)} с на ${durSec.toFixed(1)} с • Режим: ${q.label}. Без рваных склеек.`;
+    }
+  };
+
+  function prepareTrimForFile(videoFile) {
+    const startEl = document.getElementById("trim-start");
+    const durEl = document.getElementById("trim-dur");
+    if (!videoFile) {
+      videoDurationSec = 60;
+      startEl.max = "59";
+      startEl.value = "0";
+      durEl.max = "120";
+      durEl.value = "3";
+      onTrimChange();
+      return;
+    }
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.src = URL.createObjectURL(videoFile);
+    probe.onloadedmetadata = () => {
+      const d = probe.duration;
+      URL.revokeObjectURL(probe.src);
+      videoDurationSec = (Number.isFinite(d) && d > 0) ? Math.max(1, Number(d.toFixed(1))) : 60;
+      startEl.max = String(Math.max(0, videoDurationSec - 1));
+      startEl.value = "0";
+      durEl.max = String(Math.max(1, videoDurationSec));
+      durEl.value = String(Math.min(3, Number(durEl.max)));
+      onTrimChange();
+    };
+    probe.onerror = () => {
+      URL.revokeObjectURL(probe.src);
+      videoDurationSec = 60;
+      onTrimChange();
+    };
+  }
+
   window.setStudioSoundMode = function(mode) {
     studioSoundMode = mode;
     document.getElementById("smode-original").classList.toggle("active", mode === "original");
@@ -1060,8 +918,6 @@
   window.onVolumeChange = function() {
     document.getElementById("video-vol-val").textContent = document.getElementById("video-volume").value + "%";
     document.getElementById("music-vol-val").textContent = document.getElementById("music-volume").value + "%";
-    const aqKey = document.getElementById("audio-qual")?.value || "balanced";
-    document.getElementById("audio-qual-val").textContent = (AUDIO_PROFILES[aqKey] || AUDIO_PROFILES.balanced).label;
     updateStudioPreview();
   };
 
@@ -1112,9 +968,8 @@
     document.getElementById("post-description").value = "";
     document.getElementById("post-emoji").value = "🎬";
     document.getElementById("video-volume").value = 100;
-    document.getElementById("music-volume").value = 60;
-    document.getElementById("audio-qual").value = "balanced";
-    document.getElementById("trim-qual").value = "good";
+    document.getElementById("music-volume").value = 75;
+    document.getElementById("trim-qual").value = "direct";
     setPhotoQuality("perfect");
     prepareTrimForFile(null);
     onVolumeChange();
@@ -1132,80 +987,50 @@
     applyMediaPlaybackForVisibleCard();
   };
 
-  function clearDeckRunner() {
-    clearTimeout(deckTimer);
-    deckTimer = null;
-  }
-
   function stopAllMediaAudio() {
-    clearDeckRunner();
-    if (activeAudioEl) { activeAudioEl.pause(); activeAudioEl.currentTime = 0; activeAudioEl = null; }
+    clearInterval(clipWindowTimer);
+    clipWindowTimer = null;
+    if (activeAudioEl) {
+      activeAudioEl.pause();
+      activeAudioEl.currentTime = 0;
+      activeAudioEl = null;
+    }
     document.querySelectorAll(".video-card video").forEach(v => { v.muted = true; });
   }
 
-  // Двухслойный плеер (слой A и слой B): пока один играет, второй заранее готовит следующий кусок — без склейки и моргания
-  function startDualLayerLoop(cardEl, pieces, shouldPlayAudio, vol) {
-    clearDeckRunner();
-    if (!cardEl || !Array.isArray(pieces) || pieces.length === 0) return;
+  // Плавное проигрывание заданного диапазона [trimStart .. trimStart + trimDuration] на нативном <video> без склеек
+  function attachSmoothClipRange(videoEl, trimStart, trimDuration, shouldPlayAudio, vol) {
+    clearInterval(clipWindowTimer);
+    if (!videoEl) return;
 
-    const slot0 = cardEl.querySelector('video[data-slot="0"]');
-    const slot1 = cardEl.querySelector('video[data-slot="1"]');
-    if (!slot0 || !slot1) return;
+    const startAt = Math.max(0, Number(trimStart || 0));
+    const hasCustomRange = typeof trimDuration === "number" && trimDuration > 0;
+    const endAt = hasCustomRange ? startAt + trimDuration : null;
 
-    if (pieces.length === 1) {
-      slot0.src = pieces[0];
-      slot0.loop = true;
-      slot0.volume = vol;
-      slot0.muted = !shouldPlayAudio;
-      slot0.classList.add("front");
-      slot1.classList.remove("front");
-      slot0.play().catch(() => {});
-      return;
-    }
+    videoEl.volume = Math.max(0.05, Math.min(1, vol));
+    videoEl.muted = !shouldPlayAudio;
+    videoEl.loop = !hasCustomRange;
 
-    let idx = 0;
-    activeDeckSlot = 0;
-
-    const primeNext = (currentIdx, frontEl, backEl) => {
-      const nextIdx = (currentIdx + 1) % pieces.length;
-      backEl.loop = false;
-      backEl.muted = true;
-      if (backEl.src !== pieces[nextIdx]) {
-        backEl.src = pieces[nextIdx];
-        backEl.load();
-      }
-      return nextIdx;
-    };
-
-    const runStep = (targetIdx, slotToUse) => {
+    const seekAndPlay = () => {
       if (isCurrentVideoPaused || isPublishingNow) return;
-      idx = ((targetIdx % pieces.length) + pieces.length) % pieces.length;
-      const frontEl = slotToUse === 0 ? slot0 : slot1;
-      const backEl = slotToUse === 0 ? slot1 : slot0;
-
-      frontEl.loop = false;
-      frontEl.volume = vol;
-      frontEl.muted = !shouldPlayAudio;
-      if (frontEl.src !== pieces[idx]) {
-        frontEl.src = pieces[idx];
+      if (startAt > 0 && Math.abs(videoEl.currentTime - startAt) > 0.25) {
+        try { videoEl.currentTime = startAt; } catch (_) {}
       }
-      frontEl.classList.add("front");
-      backEl.classList.remove("front");
-
-      frontEl.play().catch(() => {});
-      primeNext(idx, frontEl, backEl);
-
-      const nextSlot = slotToUse === 0 ? 1 : 0;
-      clearTimeout(deckTimer);
-      deckTimer = setTimeout(() => {
-        if (!isCurrentVideoPaused && !isPublishingNow) {
-          activeDeckSlot = nextSlot;
-          runStep(idx + 1, nextSlot);
-        }
-      }, Math.max(450, Math.round(SEGMENT_SEC * 1000)));
+      videoEl.play().catch(() => {});
     };
 
-    runStep(0, 0);
+    if (videoEl.readyState >= 1) seekAndPlay();
+    else videoEl.addEventListener("loadedmetadata", seekAndPlay, { once: true });
+
+    if (hasCustomRange) {
+      clipWindowTimer = setInterval(() => {
+        if (isCurrentVideoPaused || isPublishingNow) return;
+        if (videoEl.ended || videoEl.currentTime >= endAt - 0.05) {
+          try { videoEl.currentTime = startAt; } catch (_) {}
+          videoEl.play().catch(() => {});
+        }
+      }, 120);
+    }
   }
 
   async function applyMediaPlaybackForVisibleCard() {
@@ -1213,27 +1038,25 @@
     if (isPublishingNow) return;
     isCurrentVideoPaused = false;
     document.querySelectorAll(".video-card").forEach(c => c.classList.remove("paused"));
+
     const pool = profileViewerPosts || [...realPosts, ...generatedPosts];
     const post = pool.find(p => p.id === currentVisiblePostId);
     const cardEl = currentVisiblePostId ? document.querySelector(`.video-card[data-post-id="${currentVisiblePostId}"]`) : null;
     if (!post || !cardEl) return;
 
+    const videoEl = cardEl.querySelector("video");
     const soundMode = post.soundMode || "original";
     const isMutedByPost = soundMode === "muted";
     const videoVol = typeof post.videoVolume === "number" ? post.videoVolume / 100 : 1;
-    const musicVol = typeof post.musicVolume === "number" ? post.musicVolume / 100 : 0.6;
-    const effectiveVol = Math.max(0.05, Math.min(1, videoVol));
-    const shouldPlayAudio = !isMutedByPost && globalSoundEnabled && videoVol > 0;
+    const musicVol = typeof post.musicVolume === "number" ? post.musicVolume / 100 : 0.75;
+    const shouldPlayAudio = !isMutedByPost && globalSoundEnabled;
 
     let audioSrc = post.audioData || "";
     if (!audioSrc && post.localAudioKey) audioSrc = await getLocalMediaUrl(post.localAudioKey);
 
-    const pieces = Array.isArray(post._resolvedPieces) && post._resolvedPieces.length > 0
-      ? post._resolvedPieces
-      : (post._resolvedVideoUrl ? [post._resolvedVideoUrl] : []);
-
-    if (pieces.length > 0) {
-      startDualLayerLoop(cardEl, pieces, shouldPlayAudio, effectiveVol);
+    if (videoEl) {
+      const playVideoSound = shouldPlayAudio && soundMode === "original" && videoVol > 0;
+      attachSmoothClipRange(videoEl, post.trimStart, post.trimDuration, playVideoSound, videoVol);
     }
 
     if (!isMutedByPost && globalSoundEnabled && audioSrc && musicVol > 0) {
@@ -1248,13 +1071,17 @@
     if (postId !== currentVisiblePostId) return;
     const cardEl = document.querySelector(`.video-card[data-post-id="${postId}"]`);
     if (!cardEl) return;
+    const videoEl = cardEl.querySelector("video");
+
     isCurrentVideoPaused = !isCurrentVideoPaused;
     cardEl.classList.toggle("paused", isCurrentVideoPaused);
+
     if (isCurrentVideoPaused) {
-      clearDeckRunner();
-      cardEl.querySelectorAll("video").forEach(v => v.pause());
+      clearInterval(clipWindowTimer);
+      if (videoEl) videoEl.pause();
       if (activeAudioEl) activeAudioEl.pause();
     } else {
+      // При нажатии на паузу/плей сразу включаем звук и на плеере, и глобально, если ролик не «Без звука»
       if (!globalSoundEnabled) {
         globalSoundEnabled = true;
         const btn1 = document.getElementById("global-sound-btn");
@@ -1297,26 +1124,27 @@
 
   async function hydrateMediaForPosts(posts) {
     for (const p of posts) {
-      let pieces = [];
-      if (p.hasCloudPieces && p.id) {
-        pieces = await loadPiecesFromCloud(p.id, p.pieceCount || 0);
-      }
-
-      if (pieces.length > 0) {
-        p._resolvedPieces = pieces;
-        p._resolvedVideoUrl = pieces[0];
-        p._isLocalOnlyVideo = false;
-      } else if (p.videoData) {
-        p._resolvedPieces = [p.videoData];
+      if (p.videoData) {
         p._resolvedVideoUrl = p.videoData;
         p._isLocalOnlyVideo = false;
+      } else if (p.hasRawChunks && p.id) {
+        const assembledBlob = await loadByteChunksAndAssembleBlob(p.id, p.chunkCount || 0, p.videoMime || "video/mp4");
+        if (assembledBlob && assembledBlob.size > 0) {
+          p._resolvedVideoUrl = URL.createObjectURL(assembledBlob);
+          p._isLocalOnlyVideo = false;
+        } else if (p.localVideoKey) {
+          const locUrl = await getLocalMediaUrl(p.localVideoKey);
+          p._resolvedVideoUrl = locUrl;
+          p._isLocalOnlyVideo = Boolean(locUrl);
+        } else {
+          p._resolvedVideoUrl = "";
+          p._isLocalOnlyVideo = false;
+        }
       } else if (p.localVideoKey) {
         const locUrl = await getLocalMediaUrl(p.localVideoKey);
-        p._resolvedPieces = locUrl ? [locUrl] : [];
         p._resolvedVideoUrl = locUrl;
         p._isLocalOnlyVideo = Boolean(locUrl);
       } else {
-        p._resolvedPieces = [];
         p._resolvedVideoUrl = "";
         p._isLocalOnlyVideo = false;
       }
@@ -1402,19 +1230,15 @@
       const isSub = localProfile.following.includes(post.authorId);
       const isMine = post.authorId === localProfile.uid;
       const commentsCount = Array.isArray(post.comments) ? post.comments.length : 0;
-      const pieces = Array.isArray(post._resolvedPieces) && post._resolvedPieces.length > 0
-        ? post._resolvedPieces
-        : (post._resolvedVideoUrl || post.videoData ? [post._resolvedVideoUrl || post.videoData] : []);
-      const videoSrc = pieces[0] || "";
+      const videoSrc = post._resolvedVideoUrl || post.videoData || "";
       const imageSrc = post._resolvedImageUrl || post.imageData || "";
       const soundMode = post.soundMode || "original";
       const hasCustomAudio = Boolean(post.audioData || post.localAudioKey);
-      const pieceCount = pieces.length > 1 ? pieces.length : (post.pieceCount || 0);
 
       let audioPillText = "";
       if (soundMode === "muted") audioPillText = "🔇 Без звука";
-      else if (soundMode === "music" || hasCustomAudio) audioPillText = `🎵 Музыка ${post.musicVolume ?? 60}%`;
-      else if (videoSrc && post.hasBakedAudio !== false) audioPillText = "🔊 Звук";
+      else if (soundMode === "music" || hasCustomAudio) audioPillText = `🎵 Музыка ${post.musicVolume ?? 75}%`;
+      else if (videoSrc) audioPillText = "🔊 Звук";
 
       const hasVisualMedia = Boolean(videoSrc || imageSrc);
       const descText = (post.description || "").trim();
@@ -1422,17 +1246,13 @@
 
       return `
         <div class="video-card" data-post-id="${post.id}" style="background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]});" onclick="handleCardTap(event, '${post.id}')">
-          ${videoSrc ? `
-            <video class="video-media video-deck-layer front" data-slot="0" src="${videoSrc}" playsinline muted autoplay preload="auto"></video>
-            <video class="video-media video-deck-layer" data-slot="1" playsinline muted preload="auto"></video>
-          ` : (imageSrc ? `<img class="video-media" src="${imageSrc}" alt="" />` : "")}
+          ${videoSrc ? `<video class="video-media" src="${videoSrc}" playsinline muted autoplay preload="auto"></video>` : (imageSrc ? `<img class="video-media" src="${imageSrc}" alt="" />` : "")}
           <div class="video-vignette"></div>
           <div class="pause-indicator">⏸</div>
           ${!hasVisualMedia ? `<div class="meme-overlay"><span class="meme-emoji">${post.emoji || "🎬"}</span>${post.title ? `<div class="meme-title">${escapeHtml(post.title)}</div>` : ""}</div>` : ""}
           <div class="video-meta">
             <div class="meta-badges">
               ${post.isReal ? `<span class="real-badge">● Рекомендации</span>` : ""}
-              ${pieceCount > 1 ? `<span class="audio-pill">🎞️ ${pieceCount} кусков</span>` : ""}
               ${audioPillText ? `<span class="audio-pill">${audioPillText}</span>` : ""}
               ${post._isLocalOnlyVideo ? `<span class="local-only-pill">📱 Только на этом устройстве</span>` : ""}
             </div>
@@ -1544,7 +1364,7 @@
       await deleteLocalMedia(target.localAudioKey);
       await deleteLocalMedia(target.localImageKey);
     }
-    await deletePiecesFromCloud(postId);
+    await deleteByteChunksFromCloud(postId);
     realPosts = realPosts.filter(p => p.id !== postId);
     if (profileViewerPosts) {
       profileViewerPosts = profileViewerPosts.filter(p => p.id !== postId);
@@ -1641,7 +1461,10 @@
     const theme = document.getElementById("post-theme").value;
     const videoVolume = Number(document.getElementById("video-volume").value);
     const musicVolume = Number(document.getElementById("music-volume").value);
-    const audioProfileKey = document.getElementById("audio-qual")?.value || "balanced";
+    const trimStart = Number(document.getElementById("trim-start")?.value || 0);
+    const trimDuration = Number(document.getElementById("trim-dur")?.value || 3);
+    const qualKey = document.getElementById("trim-qual")?.value || "direct";
+
     const videoFile = document.getElementById("post-video").files?.[0] || null;
     const audioFile = document.getElementById("post-audio").files?.[0] || null;
     const imageFile = document.getElementById("post-image").files?.[0] || null;
@@ -1657,7 +1480,7 @@
     if (prevVid) { prevVid.pause(); prevVid.muted = true; }
 
     btn.disabled = true;
-    btn.textContent = "Создаём пост...";
+    btn.textContent = "Публикуем...";
 
     let imageData = "";
     let localImageKey = "";
@@ -1675,6 +1498,33 @@
       if (audioFile.size <= 350 * 1024) audioData = await blobToDataUrl(audioFile);
     }
 
+    let localVideoKey = "";
+    let videoData = "";
+    let blobToUploadChunks = null;
+
+    if (videoFile) {
+      localVideoKey = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+      await saveLocalMedia(localVideoKey, videoFile);
+
+      if (qualKey === "direct") {
+        // Прямой режим: сохраняем звук исходного файла и режем на независимые байтовые куски без склеек
+        if (videoFile.size <= MAX_DIRECT_CLOUD_VIDEO_BYTES) {
+          videoData = await blobToDataUrl(videoFile);
+        } else {
+          blobToUploadChunks = videoFile;
+        }
+      } else {
+        // Сжатый режим одним проходом без склеек
+        btn.textContent = "Сжимаем видео...";
+        const encodedUrl = await encodeVideoSinglePass(videoFile, trimStart, trimDuration, qualKey);
+        if (encodedUrl && encodedUrl.length <= MAX_DIRECT_CLOUD_VIDEO_BYTES * 1.35) {
+          videoData = encodedUrl;
+        } else {
+          blobToUploadChunks = videoFile;
+        }
+      }
+    }
+
     const effectiveSoundMode = (studioSoundMode === "music" && !audioFile) ? "original" : studioSoundMode;
     const basePayload = {
       authorId: localProfile.uid,
@@ -1685,15 +1535,17 @@
       description,
       theme,
       soundMode: effectiveSoundMode,
-      hasBakedAudio: studioSoundMode !== "muted" && videoVolume > 0,
       videoVolume,
       musicVolume,
+      trimStart: videoFile ? trimStart : 0,
+      trimDuration: videoFile ? trimDuration : 0,
       imageData,
       localImageKey,
-      videoData: "",
-      hasCloudPieces: false,
-      pieceCount: 0,
-      localVideoKey: "",
+      videoData,
+      videoMime: videoFile?.type || "video/mp4",
+      hasRawChunks: false,
+      chunkCount: 0,
+      localVideoKey,
       audioData,
       localAudioKey,
       likes: 0,
@@ -1717,74 +1569,41 @@
       } catch (__) {}
     }
 
-    let localPieces = [];
-    let uploadedCount = 0;
-    let hasBakedAudio = basePayload.hasBakedAudio;
-
-    if (videoFile) {
-      const localVideoKey = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-      basePayload.localVideoKey = localVideoKey;
-      await saveLocalMedia(localVideoKey, videoFile);
-
-      const startSec = Number(document.getElementById("trim-start")?.value || 0);
-      const durSec = Number(document.getElementById("trim-dur")?.value || 3);
-      const qual = document.getElementById("trim-qual")?.value || "good";
-      const withAudio = studioSoundMode !== "muted" && videoVolume > 0;
-      const volRatio = videoVolume / 100;
-
-      const streamRes = await streamEncodeAndUploadPieces({
-        file: videoFile,
-        startSec,
-        durSec,
-        qualKey: qual,
-        withAudio,
-        volRatio,
-        audioProfileKey,
-        postId: savedPostId,
-        canUploadCloud: Boolean(savedPostId),
-        onProgress: (txt) => { btn.textContent = txt; }
+    let uploadedChunksCount = 0;
+    if (savedPostId && blobToUploadChunks) {
+      const chRes = await uploadFileInIndependentChunks(blobToUploadChunks, savedPostId, (txt) => {
+        btn.textContent = txt;
       });
-
-      localPieces = streamRes.localPieces;
-      uploadedCount = streamRes.uploadedCount;
-      hasBakedAudio = streamRes.hasAudio;
-
-      const metaPatch = {
-        hasBakedAudio,
-        hasCloudPieces: uploadedCount > 0,
-        pieceCount: uploadedCount,
-        videoData: uploadedCount === 1 && streamRes.firstPieceData ? streamRes.firstPieceData : ""
-      };
-
-      if (savedPostId && cloudDriver === "firestore") {
-        try { await updateDoc(doc(db, "tiktak_posts", savedPostId), metaPatch); } catch (_) {}
-      } else if (savedPostId && cloudDriver === "rtdb") {
-        try { await rtdbUpdate(rtdbRef(rtdb, `tiktak_posts/${savedPostId}`), metaPatch); } catch (_) {}
+      uploadedChunksCount = chRes.uploaded;
+      if (uploadedChunksCount > 0) {
+        const patch = { hasRawChunks: true, chunkCount: uploadedChunksCount };
+        if (cloudDriver === "firestore") {
+          try { await updateDoc(doc(db, "tiktak_posts", savedPostId), patch); } catch (_) {}
+        } else if (cloudDriver === "rtdb") {
+          try { await rtdbUpdate(rtdbRef(rtdb, `tiktak_posts/${savedPostId}`), patch); } catch (_) {}
+        }
       }
     }
 
     if (savedPostId) prevPostSnapshots[savedPostId] = { likes: 0, comments: 0 };
 
-    const localVidUrl = basePayload.localVideoKey ? await getLocalMediaUrl(basePayload.localVideoKey) : "";
+    const localVidUrl = localVideoKey ? await getLocalMediaUrl(localVideoKey) : "";
     const localImgUrl = localImageKey ? await getLocalMediaUrl(localImageKey) : "";
-    const resolvedPieces = localPieces.length > 0 ? localPieces : (localVidUrl ? [localVidUrl] : []);
 
     if (!savedPostId) {
       realPosts.unshift({
         id: "local_" + Date.now(),
         isReal: true,
         ...basePayload,
-        hasBakedAudio,
-        _resolvedPieces: resolvedPieces,
-        _resolvedVideoUrl: resolvedPieces[0] || "",
+        _resolvedVideoUrl: videoData || localVidUrl,
         _resolvedImageUrl: imageData || localImgUrl,
-        _isLocalOnlyVideo: Boolean(localVidUrl && localPieces.length === 0)
+        _isLocalOnlyVideo: Boolean(localVidUrl && !videoData)
       });
       showToast("Сохранено на устройстве");
     } else if (videoFile) {
-      showToast(uploadedCount > 0
-        ? `Выложено (${uploadedCount} кусков${hasBakedAudio ? " со звуком" : ""}) 🚀`
-        : "Выложено (видео сохранено на твоём устройстве)");
+      showToast(uploadedChunksCount > 0
+        ? `Выложено (${uploadedChunksCount} кусков, звук сохранён) 🚀`
+        : "Выложено в ленту! 🚀");
     } else {
       showToast("Выложено в ленту! 🚀");
     }
@@ -1824,7 +1643,7 @@
     );
     document.getElementById("discover-grid").innerHTML = filtered.slice(0, 18).map(p => {
       const colors = THEMES[p.theme] || THEMES.neon;
-      const vSrc = p._resolvedVideoUrl || p.videoData || (Array.isArray(p._resolvedPieces) ? p._resolvedPieces[0] : "") || "";
+      const vSrc = p._resolvedVideoUrl || p.videoData || "";
       const iSrc = p._resolvedImageUrl || p.imageData || "";
       return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openSpecificPostInViewer('${p.id}', allCombinedRef())">${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (iSrc ? `<img src="${iSrc}" />` : "")}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 32))}</div><div class="grid-item-content" style="color:#a1a1aa;">@${escapeHtml(p.authorName)}</div></div>`;
     }).join("");
@@ -1863,7 +1682,7 @@
       ? `<div style="grid-column:1/-1; text-align:center; color:#71717a; padding:20px;">Пока нет роликов</div>`
       : userPosts.map(p => {
           const colors = THEMES[p.theme] || THEMES.neon;
-          const vSrc = p._resolvedVideoUrl || p.videoData || (Array.isArray(p._resolvedPieces) ? p._resolvedPieces[0] : "") || "";
+          const vSrc = p._resolvedVideoUrl || p.videoData || "";
           const iSrc = p._resolvedImageUrl || p.imageData || "";
           return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openProfilePost('${p.id}')">${isMe ? `<button class="grid-delete-btn" onclick="event.stopPropagation(); deletePost('${p.id}')">✕</button>` : ""}${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (iSrc ? `<img src="${iSrc}" />` : "")}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 36))}</div><div class="grid-item-content">❤️ ${p.likes || 0}</div></div>`;
         }).join("");
