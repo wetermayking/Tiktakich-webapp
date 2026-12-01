@@ -221,10 +221,10 @@
       </div>
 
       <div class="card-box" id="trim-box">
-        <div class="section-title">🎞️ Фрагмент и качество</div>
+        <div class="section-title">🎞️ Фрагмент и качество видео + звука</div>
 
         <div id="trim-banner" class="limit-banner">
-          Плавное воспроизведение без рваных склеек по таймеру. Выбирай начало и длительность — каждый кусок идёт отдельно, без суммирования веса в один блок.
+          Прямой режим сохраняет оригинал и чистый звук. При выборе качества похуже урезаются и картинка, и звук пропорционально.
         </div>
 
         <div class="slider-group">
@@ -245,16 +245,16 @@
 
         <div class="slider-group" style="margin-bottom:0;">
           <div class="slider-header">
-            <span>Ступень сжатия видео</span>
-            <span id="trim-qual-val">Оригинал / Прямой</span>
+            <span>Ступень качества (картинка + звук)</span>
+            <span id="trim-qual-val">Оригинал</span>
           </div>
           <select id="trim-qual" class="select-field" style="margin-bottom:0;" onchange="onTrimChange()">
-            <option value="direct" selected>0. Прямой (без перекодировки — звук не режет)</option>
-            <option value="ultra">1. Чёткое (320px, 15fps)</option>
-            <option value="high">2. Высокое (240px, 12fps)</option>
-            <option value="good">3. Нормальное (180px, 10fps)</option>
-            <option value="low">4. Слабое (84px, 5fps)</option>
-            <option value="abysmal">5. Самое ужаснейшее (40px, 3fps)</option>
+            <option value="direct" selected>0. Прямой — оригинал (качество и звук как есть)</option>
+            <option value="ultra">1. Чёткое — 320px, 15fps, звук 48k</option>
+            <option value="high">2. Высокое — 240px, 12fps, звук 24k</option>
+            <option value="good">3. Нормальное — 180px, 10fps, звук 16k</option>
+            <option value="low">4. Слабое — 84px, 5fps, звук 10k (2.4kHz)</option>
+            <option value="abysmal">5. Самое ужаснейшее — 40px, 3fps, звук 8k (1.1kHz)</option>
           </select>
         </div>
       </div>
@@ -396,7 +396,6 @@
   const db = getFirestore(app);
   const rtdb = getDatabase(app);
 
-  // Каждый кусок исходного файла режем по байтам/блокам отдельно (без склейки и без перекодирования, ломающего звук)
   const RAW_CHUNK_BYTES = 260 * 1024;
   const MAX_CLOUD_PERFECT_PHOTO_BYTES = 700 * 1024;
   const MAX_DIRECT_CLOUD_VIDEO_BYTES = 750 * 1024;
@@ -406,12 +405,12 @@
   let photoQualityMode = "perfect";
 
   const QUALITY_SCALE = {
-    direct:  { id: "direct",  label: "Прямой (без перекодировки)" },
-    ultra:   { id: "ultra",   label: "Чёткое (320px)",           w: 320, fps: 15, vBits: 260000, smooth: true },
-    high:    { id: "high",    label: "Высокое (240px)",          w: 240, fps: 12, vBits: 160000, smooth: true },
-    good:    { id: "good",    label: "Нормальное (180px)",       w: 180, fps: 10, vBits: 100000, smooth: true },
-    low:     { id: "low",     label: "Слабое (84px)",            w: 84,  fps: 5,  vBits: 32000,  smooth: false },
-    abysmal: { id: "abysmal", label: "Самое ужаснейшее (40px)",  w: 40,  fps: 3,  vBits: 14000,  smooth: false }
+    direct:  { id: "direct",  label: "Прямой (оригинал)", short: "Оригинал" },
+    ultra:   { id: "ultra",   label: "Чёткое (320px, 48k)", short: "Чёткое", w: 320, fps: 15, vBits: 280000, aBits: 48000, filterHz: 14000, drive: 1.0, smooth: true },
+    high:    { id: "high",    label: "Высокое (240px, 24k)", short: "Высокое", w: 240, fps: 12, vBits: 170000, aBits: 24000, filterHz: 6000,  drive: 1.15, smooth: true },
+    good:    { id: "good",    label: "Нормальное (180px, 16k)", short: "Нормальное", w: 180, fps: 10, vBits: 110000, aBits: 16000, filterHz: 3400,  drive: 1.35, smooth: true },
+    low:     { id: "low",     label: "Слабое (84px, 10k, 2.4kHz)", short: "Слабое", w: 84, fps: 5, vBits: 38000, aBits: 10000, filterHz: 2400, drive: 1.75, smooth: false },
+    abysmal: { id: "abysmal", label: "Самое ужаснейшее (40px, 8k, 1.1kHz)", short: "Ужаснейшее", w: 40, fps: 3, vBits: 18000, aBits: 8000, filterHz: 1100, drive: 2.4, smooth: false }
   };
 
   function openMediaDB() {
@@ -474,7 +473,6 @@
     });
   }
 
-  // Отправка одного независимого байтового куска в облако (без суммирования всех кусков в один документ)
   async function uploadSingleByteChunk(postId, index, base64Chunk) {
     if (!postId || !base64Chunk) return false;
     let ok = false;
@@ -537,7 +535,7 @@
       byteArrays.push(arr);
     }
 
-    return new Blob(byteArrays, { type: mimeType || "video/mp4" });
+    return new Blob(byteArrays, { type: mimeType || "video/webm" });
   }
 
   async function deleteByteChunksFromCloud(postId) {
@@ -550,7 +548,6 @@
     } catch (_) {}
   }
 
-  // Нарезаем файл на независимые байтовые куски (каждый кусок маленький сам по себе, звук файла остаётся нетронутым)
   async function uploadFileInIndependentChunks(file, postId, onProgress) {
     const totalChunks = Math.max(1, Math.ceil(file.size / RAW_CHUNK_BYTES));
     let uploaded = 0;
@@ -572,20 +569,32 @@
     return { uploaded, totalChunks };
   }
 
-  // Запись видео со сжатием через canvas + MediaRecorder без склеек (одним непрерывным потоком)
-  function encodeVideoSinglePass(file, startSec, durSec, qualKey) {
+  function makeLoFiCurve(driveAmount) {
+    const k = Math.max(1, (driveAmount - 1) * 45);
+    const samples = 256;
+    const curve = new Float32Array(samples);
+    for (let i = 0; i < samples; i++) {
+      const x = (i * 2) / samples - 1;
+      curve[i] = k > 0 ? ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x)) : x;
+    }
+    return curve;
+  }
+
+  // Надёжный проход кодирования: при includeAudioGraph=true пробуем деградировать звук, при includeAudioGraph=false — чистый canvas-поток (чтобы видео никогда не становилось пустым экраном)
+  function encodeSingleStreamPass(file, startSec, durSec, qualKey, includeAudioGraph, volRatio) {
     return new Promise((resolve) => {
       try {
-        if (typeof MediaRecorder === "undefined") { resolve(""); return; }
+        if (typeof MediaRecorder === "undefined") { resolve({ blob: null, hasAudio: false }); return; }
         const q = QUALITY_SCALE[qualKey] || QUALITY_SCALE.good;
         const url = URL.createObjectURL(file);
         const vid = document.createElement("video");
         vid.src = url;
         vid.playsInline = true;
         vid.preload = "auto";
-        vid.muted = true;
+        vid.muted = !includeAudioGraph;
+        vid.volume = includeAudioGraph ? Math.max(0.15, Math.min(1, volRatio)) : 0;
 
-        vid.onloadedmetadata = () => {
+        vid.onloadedmetadata = async () => {
           const totalD = (Number.isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (startSec + durSec);
           const safeStart = Math.min(Math.max(0, startSec), Math.max(0, totalD - 0.5));
           const safeDur = Math.max(0.5, Math.min(durSec, Math.max(0.5, totalD - safeStart)));
@@ -600,12 +609,61 @@
           ctx.imageSmoothingEnabled = Boolean(q.smooth);
 
           const stream = canvas.captureStream(q.fps);
-          const mime = ["video/webm;codecs=vp8", "video/webm", ""].find(m => !m || MediaRecorder.isTypeSupported(m)) || "";
+          let audioCtx = null;
+          let audioAttached = false;
+
+          if (includeAudioGraph) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              try {
+                audioCtx = new AudioCtx();
+                if (audioCtx.state === "suspended") await audioCtx.resume().catch(() => {});
+                const srcNode = audioCtx.createMediaElementSource(vid);
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = "lowpass";
+                filter.frequency.value = q.filterHz || 4000;
+
+                const shaper = audioCtx.createWaveShaper();
+                shaper.curve = makeLoFiCurve(q.drive || 1);
+                shaper.oversample = "none";
+
+                const gain = audioCtx.createGain();
+                gain.gain.value = Math.max(0.1, Math.min(1, volRatio));
+
+                const dest = audioCtx.createMediaStreamDestination();
+                srcNode.connect(filter);
+                filter.connect(shaper);
+                shaper.connect(gain);
+                gain.connect(dest);
+
+                const tracks = dest.stream.getAudioTracks();
+                tracks.forEach(t => stream.addTrack(t));
+                audioAttached = tracks.length > 0;
+              } catch (_) {
+                audioAttached = false;
+              }
+            }
+          }
+
+          const mimeCandidates = audioAttached
+            ? ["video/webm;codecs=vp8,opus", "video/webm", ""]
+            : ["video/webm;codecs=vp8", "video/webm", ""];
+          const mime = mimeCandidates.find(m => !m || MediaRecorder.isTypeSupported(m)) || "";
+
+          const opts = { videoBitsPerSecond: q.vBits };
+          if (audioAttached && q.aBits) opts.audioBitsPerSecond = q.aBits;
+          if (mime) opts.mimeType = mime;
+
           let rec;
-          try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: q.vBits } : { videoBitsPerSecond: q.vBits }); }
+          try { rec = new MediaRecorder(stream, opts); }
           catch (_) {
             try { rec = new MediaRecorder(stream); }
-            catch (__) { URL.revokeObjectURL(url); resolve(""); return; }
+            catch (__) {
+              if (audioCtx) audioCtx.close().catch(() => {});
+              URL.revokeObjectURL(url);
+              resolve({ blob: null, hasAudio: false });
+              return;
+            }
           }
 
           const chunks = [];
@@ -623,15 +681,14 @@
               try { rec.requestData(); } catch (_) {}
               try { rec.stop(); } catch (_) {}
             }
+            setTimeout(() => { if (audioCtx) audioCtx.close().catch(() => {}); }, 120);
           };
 
-          rec.onstop = async () => {
+          rec.onstop = () => {
             clearTimeout(timer);
             URL.revokeObjectURL(url);
             const blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
-            if (!blob.size) { resolve(""); return; }
-            const dUrl = await blobToDataUrl(blob);
-            resolve(dUrl);
+            resolve({ blob: blob.size > 0 ? blob : null, hasAudio: audioAttached && blob.size > 0 });
           };
 
           const drawFrame = () => {
@@ -646,8 +703,8 @@
 
           const begin = () => {
             if (done) return;
-            try { rec.start(200); } catch (_) { URL.revokeObjectURL(url); resolve(""); return; }
-            timer = setTimeout(finish, Math.ceil((safeDur + 0.7) * 1000));
+            try { rec.start(200); } catch (_) { finish(); return; }
+            timer = setTimeout(finish, Math.ceil((safeDur + 0.9) * 1000));
             vid.play().then(() => drawFrame()).catch(() => finish());
           };
 
@@ -660,9 +717,21 @@
           }
         };
 
-        vid.onerror = () => { URL.revokeObjectURL(url); resolve(""); };
-      } catch (_) { resolve(""); }
+        vid.onerror = () => { URL.revokeObjectURL(url); resolve({ blob: null, hasAudio: false }); };
+      } catch (_) { resolve({ blob: null, hasAudio: false }); }
     });
+  }
+
+  async function encodeDegradedVideoSmart(file, startSec, durSec, qualKey, wantAudio, volRatio) {
+    if (wantAudio) {
+      const withAudio = await encodeSingleStreamPass(file, startSec, durSec, qualKey, true, volRatio);
+      if (withAudio.blob && withAudio.blob.size > 0) {
+        return { blob: withAudio.blob, hasAudio: withAudio.hasAudio };
+      }
+    }
+    // Фоллбек без AudioContext, чтобы видео гарантированно записалось и не превратилось в неоновый экран
+    const videoOnly = await encodeSingleStreamPass(file, startSec, durSec, qualKey, false, 0);
+    return { blob: videoOnly.blob, hasAudio: false };
   }
 
   async function preparePhotoForPublish(file, mode) {
@@ -819,7 +888,7 @@
     { emoji: "☕", title: "Утро начинается не с кофе", description: "А с попытки понять, какой сегодня день недели.", author: "СонныйЕнот", theme: "ocean" },
     { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", description: "Сказал он в 23:30. На часах уже 04:15.", author: "ProGamer", theme: "neon" },
     { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", description: "Сегодня доедаем всё, что осталось в холодильнике.", author: "ЛюбительПиццы", theme: "fire" },
-    { emoji: "🚀", title: "Плавный звук и без склеек", description: "Реальный плеер с честным звуком и кусками без суммирования.", author: "WebMaster", theme: "neon" }
+    { emoji: "🚀", title: "Прямой оригинал и лоу-фай по ступеням", description: "Хочешь чётко — выкладывай как есть; хочешь лоу-фай — урезаем всё вместе.", author: "WebMaster", theme: "neon" }
   ];
 
   function showToast(msg) {
@@ -865,11 +934,13 @@
     const q = QUALITY_SCALE[qualEl.value] || QUALITY_SCALE.direct;
     document.getElementById("trim-start-val").textContent = startSec.toFixed(1) + " с";
     document.getElementById("trim-dur-val").textContent = durSec.toFixed(1) + " с";
-    document.getElementById("trim-qual-val").textContent = q.label;
+    document.getElementById("trim-qual-val").textContent = q.short;
 
     if (banner) {
       banner.className = "limit-banner";
-      banner.textContent = `Фрагмент: с ${startSec.toFixed(1)} с на ${durSec.toFixed(1)} с • Режим: ${q.label}. Без рваных склеек.`;
+      banner.textContent = q.id === "direct"
+        ? `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • Оригинальное качество и чистый звук.`
+        : `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • ${q.label} (картинка и звук урезаются вместе).`;
     }
   };
 
@@ -998,7 +1069,6 @@
     document.querySelectorAll(".video-card video").forEach(v => { v.muted = true; });
   }
 
-  // Плавное проигрывание заданного диапазона [trimStart .. trimStart + trimDuration] на нативном <video> без склеек
   function attachSmoothClipRange(videoEl, trimStart, trimDuration, shouldPlayAudio, vol) {
     clearInterval(clipWindowTimer);
     if (!videoEl) return;
@@ -1081,7 +1151,6 @@
       if (videoEl) videoEl.pause();
       if (activeAudioEl) activeAudioEl.pause();
     } else {
-      // При нажатии на паузу/плей сразу включаем звук и на плеере, и глобально, если ролик не «Без звука»
       if (!globalSoundEnabled) {
         globalSoundEnabled = true;
         const btn1 = document.getElementById("global-sound-btn");
@@ -1128,7 +1197,7 @@
         p._resolvedVideoUrl = p.videoData;
         p._isLocalOnlyVideo = false;
       } else if (p.hasRawChunks && p.id) {
-        const assembledBlob = await loadByteChunksAndAssembleBlob(p.id, p.chunkCount || 0, p.videoMime || "video/mp4");
+        const assembledBlob = await loadByteChunksAndAssembleBlob(p.id, p.chunkCount || 0, p.videoMime || "video/webm");
         if (assembledBlob && assembledBlob.size > 0) {
           p._resolvedVideoUrl = URL.createObjectURL(assembledBlob);
           p._isLocalOnlyVideo = false;
@@ -1234,11 +1303,14 @@
       const imageSrc = post._resolvedImageUrl || post.imageData || "";
       const soundMode = post.soundMode || "original";
       const hasCustomAudio = Boolean(post.audioData || post.localAudioKey);
+      const qMeta = QUALITY_SCALE[post.qualityKey] || null;
 
       let audioPillText = "";
       if (soundMode === "muted") audioPillText = "🔇 Без звука";
       else if (soundMode === "music" || hasCustomAudio) audioPillText = `🎵 Музыка ${post.musicVolume ?? 75}%`;
-      else if (videoSrc) audioPillText = "🔊 Звук";
+      else if (videoSrc) {
+        audioPillText = (qMeta && qMeta.id !== "direct") ? `🔊 ${qMeta.short}` : "🔊 Звук";
+      }
 
       const hasVisualMedia = Boolean(videoSrc || imageSrc);
       const descText = (post.description || "").trim();
@@ -1501,25 +1573,34 @@
     let localVideoKey = "";
     let videoData = "";
     let blobToUploadChunks = null;
+    let videoMime = videoFile?.type || "video/mp4";
+    let directLocalUrl = "";
 
     if (videoFile) {
       localVideoKey = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
       await saveLocalMedia(localVideoKey, videoFile);
+      directLocalUrl = URL.createObjectURL(videoFile);
 
       if (qualKey === "direct") {
-        // Прямой режим: сохраняем звук исходного файла и режем на независимые байтовые куски без склеек
         if (videoFile.size <= MAX_DIRECT_CLOUD_VIDEO_BYTES) {
           videoData = await blobToDataUrl(videoFile);
         } else {
           blobToUploadChunks = videoFile;
         }
       } else {
-        // Сжатый режим одним проходом без склеек
-        btn.textContent = "Сжимаем видео...";
-        const encodedUrl = await encodeVideoSinglePass(videoFile, trimStart, trimDuration, qualKey);
-        if (encodedUrl && encodedUrl.length <= MAX_DIRECT_CLOUD_VIDEO_BYTES * 1.35) {
-          videoData = encodedUrl;
+        btn.textContent = "Сжимаем видео и звук...";
+        const wantAudio = studioSoundMode !== "muted" && videoVolume > 0;
+        const encoded = await encodeDegradedVideoSmart(videoFile, trimStart, trimDuration, qualKey, wantAudio, videoVolume / 100);
+        if (encoded.blob && encoded.blob.size > 0) {
+          videoMime = encoded.blob.type || "video/webm";
+          const encUrl = await blobToDataUrl(encoded.blob);
+          if (encUrl && encUrl.length <= MAX_DIRECT_CLOUD_VIDEO_BYTES * 1.4) {
+            videoData = encUrl;
+          } else {
+            blobToUploadChunks = encoded.blob;
+          }
         } else {
+          // Если кодировщик недоступен в браузере, не превращаем видео в неоновый экран — кладём оригинал в куски
           blobToUploadChunks = videoFile;
         }
       }
@@ -1534,6 +1615,7 @@
       title,
       description,
       theme,
+      qualityKey: videoFile ? qualKey : "direct",
       soundMode: effectiveSoundMode,
       videoVolume,
       musicVolume,
@@ -1542,7 +1624,7 @@
       imageData,
       localImageKey,
       videoData,
-      videoMime: videoFile?.type || "video/mp4",
+      videoMime,
       hasRawChunks: false,
       chunkCount: 0,
       localVideoKey,
@@ -1587,7 +1669,7 @@
 
     if (savedPostId) prevPostSnapshots[savedPostId] = { likes: 0, comments: 0 };
 
-    const localVidUrl = localVideoKey ? await getLocalMediaUrl(localVideoKey) : "";
+    const localVidUrl = directLocalUrl || (localVideoKey ? await getLocalMediaUrl(localVideoKey) : "");
     const localImgUrl = localImageKey ? await getLocalMediaUrl(localImageKey) : "";
 
     if (!savedPostId) {
@@ -1601,9 +1683,10 @@
       });
       showToast("Сохранено на устройстве");
     } else if (videoFile) {
+      const qLabel = (QUALITY_SCALE[qualKey] || QUALITY_SCALE.direct).short;
       showToast(uploadedChunksCount > 0
-        ? `Выложено (${uploadedChunksCount} кусков, звук сохранён) 🚀`
-        : "Выложено в ленту! 🚀");
+        ? `Выложено (${uploadedChunksCount} кусков • ${qLabel}) 🚀`
+        : `Выложено (${qLabel}) 🚀`);
     } else {
       showToast("Выложено в ленту! 🚀");
     }
