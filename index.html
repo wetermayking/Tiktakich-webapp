@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТикТак — Лента, чаты и 3D-звонки</title>
+  <title>ТикТак — Лента, чаты, 3D-маски и голос</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; height: 100dvh; display: flex; justify-content: center; align-items: center; }
-    #app { width: 100%; max-width: 450px; height: 100dvh; background: #09090b; position: relative; overflow: hidden; display: flex; flex-direction: column; border-left: 1px solid #1f1f23; border-right: 1px solid #1f1f23; }
-    .top-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(to bottom, rgba(0,0,0,0.82), transparent); pointer-events: none; }
+    #app { width: 100%; max-width: 450px; height: 100dvh; background: #000; position: relative; overflow: hidden; display: flex; flex-direction: column; border-left: 1px solid #1f1f23; border-right: 1px solid #1f1f23; }
+    .top-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent); pointer-events: none; }
     .top-row { width: 100%; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .top-left-group { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
     .status-pill { font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: rgba(24,24,27,0.88); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(8px); display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -32,13 +32,21 @@
     .profile-viewer-bar { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 35; display: none; justify-content: space-between; align-items: center; pointer-events: none; }
     .profile-viewer-bar.active { display: flex; }
     .profile-viewer-bar button { pointer-events: auto; }
-    .screen { flex: 1; height: 100%; display: none; flex-direction: column; overflow: hidden; }
+    .screen { flex: 1; height: 100%; display: none; flex-direction: column; overflow: hidden; background: #09090b; }
     .screen.active { display: flex; }
-    #feed-container { flex: 1; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
+    #feed-container { flex: 1; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; background: #000; }
     #feed-container::-webkit-scrollbar { display: none; }
-    .video-card { width: 100%; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; cursor: pointer; }
-    .video-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+    .video-card { width: 100%; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; cursor: pointer; background: #000; }
+    .video-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: #000; }
     .video-vignette { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 32%, transparent 78%, rgba(0,0,0,0.45) 100%); z-index: 2; pointer-events: none; }
+
+    /* Обычный чёрный экран загрузки видео */
+    .video-black-loader { position: absolute; inset: 0; background: #000; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: none; transition: opacity 0.2s ease; }
+    .video-black-loader.hidden { opacity: 0; visibility: hidden; }
+    .loader-ring { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.16); border-top-color: #fff; animation: spinLoader 0.85s linear infinite; }
+    .loader-caption { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.75); letter-spacing: 0.02em; }
+    @keyframes spinLoader { to { transform: rotate(360deg); } }
+
     .pause-indicator { position: absolute; z-index: 15; width: 72px; height: 72px; border-radius: 50%; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.2); display: none; align-items: center; justify-content: center; font-size: 30px; pointer-events: none; }
     .video-card.paused .pause-indicator { display: flex; }
     .meme-overlay { position: relative; z-index: 5; padding: 16px; text-align: center; max-width: 85%; pointer-events: none; }
@@ -74,8 +82,8 @@
     .page-scroll { flex: 1; overflow-y: auto; padding: 20px 16px 88px; }
     .studio-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .studio-header h2 { font-size: 20px; font-weight: 900; }
-    .studio-preview { width: 100%; height: 190px; border-radius: 18px; background: linear-gradient(135deg, #18181b, #27272a); border: 1px solid #3f3f46; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 14px; text-align: center; padding: 16px; }
-    .studio-preview video, .studio-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.9; }
+    .studio-preview { width: 100%; height: 190px; border-radius: 18px; background: #000; border: 1px solid #3f3f46; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 14px; text-align: center; padding: 16px; }
+    .studio-preview video, .studio-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.9; background: #000; }
     .studio-preview-content { position: relative; z-index: 3; pointer-events: none; text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
     .card-box { background: #141417; border: 1px solid #27272a; border-radius: 18px; padding: 16px; margin-bottom: 14px; }
     .section-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #a1a1aa; margin-bottom: 12px; }
@@ -112,11 +120,11 @@
     .comment-form input { flex: 1; background: #09090b; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; color: #fff; font-size: 14px; }
     .comment-form button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 0 16px; font-weight: 800; cursor: pointer; }
     .grid-posts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
-    .grid-item { aspect-ratio: 9 / 14; background: #27272a; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; cursor: pointer; }
+    .grid-item { aspect-ratio: 9 / 14; background: #141417; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; cursor: pointer; }
     .grid-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.78; }
     .grid-item-content { position: relative; z-index: 2; font-size: 11px; font-weight: 700; text-shadow: 0 1px 4px #000; }
     .grid-delete-btn { position: absolute; top: 5px; right: 5px; z-index: 5; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(239,68,68,0.85); color: #fff; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 95; box-shadow: 0 6px 20px rgba(0,0,0,0.5); display: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+    .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 160; box-shadow: 0 6px 20px rgba(0,0,0,0.5); display: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
 
     /* ЧАТЫ */
     .chat-layout { flex: 1; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
@@ -132,23 +140,29 @@
     .chat-input-bar input { flex: 1; background: #09090b; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; color: #fff; font-size: 14px; }
     .chat-input-bar button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 10px 16px; font-weight: 800; cursor: pointer; }
 
-    /* ВИДЕОЗВОНОК + 3D МАСКИ */
-    .call-overlay { position: fixed; inset: 0; z-index: 120; background: #09090b; display: none; flex-direction: column; justify-content: space-between; padding: 14px; }
+    /* ВИДЕОЗВОНОК + 3D МАСКИ + ИЗМЕНЕНИЕ ГОЛОСА */
+    .call-overlay { position: fixed; inset: 0; z-index: 120; background: #000; display: none; flex-direction: column; justify-content: space-between; padding: 12px; }
     .call-overlay.active { display: flex; }
-    .call-videos { position: relative; flex: 1; border-radius: 20px; overflow: hidden; background: #141417; border: 1px solid #27272a; display: flex; align-items: center; justify-content: center; }
-    #remote-video { width: 100%; height: 100%; object-fit: cover; }
-    #local-video { position: absolute; right: 12px; bottom: 12px; width: 108px; height: 154px; border-radius: 14px; object-fit: cover; border: 2px solid #fff; background: #000; z-index: 3; }
-    .call-status-chip { position: absolute; top: 12px; left: 12px; z-index: 4; background: rgba(0,0,0,0.68); backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    .mask-badge-chip { position: absolute; top: 12px; right: 12px; z-index: 4; background: linear-gradient(90deg, #7928ca, #fe2c55); padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; display: none; }
-    .mask-badge-chip.active { display: block; }
-    .mask-carousel { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 4px; scrollbar-width: none; }
-    .mask-carousel::-webkit-scrollbar { display: none; }
-    .mask-pill { flex-shrink: 0; background: #18181b; border: 1px solid #3f3f46; color: #fff; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: transform 0.12s; }
-    .mask-pill.active { background: linear-gradient(90deg, #fe2c55, #7928ca); border-color: #fff; transform: scale(1.04); }
-    .call-controls { display: flex; justify-content: center; gap: 12px; padding-top: 10px; }
-    .call-btn { width: 50px; height: 50px; border-radius: 50%; border: none; font-size: 20px; cursor: pointer; color: #fff; background: #27272a; display: flex; align-items: center; justify-content: center; }
+    .call-videos { position: relative; flex: 1; border-radius: 20px; overflow: hidden; background: #09090b; border: 1px solid #27272a; display: flex; align-items: center; justify-content: center; }
+    #remote-video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+    #local-video { position: absolute; right: 12px; bottom: 12px; width: 104px; height: 148px; border-radius: 14px; object-fit: cover; border: 2px solid #fff; background: #000; z-index: 3; }
+    .call-status-chip { position: absolute; top: 12px; left: 12px; z-index: 4; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .active-fx-badges { position: absolute; top: 12px; right: 12px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .fx-chip { background: linear-gradient(90deg, #7928ca, #fe2c55); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; display: none; }
+    .fx-chip.voice { background: linear-gradient(90deg, #0284c7, #22c55e); }
+    .fx-chip.active { display: block; }
+
+    .carousel-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; padding: 6px 4px 2px; }
+    .fx-carousel { display: flex; gap: 7px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }
+    .fx-carousel::-webkit-scrollbar { display: none; }
+    .fx-pill { flex-shrink: 0; background: #18181b; border: 1px solid #3f3f46; color: #fff; border-radius: 999px; padding: 6px 11px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: transform 0.12s; }
+    .fx-pill.active { background: linear-gradient(90deg, #fe2c55, #7928ca); border-color: #fff; transform: scale(1.03); }
+    .fx-pill.voice-pill.active { background: linear-gradient(90deg, #0284c7, #16a34a); border-color: #fff; }
+
+    .call-controls { display: flex; justify-content: center; gap: 11px; padding-top: 8px; }
+    .call-btn { width: 48px; height: 48px; border-radius: 50%; border: none; font-size: 19px; cursor: pointer; color: #fff; background: #27272a; display: flex; align-items: center; justify-content: center; }
     .call-btn.active-tool { background: #7928ca; box-shadow: 0 0 12px rgba(121,40,202,0.7); }
-    .call-btn.hangup { background: #ef4444; width: 60px; border-radius: 999px; }
+    .call-btn.hangup { background: #ef4444; width: 58px; border-radius: 999px; }
     .call-btn.accept { background: #22c55e; }
   </style>
 </head>
@@ -274,7 +288,7 @@
         <div class="section-title">🎞️ Фрагмент и качество видео</div>
 
         <div id="trim-banner" class="limit-banner">
-          Прямой режим сохраняет оригинал. При выборе качества ниже видео перекодируется по ступени и всё равно выпускается без неонового фона.
+          Прямой режим сохраняет оригинал. При выборе качества ниже видео перекодируется по ступени.
         </div>
 
         <div class="slider-group">
@@ -418,30 +432,45 @@
     </div>
   </div>
 
-  <!-- ЭКРАН ВИДЕОЗВОНКА С ПЕРЕКЛЮЧЕНИЕМ КАМЕРЫ И 3D-МАСКАМИ -->
+  <!-- ЭКРАН ВИДЕОЗВОНКА: КАМЕРА + 3D МАСКИ + ИЗМЕНЕНИЕ ГОЛОСА -->
   <div id="call-overlay" class="call-overlay">
     <div class="call-videos">
       <div id="call-status-chip" class="call-status-chip">Соединение...</div>
-      <div id="mask-badge-chip" class="mask-badge-chip">3D Маска</div>
+      <div class="active-fx-badges">
+        <div id="mask-badge-chip" class="fx-chip">3D Маска</div>
+        <div id="voice-badge-chip" class="fx-chip voice">Голос</div>
+      </div>
       <video id="remote-video" autoplay playsinline></video>
       <video id="local-video" autoplay playsinline muted></video>
     </div>
 
-    <div id="mask-carousel" class="mask-carousel">
-      <button class="mask-pill active" data-mask="none" onclick="selectCallMask('none')">🚫 Без маски</button>
-      <button class="mask-pill" data-mask="cyber" onclick="selectCallMask('cyber')">🕶️ Кибер-босс 3D</button>
-      <button class="mask-pill" data-mask="clown" onclick="selectCallMask('clown')">🤡 Клоун-мем 3D</button>
-      <button class="mask-pill" data-mask="alien" onclick="selectCallMask('alien')">👽 Пришелец 3D</button>
-      <button class="mask-pill" data-mask="doge" onclick="selectCallMask('doge')">🐶 Пёсель 3D</button>
-      <button class="mask-pill" data-mask="brain" onclick="selectCallMask('brain')">🤯 Взрыв мозга 3D</button>
-      <button class="mask-pill" data-mask="sigma" onclick="selectCallMask('sigma')">🗿 Сигма 3D</button>
+    <div class="carousel-label">🎭 3D-маски на лицо</div>
+    <div id="mask-carousel" class="fx-carousel">
+      <button class="fx-pill active" data-mask="none" onclick="selectCallMask('none')">🚫 Без маски</button>
+      <button class="fx-pill" data-mask="mlg" onclick="selectCallMask('mlg')">🕶️ Пиксельные очки</button>
+      <button class="fx-pill" data-mask="cyber" onclick="selectCallMask('cyber')">👑 Кибер-босс 3D</button>
+      <button class="fx-pill" data-mask="clown" onclick="selectCallMask('clown')">🤡 Клоун-мем 3D</button>
+      <button class="fx-pill" data-mask="alien" onclick="selectCallMask('alien')">👽 Пришелец 3D</button>
+      <button class="fx-pill" data-mask="doge" onclick="selectCallMask('doge')">🐶 Пёсель 3D</button>
+      <button class="fx-pill" data-mask="unicorn" onclick="selectCallMask('unicorn')">🦄 Единорог 3D</button>
+      <button class="fx-pill" data-mask="brain" onclick="selectCallMask('brain')">🤯 Взрыв мозга 3D</button>
+      <button class="fx-pill" data-mask="sigma" onclick="selectCallMask('sigma')">🗿 Сигма 3D</button>
+    </div>
+
+    <div class="carousel-label">🗣️ Изменение голоса в звонке</div>
+    <div id="voice-carousel" class="fx-carousel">
+      <button class="fx-pill voice-pill active" data-voice="normal" onclick="selectCallVoice('normal')">🎙️ Обычный</button>
+      <button class="fx-pill voice-pill" data-voice="deep_slow" onclick="selectCallVoice('deep_slow')">🗿 Низкий + замедленный</button>
+      <button class="fx-pill voice-pill" data-voice="chipmunk" onclick="selectCallVoice('chipmunk')">🐿️ Бурундук</button>
+      <button class="fx-pill voice-pill" data-voice="robot" onclick="selectCallVoice('robot')">🤖 Робот</button>
+      <button class="fx-pill voice-pill" data-voice="space" onclick="selectCallVoice('space')">👽 Космос-эхо</button>
     </div>
 
     <div class="call-controls" id="call-controls-active">
       <button class="call-btn" id="btn-toggle-mic" onclick="toggleCallMic()" title="Микрофон">🎤</button>
-      <button class="call-btn" id="btn-toggle-cam" onclick="toggleCallCam()" title="Камера вкл/выкл">📷</button>
+      <button class="call-btn" id="btn-toggle-cam" onclick="toggleCallCam()" title="Камера">📷</button>
       <button class="call-btn" id="btn-switch-cam" onclick="switchCallCamera()" title="Сменить камеру">🔄</button>
-      <button class="call-btn" id="btn-cycle-mask" onclick="cycleNextCallMask()" title="Следующая 3D-маска">🎭</button>
+      <button class="call-btn" id="btn-cycle-mask" onclick="cycleNextCallMask()" title="Следующая маска">🎭</button>
       <button class="call-btn hangup" onclick="hangupVideoCall()" title="Завершить">📵</button>
     </div>
     <div class="call-controls" id="call-controls-incoming" style="display:none;">
@@ -892,7 +921,7 @@
     { emoji: "☕", title: "Утро начинается не с кофе", description: "А с попытки понять, какой сегодня день недели.", author: "СонныйЕнот", theme: "ocean" },
     { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", description: "Сказал он в 23:30. На часах уже 04:15.", author: "ProGamer", theme: "neon" },
     { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", description: "Сегодня доедаем всё, что осталось в холодильнике.", author: "ЛюбительПиццы", theme: "fire" },
-    { emoji: "🚀", title: "Видео + свой звук, быстрая лента и 3D-маски", description: "Всё работает без лишних тормозов при старте.", author: "WebMaster", theme: "neon" }
+    { emoji: "🕶️", title: "Пиксельные очки и низкий голос в звонке", description: "Заходи в чаты и включай 3D-маски с изменением голоса.", author: "WebMaster", theme: "neon" }
   ];
 
   function showToast(msg) {
@@ -944,7 +973,7 @@
       banner.className = "limit-banner";
       banner.textContent = q.id === "direct"
         ? `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • Оригинал без перекодирования.`
-        : `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • ${q.label} (картинка сжимается и всегда выводится).`;
+        : `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • ${q.label}.`;
     }
   };
 
@@ -1034,8 +1063,12 @@
   window.updateStudioPreview = function() {
     const emoji = document.getElementById("post-emoji").value.trim() || "🎬";
     const theme = document.getElementById("post-theme").value;
+    const vFile = document.getElementById("post-video").files?.[0];
+    const iFile = document.getElementById("post-image").files?.[0];
     const colors = THEMES[theme] || THEMES.neon;
-    document.getElementById("studio-preview").style.background = `linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]})`;
+    document.getElementById("studio-preview").style.background = (vFile || iFile)
+      ? "#000"
+      : `linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]})`;
     document.getElementById("preview-emoji").textContent = emoji;
   };
 
@@ -1077,6 +1110,22 @@
     document.querySelectorAll(".video-card video").forEach(v => { v.muted = true; });
   }
 
+  function bindVideoLoadingEvents(videoEl, loaderEl) {
+    if (!videoEl || !loaderEl) return;
+    const showLoader = () => loaderEl.classList.remove("hidden");
+    const hideLoader = () => loaderEl.classList.add("hidden");
+
+    if (videoEl.readyState >= 3) hideLoader();
+    else showLoader();
+
+    videoEl.addEventListener("loadstart", showLoader);
+    videoEl.addEventListener("waiting", showLoader);
+    videoEl.addEventListener("stalled", showLoader);
+    videoEl.addEventListener("loadeddata", hideLoader);
+    videoEl.addEventListener("canplay", hideLoader);
+    videoEl.addEventListener("playing", hideLoader);
+  }
+
   function attachSmoothClipRange(videoEl, trimStart, trimDuration, shouldPlayAudio, vol) {
     clearInterval(clipWindowTimer);
     if (!videoEl) return;
@@ -1113,24 +1162,24 @@
 
   async function ensurePostMediaLoaded(post) {
     if (!post) return;
-    if (post._resolvedVideoUrl) {
-      // уже загружено
-    } else if (post.videoData) {
-      post._resolvedVideoUrl = post.videoData;
-    } else if (post.hasRawChunks && post.id) {
-      const assembledBlob = await loadByteChunksAndAssembleBlob(post.id, post.chunkCount || 0, post.videoMime || "video/webm");
-      if (assembledBlob && assembledBlob.size > 0) {
-        post._resolvedVideoUrl = URL.createObjectURL(assembledBlob);
-        post._isLocalOnlyVideo = false;
+    if (!post._resolvedVideoUrl) {
+      if (post.videoData) {
+        post._resolvedVideoUrl = post.videoData;
+      } else if (post.hasRawChunks && post.id) {
+        const assembledBlob = await loadByteChunksAndAssembleBlob(post.id, post.chunkCount || 0, post.videoMime || "video/webm");
+        if (assembledBlob && assembledBlob.size > 0) {
+          post._resolvedVideoUrl = URL.createObjectURL(assembledBlob);
+          post._isLocalOnlyVideo = false;
+        } else if (post.localVideoKey) {
+          const locUrl = await getLocalMediaUrl(post.localVideoKey);
+          post._resolvedVideoUrl = locUrl;
+          post._isLocalOnlyVideo = Boolean(locUrl);
+        }
       } else if (post.localVideoKey) {
         const locUrl = await getLocalMediaUrl(post.localVideoKey);
         post._resolvedVideoUrl = locUrl;
         post._isLocalOnlyVideo = Boolean(locUrl);
       }
-    } else if (post.localVideoKey) {
-      const locUrl = await getLocalMediaUrl(post.localVideoKey);
-      post._resolvedVideoUrl = locUrl;
-      post._isLocalOnlyVideo = Boolean(locUrl);
     }
 
     if (!post._resolvedImageUrl) {
@@ -1155,6 +1204,16 @@
     const cardEl = currentVisiblePostId ? document.querySelector(`.video-card[data-post-id="${currentVisiblePostId}"]`) : null;
     if (!post || !cardEl) return;
 
+    const isVideoPost = Boolean(post._resolvedVideoUrl || post.videoData || post.hasRawChunks || post.localVideoKey);
+    let loaderEl = cardEl.querySelector(".video-black-loader");
+
+    if (isVideoPost && !loaderEl) {
+      loaderEl = document.createElement("div");
+      loaderEl.className = "video-black-loader";
+      loaderEl.innerHTML = `<div class="loader-ring"></div><div class="loader-caption">Загрузка видео...</div>`;
+      cardEl.appendChild(loaderEl);
+    }
+
     const hadVideoUrl = Boolean(post._resolvedVideoUrl || post.videoData);
     await ensurePostMediaLoaded(post);
 
@@ -1172,6 +1231,12 @@
       if (memeOv) memeOv.remove();
     } else if (videoEl && !videoEl.src && post._resolvedVideoUrl) {
       videoEl.src = post._resolvedVideoUrl;
+    }
+
+    if (videoEl) {
+      bindVideoLoadingEvents(videoEl, loaderEl);
+    } else if (loaderEl) {
+      loaderEl.classList.add("hidden");
     }
 
     const soundMode = post.soundMode || "original";
@@ -1340,6 +1405,7 @@
       const isMine = post.authorId === localProfile.uid;
       const commentsCount = Array.isArray(post.comments) ? post.comments.length : 0;
       const isNearCurrent = scrollToPostId ? (post.id === scrollToPostId) : (idx === 0);
+      const hasVideoAsset = Boolean(post._resolvedVideoUrl || post.videoData || post.hasRawChunks || post.localVideoKey);
       const videoSrc = isNearCurrent ? (post._resolvedVideoUrl || post.videoData || "") : (post.videoData || "");
       const imageSrc = post._resolvedImageUrl || post.imageData || "";
       const soundMode = post.soundMode || "original";
@@ -1350,17 +1416,22 @@
       if (soundMode === "muted") audioPillText = "🔇 Без звука";
       else if (soundMode === "mix") audioPillText = `🎛️ Видео + аудио ${post.musicVolume ?? 75}%`;
       else if (soundMode === "music" || hasCustomAudio) audioPillText = `🎵 Аудио ${post.musicVolume ?? 75}%`;
-      else if (videoSrc || post.hasRawChunks || post.localVideoKey) {
+      else if (hasVideoAsset) {
         audioPillText = (qMeta && qMeta.id !== "direct") ? `🔊 ${qMeta.short}` : "🔊 Звук";
       }
 
-      const hasVisualMedia = Boolean(videoSrc || imageSrc);
+      const hasVisualMedia = Boolean(videoSrc || imageSrc || hasVideoAsset);
+      const cardBgStyle = hasVideoAsset
+        ? "background: #000;"
+        : `background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]});`;
+
       const descText = (post.description || "").trim();
       const showExpandBtn = descText.length > 90;
 
       return `
-        <div class="video-card" data-post-id="${post.id}" style="background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]});" onclick="handleCardTap(event, '${post.id}')">
+        <div class="video-card" data-post-id="${post.id}" style="${cardBgStyle}" onclick="handleCardTap(event, '${post.id}')">
           ${videoSrc ? `<video class="video-media" src="${videoSrc}" playsinline muted autoplay preload="${isNearCurrent ? "auto" : "none"}"></video>` : (imageSrc ? `<img class="video-media" src="${imageSrc}" alt="" />` : "")}
+          ${hasVideoAsset ? `<div class="video-black-loader"><div class="loader-ring"></div><div class="loader-caption">Загрузка видео...</div></div>` : ""}
           <div class="video-vignette"></div>
           <div class="pause-indicator">⏸</div>
           ${!hasVisualMedia ? `<div class="meme-overlay"><span class="meme-emoji">${post.emoji || "🎬"}</span>${post.title ? `<div class="meme-title">${escapeHtml(post.title)}</div>` : ""}</div>` : ""}
@@ -1828,7 +1899,7 @@
   window.toggleFollowViewedUser = function() { toggleFollow(viewedUserId); renderProfile(viewedUserId); };
   window.copyInviteLink = function() { navigator.clipboard?.writeText(window.location.href); showToast("Ссылка скопирована! Отправь другу 🔗"); };
 
-  /* ================= ЧАТЫ И ВИДЕОЗВОНКИ ================= */
+  /* ================= ЧАТЫ ================= */
   let activeChatPeer = null;
   let chatUnsub = null;
 
@@ -1928,33 +1999,218 @@
     }).catch(() => showToast("Не удалось отправить сообщение"));
   };
 
-  /* ================= 3D AR-МАСКИ + СМЕНА КАМЕРЫ В ЗВОНКЕ ================= */
+  /* ================= ИЗМЕНЕНИЕ ГОЛОСА В РЕАЛЬНОМ ВРЕМЕНИ (WEB AUDIO) ================= */
+  let voiceCtx = null;
+  let voiceSourceNode = null;
+  let voiceDestNode = null;
+  let voiceScriptNode = null;
+  let currentCallVoice = "normal";
+
+  const VOICE_LABELS = {
+    normal: "Обычный",
+    deep_slow: "🗿 Низкий + замедленный",
+    chipmunk: "🐿️ Бурундук",
+    robot: "🤖 Робот",
+    space: "👽 Космос-эхо"
+  };
+
+  window.selectCallVoice = function(voiceId) {
+    currentCallVoice = voiceId;
+    document.querySelectorAll("#voice-carousel .voice-pill").forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-voice") === voiceId);
+    });
+    const badge = document.getElementById("voice-badge-chip");
+    if (voiceId === "normal") {
+      badge.classList.remove("active");
+    } else {
+      badge.textContent = VOICE_LABELS[voiceId] || "Голос";
+      badge.classList.add("active");
+    }
+  };
+
+  // Создаёт обработанную аудиодорожку для отправки собеседнику по WebRTC
+  function createProcessedAudioTrack(rawAudioStream) {
+    stopVoicePipeline();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return rawAudioStream.getAudioTracks()[0] || null;
+
+    voiceCtx = new AudioCtx();
+    if (voiceCtx.state === "suspended") voiceCtx.resume().catch(() => {});
+
+    voiceSourceNode = voiceCtx.createMediaStreamSource(rawAudioStream);
+    voiceDestNode = voiceCtx.createMediaStreamDestination();
+
+    // Кольцевой буфер для сдвига высоты тона (Pitch Shift) + растяжения слогов
+    const bufferSize = 2048;
+    const ringLen = 16384;
+    const ring = new Float32Array(ringLen);
+    let writeIdx = 0;
+    let phase1 = 0;
+    let phase2 = 0.5;
+    let robotPhase = 0;
+
+    // Буфер лёгкого замедления речи (растягивание гласных/пауз)
+    const slowBufLen = 24000;
+    const slowBuf = new Float32Array(slowBufLen);
+    let slowWrite = 0;
+    let slowRead = 0;
+
+    voiceScriptNode = voiceCtx.createScriptProcessor(bufferSize, 1, 1);
+
+    // Фильтры тембра (низкий бас + тёплый срез верхов для глубокого голоса)
+    const bassBoost = voiceCtx.createBiquadFilter();
+    bassBoost.type = "lowshelf";
+    bassBoost.frequency.value = 210;
+    bassBoost.gain.value = 0;
+
+    const lowPass = voiceCtx.createBiquadFilter();
+    lowPass.type = "lowpass";
+    lowPass.frequency.value = 18000;
+
+    voiceScriptNode.onaudioprocess = (e) => {
+      const inp = e.inputBuffer.getChannelData(0);
+      const out = e.outputBuffer.getChannelData(0);
+      const mode = currentCallVoice;
+
+      if (mode === "normal") {
+        bassBoost.gain.value = 0;
+        lowPass.frequency.value = 18000;
+        for (let i = 0; i < inp.length; i++) out[i] = inp[i];
+        return;
+      }
+
+      // Настройка параметров под каждый пресет голоса
+      let pitchRatio = 1.0;
+      let grainSize = 2400;
+
+      if (mode === "deep_slow") {
+        // Очень низкий бас + лёгкое замедление/растягивание речи (~0.84x темпа)
+        pitchRatio = 0.67;
+        grainSize = 3400;
+        bassBoost.gain.value = 11;
+        lowPass.frequency.value = 2800;
+      } else if (mode === "chipmunk") {
+        pitchRatio = 1.52;
+        grainSize = 1800;
+        bassBoost.gain.value = -6;
+        lowPass.frequency.value = 14000;
+      } else if (mode === "robot") {
+        pitchRatio = 0.92;
+        grainSize = 2000;
+        bassBoost.gain.value = 4;
+        lowPass.frequency.value = 5000;
+      } else if (mode === "space") {
+        pitchRatio = 0.82;
+        grainSize = 2800;
+        bassBoost.gain.value = 6;
+        lowPass.frequency.value = 6500;
+      }
+
+      const step = (1.0 - pitchRatio) / grainSize;
+
+      for (let i = 0; i < inp.length; i++) {
+        // 1. Для режима deep_slow плавно растягиваем речевой поток (0.85 скорости с мягким сбросом на тишине)
+        let srcSample = inp[i];
+        if (mode === "deep_slow") {
+          slowBuf[slowWrite] = srcSample;
+          slowWrite = (slowWrite + 1) % slowBufLen;
+
+          const lag = (slowWrite - Math.floor(slowRead) + slowBufLen) % slowBufLen;
+          if (lag > slowBufLen - 4096 || (Math.abs(srcSample) < 0.008 && lag > 4096)) {
+            slowRead = (slowWrite - 512 + slowBufLen) % slowBufLen;
+          }
+          const idxA = Math.floor(slowRead) % slowBufLen;
+          const idxB = (idxA + 1) % slowBufLen;
+          const frac = slowRead - Math.floor(slowRead);
+          srcSample = slowBuf[idxA] * (1 - frac) + slowBuf[idxB] * frac;
+          slowRead = (slowRead + 0.85) % slowBufLen;
+        }
+
+        // 2. Двухголовый гранулярный Pitch Shifter с окном Ханна
+        ring[writeIdx] = srcSample;
+
+        phase1 = (phase1 + step + 1) % 1;
+        phase2 = (phase1 + 0.5) % 1;
+
+        const d1 = phase1 * grainSize;
+        const d2 = phase2 * grainSize;
+
+        const r1 = (writeIdx - d1 + ringLen) % ringLen;
+        const r2 = (writeIdx - d2 + ringLen) % ringLen;
+
+        const s1 = ring[Math.floor(r1) % ringLen];
+        const s2 = ring[Math.floor(r2) % ringLen];
+
+        const w1 = 0.5 * (1 - Math.cos(2 * Math.PI * phase1));
+        const w2 = 0.5 * (1 - Math.cos(2 * Math.PI * phase2));
+
+        let sample = s1 * w1 + s2 * w2;
+
+        if (mode === "robot") {
+          robotPhase += (2 * Math.PI * 52) / voiceCtx.sampleRate;
+          const carrier = Math.sin(robotPhase) > 0 ? 0.85 : -0.85;
+          sample = Math.tanh(sample * 2.4) * carrier;
+        } else if (mode === "space") {
+          const echoIdx = (writeIdx - 4200 + ringLen) % ringLen;
+          sample = sample * 0.78 + ring[echoIdx] * 0.42;
+        } else if (mode === "deep_slow") {
+          sample = Math.tanh(sample * 1.35);
+        }
+
+        out[i] = sample;
+        writeIdx = (writeIdx + 1) % ringLen;
+      }
+    };
+
+    voiceSourceNode.connect(voiceScriptNode);
+    voiceScriptNode.connect(bassBoost);
+    bassBoost.connect(lowPass);
+    lowPass.connect(voiceDestNode);
+
+    return voiceDestNode.stream.getAudioTracks()[0] || rawAudioStream.getAudioTracks()[0];
+  }
+
+  function stopVoicePipeline() {
+    try { if (voiceScriptNode) voiceScriptNode.disconnect(); } catch (_) {}
+    try { if (voiceSourceNode) voiceSourceNode.disconnect(); } catch (_) {}
+    if (voiceCtx) {
+      voiceCtx.close().catch(() => {});
+      voiceCtx = null;
+    }
+    voiceScriptNode = null;
+    voiceSourceNode = null;
+    voiceDestNode = null;
+  }
+
+  /* ================= 3D AR-МАСКИ (В ТОМ ЧИСЛЕ ПИКСЕЛЬНЫЕ ОЧКИ) + СМЕНА КАМЕРЫ ================= */
   let pc = null;
-  let rawCamStream = null;       // Сырой поток с текущей камеры
-  let processedStream = null;    // Поток с наложенными 3D-масками (идёт в WebRTC)
-  let rawSourceVideo = null;     // Скрытый video для отрисовки на canvas
-  let maskCanvas = null;         // Canvas для 3D-рендеринга
+  let rawCamStream = null;
+  let processedStream = null;
+  let rawSourceVideo = null;
+  let maskCanvas = null;
   let maskCtx = null;
   let maskRenderRaf = null;
-  let currentFacingMode = "user"; // "user" (фронтальная) | "environment" (задняя)
+  let currentFacingMode = "user";
   let currentCallMask = "none";
+  let maskActivatedAt = 0;
   let faceLandmarker = null;
   let faceLandmarkerReady = false;
   let lastFaceLandmarks = null;
   let lastVideoTime = -1;
 
-  const MASK_ORDER = ["none", "cyber", "clown", "alien", "doge", "brain", "sigma"];
+  const MASK_ORDER = ["none", "mlg", "cyber", "clown", "alien", "doge", "unicorn", "brain", "sigma"];
   const MASK_LABELS = {
     none: "Без маски",
-    cyber: "🕶️ Кибер-босс 3D",
+    mlg: "🕶️ Пиксельные очки",
+    cyber: "👑 Кибер-босс 3D",
     clown: "🤡 Клоун-мем 3D",
     alien: "👽 Пришелец 3D",
     doge: "🐶 Пёсель 3D",
+    unicorn: "🦄 Единорог 3D",
     brain: "🤯 Взрыв мозга 3D",
     sigma: "🗿 Сигма 3D"
   };
 
-  // Ленивая инициализация MediaPipe FaceLandmarker для точного трекинга лица
   async function initFaceTrackerOnce() {
     if (faceLandmarkerReady || faceLandmarker === "failed") return;
     try {
@@ -1976,7 +2232,8 @@
 
   window.selectCallMask = function(maskId) {
     currentCallMask = maskId;
-    document.querySelectorAll("#mask-carousel .mask-pill").forEach(btn => {
+    maskActivatedAt = performance.now();
+    document.querySelectorAll("#mask-carousel .fx-pill").forEach(btn => {
       btn.classList.toggle("active", btn.getAttribute("data-mask") === maskId);
     });
     const badge = document.getElementById("mask-badge-chip");
@@ -1999,7 +2256,6 @@
     showToast(next === "none" ? "Маска снята" : `Маска: ${MASK_LABELS[next]}`);
   };
 
-  // Вычисление опорной геометрии лица (центр, наклон, ширина, поворот yaw/pitch)
   function getFaceAnchor(w, h, t) {
     if (lastFaceLandmarks && lastFaceLandmarks.length > 360) {
       const lm = lastFaceLandmarks;
@@ -2024,12 +2280,11 @@
       const faceH = Math.hypot(cx - fx, cy - fy);
       const midEyeX = (lx + rx) * 0.5;
       const midEyeY = (ly + ry) * 0.5;
-      const yaw = (nx - midEyeX) / Math.max(1, eyeDist); // 3D поворот влево/вправо
+      const yaw = (nx - midEyeX) / Math.max(1, eyeDist);
 
       return { lx, ly, rx, ry, nx, ny, fx, fy, cx, cy, mx, my, midEyeX, midEyeY, eyeDist, faceH, angle, yaw, tracked: true };
     }
 
-    // Плавный резервный якорь, если лицо пока не поймано или нет сети
     const midEyeX = w * 0.5 + Math.sin(t * 1.4) * 4;
     const midEyeY = h * 0.43 + Math.cos(t * 1.8) * 3;
     const eyeDist = w * 0.24;
@@ -2047,21 +2302,89 @@
   }
 
   function render3DMaskOnCanvas(ctx, w, h) {
-    const t = performance.now() * 0.001;
+    const now = performance.now();
+    const t = now * 0.001;
     const f = getFaceAnchor(w, h, t);
-    const s = f.eyeDist; // базовый масштаб от расстояния между глазами
+    const s = f.eyeDist;
 
     ctx.save();
 
-    if (currentCallMask === "cyber") {
-      // 3D Кибер-босс: неоновая корона + 3D очки с градиентом и бликами + сигара с дымом
+    if (currentCallMask === "mlg") {
+      // 🕶️ Культовые пиксельные чёрные очки (Deal With It / Thug Life) с плавным выездом сверху!
+      const elapsed = Math.min(1, (now - maskActivatedAt) / 480);
+      const easeOut = 1 - Math.pow(1 - elapsed, 3);
+      const dropOffset = (1 - easeOut) * -h * 0.55;
+
+      ctx.save();
+      ctx.translate(f.midEyeX, f.midEyeY + dropOffset);
+      ctx.rotate(f.angle);
+
+      // Матрица пиксельных очков (26 колонок x 7 строк)
+      const grid = [
+        "11111111111111111111111111",
+        "11111111111111111111111111",
+        "00112211111000011221111100",
+        "00111221111000011122111100",
+        "00011122110000001112211000",
+        "00001111100000000111110000",
+        "00000111000000000011100000"
+      ];
+
+      const cols = grid[0].length;
+      const rows = grid.length;
+      const px = (s * 2.15) / cols;
+      const startX = -(cols * px) * 0.5;
+      const startY = -(rows * px) * 0.34;
+
+      // Объёмная 3D-тень под пикселями
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = grid[r][c];
+          if (cell === "0") continue;
+          ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+          ctx.fillRect(
+            Math.round(startX + c * px + px * 0.25),
+            Math.round(startY + r * px + px * 0.35),
+            Math.ceil(px),
+            Math.ceil(px)
+          );
+        }
+      }
+
+      // Сами пиксельные очки (1 = чёрный корпус, 2 = белый пиксельный блик)
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = grid[r][c];
+          if (cell === "0") continue;
+          ctx.fillStyle = cell === "2" ? "#ffffff" : "#09090b";
+          ctx.fillRect(
+            Math.round(startX + c * px),
+            Math.round(startY + r * px),
+            Math.ceil(px),
+            Math.ceil(px)
+          );
+        }
+      }
+
+      // Пиксельная надпись DEAL WITH IT после приземления очков
+      if (elapsed > 0.75) {
+        ctx.font = `900 ${Math.max(13, Math.round(s * 0.24))}px monospace`;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#000";
+        ctx.fillText("DEAL WITH IT", 2, startY + rows * px + s * 0.34 + 2);
+        ctx.fillStyle = "#fff";
+        ctx.fillText("DEAL WITH IT", 0, startY + rows * px + s * 0.34);
+      }
+
+      ctx.restore();
+    }
+
+    else if (currentCallMask === "cyber") {
       ctx.save();
       ctx.translate(f.midEyeX, f.midEyeY);
       ctx.rotate(f.angle);
 
-      // 3D-боковины очков (перспектива от yaw)
       const depthX = -f.yaw * s * 0.35;
-      ctx.fillStyle = "#09090b";
       ctx.strokeStyle = "#25f4ee";
       ctx.lineWidth = Math.max(2, s * 0.045);
 
@@ -2069,12 +2392,10 @@
       const glassH = s * 0.46;
       const gap = s * 0.14;
 
-      // Объёмная тень оправы
       ctx.fillStyle = "rgba(37, 244, 238, 0.35)";
       ctx.fillRect(-gap * 0.5 - glassW + depthX, -glassH * 0.45 + 4, glassW, glassH);
       ctx.fillRect(gap * 0.5 + depthX, -glassH * 0.45 + 4, glassW, glassH);
 
-      // Основные линзы 3D
       const grad = ctx.createLinearGradient(-glassW, -glassH, glassW, glassH);
       grad.addColorStop(0, "#111827");
       grad.addColorStop(0.5, "#311042");
@@ -2086,19 +2407,11 @@
       roundRect(ctx, gap * 0.5, -glassH * 0.45, glassW, glassH, 10);
       ctx.fill(); ctx.stroke();
 
-      // Перемычка
       ctx.beginPath();
       ctx.moveTo(-gap * 0.5, -glassH * 0.1);
       ctx.lineTo(gap * 0.5, -glassH * 0.1);
       ctx.stroke();
 
-      // Бегущий 3D-блик по линзам
-      const shine = ((t * 140) % (glassW * 2)) - glassW * 0.5;
-      ctx.fillStyle = "rgba(255,255,255,0.28)";
-      ctx.fillRect(-gap * 0.5 - glassW + Math.max(4, shine), -glassH * 0.35, s * 0.14, glassH * 0.8);
-      ctx.fillRect(gap * 0.5 + Math.max(4, shine), -glassH * 0.35, s * 0.14, glassH * 0.8);
-
-      // Парящая 3D золотая корона над головой
       const crownY = -f.faceH * 0.62 + Math.sin(t * 4) * 6;
       ctx.save();
       ctx.translate(0, crownY);
@@ -2120,32 +2433,10 @@
       ctx.closePath();
       ctx.fill(); ctx.stroke();
       ctx.restore();
-
-      ctx.restore();
-
-      // Сигара во рту + кольца дыма
-      ctx.save();
-      ctx.translate(f.mx + s * 0.15, f.my + s * 0.05);
-      ctx.rotate(f.angle + 0.28);
-      ctx.fillStyle = "#78350f";
-      roundRect(ctx, 0, -s * 0.07, s * 0.75, s * 0.14, 5);
-      ctx.fill();
-      ctx.fillStyle = "#ef4444";
-      ctx.beginPath();
-      ctx.arc(s * 0.75, 0, s * 0.07, 0, Math.PI * 2);
-      ctx.fill();
-      for (let i = 0; i < 4; i++) {
-        const p = ((t * 0.9 + i * 0.25) % 1);
-        ctx.fillStyle = `rgba(228, 228, 231, ${(1 - p) * 0.45})`;
-        ctx.beginPath();
-        ctx.arc(s * 0.85 + Math.sin(t * 3 + i) * 10, -p * s * 0.95, s * (0.08 + p * 0.22), 0, Math.PI * 2);
-        ctx.fill();
-      }
       ctx.restore();
     }
 
     else if (currentCallMask === "clown") {
-      // 3D Клоун-мем: объёмный глянцевый красный нос + радужный парик + гигантская улыбка
       ctx.save();
       ctx.translate(f.fx, f.fy - s * 0.12);
       ctx.rotate(f.angle);
@@ -2165,7 +2456,6 @@
       }
       ctx.restore();
 
-      // Улыбка Джокера-мема
       ctx.save();
       ctx.translate(f.mx, f.my);
       ctx.rotate(f.angle);
@@ -2177,7 +2467,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // 3D глянцевый красный нос со сферическим бликом
       const noseR = s * 0.32 + Math.sin(t * 8) * 2.5;
       const nGrad = ctx.createRadialGradient(f.nx - noseR * 0.35, f.ny - noseR * 0.35, noseR * 0.08, f.nx, f.ny, noseR);
       nGrad.addColorStop(0, "#fecaca");
@@ -2191,12 +2480,10 @@
     }
 
     else if (currentCallMask === "alien") {
-      // 3D Пришелец: неоновая аура + огромные чёрные глянцевые 3D-глаза + качающиеся антенны
       ctx.save();
       ctx.translate(f.midEyeX, f.midEyeY);
       ctx.rotate(f.angle);
 
-      // Антенны на пружинах
       [-1, 1].forEach(dir => {
         const sway = Math.sin(t * 6 + dir) * s * 0.18;
         const baseX = dir * s * 0.42;
@@ -2222,7 +2509,6 @@
         ctx.fill();
       });
 
-      // Огромные 3D-глаза пришельца
       [-1, 1].forEach(dir => {
         ctx.save();
         ctx.translate(dir * s * 0.52, 0);
@@ -2240,7 +2526,6 @@
         ctx.ellipse(0, 0, ew, eh, 0, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
 
-        // Двойной 3D-блик
         ctx.fillStyle = "rgba(255,255,255,0.85)";
         ctx.beginPath();
         ctx.ellipse(-ew * 0.25, -eh * 0.25, ew * 0.18, eh * 0.12, -0.3, 0, Math.PI * 2);
@@ -2251,7 +2536,6 @@
     }
 
     else if (currentCallMask === "doge") {
-      // 3D Пёсель: уши с физикой инерции + мокрый 3D нос + высунутый язык
       ctx.save();
       ctx.translate(f.midEyeX, f.midEyeY);
       ctx.rotate(f.angle);
@@ -2271,7 +2555,6 @@
       });
       ctx.restore();
 
-      // Высунутый язык (дышит в ритме)
       const tongueLen = s * (0.36 + Math.sin(t * 9) * 0.08);
       ctx.save();
       ctx.translate(f.mx, f.my + s * 0.05);
@@ -2282,15 +2565,8 @@
       ctx.fillStyle = tGrad;
       roundRect(ctx, -s * 0.18, 0, s * 0.36, tongueLen, s * 0.18);
       ctx.fill();
-      ctx.strokeStyle = "#be123c";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, 2);
-      ctx.lineTo(0, tongueLen * 0.78);
-      ctx.stroke();
       ctx.restore();
 
-      // 3D мокрый чёрный нос
       const nr = s * 0.26;
       const dGrad = ctx.createRadialGradient(f.nx - nr * 0.3, f.ny - nr * 0.3, 2, f.nx, f.ny, nr);
       dGrad.addColorStop(0, "#71717a");
@@ -2302,10 +2578,58 @@
       ctx.fill();
     }
 
-    else if (currentCallMask === "brain") {
-      // 🤯 Взрыв мозга 3D: лазеры из глаз + 3D-орбита из планет/звёзд вокруг головы
+    else if (currentCallMask === "unicorn") {
+      // 🦄 3D Единорог: спиральный золотой рог на лбу + розовые уши + звёздная пыль
       ctx.save();
-      // Лазерные лучи из глаз
+      ctx.translate(f.fx, f.fy - s * 0.05);
+      ctx.rotate(f.angle);
+
+      // Ушки по бокам
+      [-1, 1].forEach(dir => {
+        ctx.save();
+        ctx.translate(dir * s * 0.65, 0);
+        ctx.rotate(dir * 0.35);
+        ctx.fillStyle = "#f472b6";
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.18, s * 0.15);
+        ctx.lineTo(0, -s * 0.45);
+        ctx.lineTo(s * 0.18, s * 0.15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Спиральный 3D-рог
+      const hornH = s * 1.15;
+      const hornW = s * 0.24;
+      const hGrad = ctx.createLinearGradient(-hornW, 0, hornW, -hornH);
+      hGrad.addColorStop(0, "#f59e0b");
+      hGrad.addColorStop(0.5, "#fde047");
+      hGrad.addColorStop(1, "#ffffff");
+      ctx.fillStyle = hGrad;
+      ctx.beginPath();
+      ctx.moveTo(-hornW, 0);
+      ctx.lineTo(0, -hornH);
+      ctx.lineTo(hornW, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Спиральные витки на роге
+      ctx.strokeStyle = "#ec4899";
+      ctx.lineWidth = 2.5;
+      for (let k = 1; k <= 4; k++) {
+        const y = -(hornH * k) / 5;
+        const wStep = hornW * (1 - k / 5);
+        ctx.beginPath();
+        ctx.moveTo(-wStep, y);
+        ctx.lineTo(wStep, y - s * 0.08);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    else if (currentCallMask === "brain") {
+      ctx.save();
       [ { x: f.lx, y: f.ly }, { x: f.rx, y: f.ry } ].forEach(eye => {
         const beamGrad = ctx.createLinearGradient(eye.x, eye.y, eye.x + f.yaw * 300, h);
         beamGrad.addColorStop(0, "rgba(254, 44, 85, 0.95)");
@@ -2323,14 +2647,13 @@
         ctx.fill();
       });
 
-      // 3D-орбита вокруг макушки (с учётом глубины Z)
       const orbitItems = ["🪐", "🚀", "💥", "⭐", "🔥", "💎"];
       const orbitR = s * 1.15;
       const centerX = f.fx;
       const centerY = f.fy - s * 0.25;
       const rendered = orbitItems.map((ico, idx) => {
         const a = t * 2.6 + (idx * Math.PI * 2) / orbitItems.length;
-        const z = Math.sin(a); // от -1 (сзади) до +1 (спереди)
+        const z = Math.sin(a);
         return {
           ico,
           x: centerX + Math.cos(a) * orbitR,
@@ -2350,12 +2673,10 @@
     }
 
     else if (currentCallMask === "sigma") {
-      // 🗿 Сигма 3D: гигантский каменный 3D-подбородок + густые брови + золотая 3D-цепь
       ctx.save();
       ctx.translate(f.midEyeX, f.midEyeY);
       ctx.rotate(f.angle);
 
-      // Суровые 3D-брови
       ctx.fillStyle = "#18181b";
       ctx.beginPath();
       ctx.moveTo(-s * 0.82, -s * 0.28);
@@ -2374,7 +2695,6 @@
       ctx.fill();
       ctx.restore();
 
-      // Массивный 3D каменный подбородок Гигачада
       ctx.save();
       ctx.translate(f.cx, f.cy - s * 0.08);
       ctx.rotate(f.angle);
@@ -2395,7 +2715,6 @@
       ctx.closePath();
       ctx.fill(); ctx.stroke();
 
-      // Ямочка на подбородке
       ctx.beginPath();
       ctx.moveTo(0, chinH * 0.25);
       ctx.lineTo(0, chinH * 0.58);
@@ -2416,7 +2735,7 @@
     ctx.closePath();
   }
 
-  function startMaskRenderPipeline(camStream) {
+  function startMaskRenderPipeline(camStream, processedAudioTrack) {
     stopMaskRenderPipeline();
 
     rawSourceVideo = document.createElement("video");
@@ -2441,7 +2760,6 @@
 
       maskCtx.save();
       if (currentFacingMode === "user") {
-        // Зеркалим фронтальную камеру, чтобы маска и движения выглядели естественно
         maskCtx.translate(vw, 0);
         maskCtx.scale(-1, 1);
       }
@@ -2469,7 +2787,11 @@
     const canvasStream = maskCanvas.captureStream(30);
     const outStream = new MediaStream();
     canvasStream.getVideoTracks().forEach(t => outStream.addTrack(t));
-    camStream.getAudioTracks().forEach(t => outStream.addTrack(t));
+    if (processedAudioTrack) {
+      outStream.addTrack(processedAudioTrack);
+    } else {
+      camStream.getAudioTracks().forEach(t => outStream.addTrack(t));
+    }
     processedStream = outStream;
     document.getElementById("local-video").srcObject = processedStream;
     return processedStream;
@@ -2492,7 +2814,7 @@
     try {
       return await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: facingMode } },
-        audio: true
+        audio: { echoCancellation: true, noiseSuppression: true }
       });
     } catch (_) {
       return await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
@@ -2520,7 +2842,8 @@
       rawCamStream = combinedRaw;
       currentFacingMode = nextMode;
 
-      const updatedOut = startMaskRenderPipeline(rawCamStream);
+      const existingProcAudio = processedStream ? processedStream.getAudioTracks()[0] : oldAudioTracks[0];
+      const updatedOut = startMaskRenderPipeline(rawCamStream, existingProcAudio);
       const newVideoTrack = updatedOut.getVideoTracks()[0];
       if (newVideoTrack) newVideoTrack.enabled = camEnabled;
 
@@ -2529,7 +2852,7 @@
         if (sender) await sender.replaceTrack(newVideoTrack);
       }
 
-      showToast(nextMode === "environment" ? "Включена основная камера 📷" : "Включена фронтальная камера 🤳");
+      showToast(nextMode === "environment" ? "Основная камера 📷" : "Фронтальная камера 🤳");
     } catch (_) {
       showToast("Не удалось переключить камеру на этом устройстве");
     }
@@ -2554,7 +2877,8 @@
   async function setupLocalMedia() {
     currentFacingMode = "user";
     rawCamStream = await acquireCameraStream(currentFacingMode);
-    const out = startMaskRenderPipeline(rawCamStream);
+    const procAudioTrack = createProcessedAudioTrack(rawCamStream);
+    const out = startMaskRenderPipeline(rawCamStream, procAudioTrack);
     micEnabled = true;
     camEnabled = true;
     document.getElementById("btn-toggle-mic").textContent = "🎤";
@@ -2701,7 +3025,9 @@
     }
     rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
     stopMaskRenderPipeline();
+    stopVoicePipeline();
     selectCallMask("none");
+    selectCallVoice("normal");
     if (pc) { pc.close(); pc = null; }
     if (rawCamStream) { rawCamStream.getTracks().forEach(t => t.stop()); rawCamStream = null; }
     if (processedStream) { processedStream.getTracks().forEach(t => t.stop()); processedStream = null; }
