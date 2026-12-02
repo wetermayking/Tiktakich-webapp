@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТикТак — Лента, чаты и звонки</title>
+  <title>ТикТак — Лента, чаты и 3D-звонки</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; height: 100dvh; display: flex; justify-content: center; align-items: center; }
@@ -132,16 +132,23 @@
     .chat-input-bar input { flex: 1; background: #09090b; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; color: #fff; font-size: 14px; }
     .chat-input-bar button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 10px 16px; font-weight: 800; cursor: pointer; }
 
-    /* ВИДЕОЗВОНОК */
-    .call-overlay { position: fixed; inset: 0; z-index: 120; background: #09090b; display: none; flex-direction: column; justify-content: space-between; padding: 18px; }
+    /* ВИДЕОЗВОНОК + 3D МАСКИ */
+    .call-overlay { position: fixed; inset: 0; z-index: 120; background: #09090b; display: none; flex-direction: column; justify-content: space-between; padding: 14px; }
     .call-overlay.active { display: flex; }
     .call-videos { position: relative; flex: 1; border-radius: 20px; overflow: hidden; background: #141417; border: 1px solid #27272a; display: flex; align-items: center; justify-content: center; }
     #remote-video { width: 100%; height: 100%; object-fit: cover; }
-    #local-video { position: absolute; right: 14px; bottom: 14px; width: 104px; height: 148px; border-radius: 14px; object-fit: cover; border: 2px solid #fff; background: #000; z-index: 3; }
-    .call-status-chip { position: absolute; top: 14px; left: 14px; z-index: 4; background: rgba(0,0,0,0.65); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    .call-controls { display: flex; justify-content: center; gap: 14px; padding-top: 16px; }
-    .call-btn { width: 52px; height: 52px; border-radius: 50%; border: none; font-size: 20px; cursor: pointer; color: #fff; background: #27272a; display: flex; align-items: center; justify-content: center; }
-    .call-btn.hangup { background: #ef4444; width: 62px; border-radius: 999px; }
+    #local-video { position: absolute; right: 12px; bottom: 12px; width: 108px; height: 154px; border-radius: 14px; object-fit: cover; border: 2px solid #fff; background: #000; z-index: 3; }
+    .call-status-chip { position: absolute; top: 12px; left: 12px; z-index: 4; background: rgba(0,0,0,0.68); backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .mask-badge-chip { position: absolute; top: 12px; right: 12px; z-index: 4; background: linear-gradient(90deg, #7928ca, #fe2c55); padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; display: none; }
+    .mask-badge-chip.active { display: block; }
+    .mask-carousel { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 4px; scrollbar-width: none; }
+    .mask-carousel::-webkit-scrollbar { display: none; }
+    .mask-pill { flex-shrink: 0; background: #18181b; border: 1px solid #3f3f46; color: #fff; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: transform 0.12s; }
+    .mask-pill.active { background: linear-gradient(90deg, #fe2c55, #7928ca); border-color: #fff; transform: scale(1.04); }
+    .call-controls { display: flex; justify-content: center; gap: 12px; padding-top: 10px; }
+    .call-btn { width: 50px; height: 50px; border-radius: 50%; border: none; font-size: 20px; cursor: pointer; color: #fff; background: #27272a; display: flex; align-items: center; justify-content: center; }
+    .call-btn.active-tool { background: #7928ca; box-shadow: 0 0 12px rgba(121,40,202,0.7); }
+    .call-btn.hangup { background: #ef4444; width: 60px; border-radius: 999px; }
     .call-btn.accept { background: #22c55e; }
   </style>
 </head>
@@ -386,7 +393,7 @@
           </div>
         </div>
 
-        <div id="other-profile-controls" style="display:none; display:flex; gap:8px;">
+        <div id="other-profile-controls" style="display:none; gap:8px;">
           <button id="profile-follow-btn" class="primary-btn" style="flex:1;" onclick="toggleFollowViewedUser()">Подписаться</button>
           <button class="secondary-btn" style="padding:0 14px;" onclick="openChatWithViewedUser()">💬 Чат</button>
         </div>
@@ -411,16 +418,31 @@
     </div>
   </div>
 
+  <!-- ЭКРАН ВИДЕОЗВОНКА С ПЕРЕКЛЮЧЕНИЕМ КАМЕРЫ И 3D-МАСКАМИ -->
   <div id="call-overlay" class="call-overlay">
     <div class="call-videos">
       <div id="call-status-chip" class="call-status-chip">Соединение...</div>
+      <div id="mask-badge-chip" class="mask-badge-chip">3D Маска</div>
       <video id="remote-video" autoplay playsinline></video>
       <video id="local-video" autoplay playsinline muted></video>
     </div>
+
+    <div id="mask-carousel" class="mask-carousel">
+      <button class="mask-pill active" data-mask="none" onclick="selectCallMask('none')">🚫 Без маски</button>
+      <button class="mask-pill" data-mask="cyber" onclick="selectCallMask('cyber')">🕶️ Кибер-босс 3D</button>
+      <button class="mask-pill" data-mask="clown" onclick="selectCallMask('clown')">🤡 Клоун-мем 3D</button>
+      <button class="mask-pill" data-mask="alien" onclick="selectCallMask('alien')">👽 Пришелец 3D</button>
+      <button class="mask-pill" data-mask="doge" onclick="selectCallMask('doge')">🐶 Пёсель 3D</button>
+      <button class="mask-pill" data-mask="brain" onclick="selectCallMask('brain')">🤯 Взрыв мозга 3D</button>
+      <button class="mask-pill" data-mask="sigma" onclick="selectCallMask('sigma')">🗿 Сигма 3D</button>
+    </div>
+
     <div class="call-controls" id="call-controls-active">
-      <button class="call-btn" id="btn-toggle-mic" onclick="toggleCallMic()">🎤</button>
-      <button class="call-btn" id="btn-toggle-cam" onclick="toggleCallCam()">📷</button>
-      <button class="call-btn hangup" onclick="hangupVideoCall()">📵</button>
+      <button class="call-btn" id="btn-toggle-mic" onclick="toggleCallMic()" title="Микрофон">🎤</button>
+      <button class="call-btn" id="btn-toggle-cam" onclick="toggleCallCam()" title="Камера вкл/выкл">📷</button>
+      <button class="call-btn" id="btn-switch-cam" onclick="switchCallCamera()" title="Сменить камеру">🔄</button>
+      <button class="call-btn" id="btn-cycle-mask" onclick="cycleNextCallMask()" title="Следующая 3D-маска">🎭</button>
+      <button class="call-btn hangup" onclick="hangupVideoCall()" title="Завершить">📵</button>
     </div>
     <div class="call-controls" id="call-controls-incoming" style="display:none;">
       <button class="call-btn accept" onclick="acceptIncomingCall()">📞</button>
@@ -627,7 +649,6 @@
     return { uploaded, totalChunks };
   }
 
-  // Надёжное сжатие видео по ступени качества: всегда возвращает blob (или null), не ломает публикацию и не даёт пустой неоновый экран
   function encodeVideoFramesPass(file, startSec, durSec, qualKey) {
     return new Promise((resolve) => {
       try {
@@ -871,7 +892,7 @@
     { emoji: "☕", title: "Утро начинается не с кофе", description: "А с попытки понять, какой сегодня день недели.", author: "СонныйЕнот", theme: "ocean" },
     { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", description: "Сказал он в 23:30. На часах уже 04:15.", author: "ProGamer", theme: "neon" },
     { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", description: "Сегодня доедаем всё, что осталось в холодильнике.", author: "ЛюбительПиццы", theme: "fire" },
-    { emoji: "🚀", title: "Видео + свой звук, быстрая лента и чаты", description: "Всё работает без лишних тормозов при старте.", author: "WebMaster", theme: "neon" }
+    { emoji: "🚀", title: "Видео + свой звук, быстрая лента и 3D-маски", description: "Всё работает без лишних тормозов при старте.", author: "WebMaster", theme: "neon" }
   ];
 
   function showToast(msg) {
@@ -1090,7 +1111,6 @@
     }
   }
 
-  // Ленивая подгрузка медиа для активной карточки (чтобы не грузить всё сразу при старте)
   async function ensurePostMediaLoaded(post) {
     if (!post) return;
     if (post._resolvedVideoUrl) {
@@ -1228,7 +1248,6 @@
     }
   }
 
-  // Лёгкая гидратация: не качаем rawChunks и IndexedDB для всех роликов сразу, чтобы старт был быстрым
   function hydrateLightMetaForPosts(posts) {
     return posts.map(p => ({
       ...p,
@@ -1239,7 +1258,6 @@
     }));
   }
 
-  // Не блокируем старт на signInAnonymously — сразу читаем базу и показываем ленту
   function initCloud() {
     setCloudStatus("connecting", "Подключаем ленту...");
     signInAnonymously(auth).catch(() => {});
@@ -1624,7 +1642,6 @@
             blobToUploadChunks = encodedBlob;
           }
         } else {
-          // Фоллбек: если кодировщик не отдал blob, всё равно выводим видео (не неоновый фон)
           blobToUploadChunks = videoFile;
         }
       }
@@ -1735,7 +1752,6 @@
 
   window.allCombinedRef = function() { return [...realPosts, ...generatedPosts]; };
 
-  // Лёгкая сетка без запуска всех видео одновременно
   window.renderDiscover = function() {
     const q = (document.getElementById("search-input")?.value || "").toLowerCase().trim();
     const authorsBox = document.getElementById("real-authors-list");
@@ -1912,8 +1928,614 @@
     }).catch(() => showToast("Не удалось отправить сообщение"));
   };
 
-  // WebRTC видеозвонки через Firebase RTDB
-  let pc = null, localStream = null, activeCallId = null, incomingCallData = null, callSignalUnsub = null, micEnabled = true, camEnabled = true;
+  /* ================= 3D AR-МАСКИ + СМЕНА КАМЕРЫ В ЗВОНКЕ ================= */
+  let pc = null;
+  let rawCamStream = null;       // Сырой поток с текущей камеры
+  let processedStream = null;    // Поток с наложенными 3D-масками (идёт в WebRTC)
+  let rawSourceVideo = null;     // Скрытый video для отрисовки на canvas
+  let maskCanvas = null;         // Canvas для 3D-рендеринга
+  let maskCtx = null;
+  let maskRenderRaf = null;
+  let currentFacingMode = "user"; // "user" (фронтальная) | "environment" (задняя)
+  let currentCallMask = "none";
+  let faceLandmarker = null;
+  let faceLandmarkerReady = false;
+  let lastFaceLandmarks = null;
+  let lastVideoTime = -1;
+
+  const MASK_ORDER = ["none", "cyber", "clown", "alien", "doge", "brain", "sigma"];
+  const MASK_LABELS = {
+    none: "Без маски",
+    cyber: "🕶️ Кибер-босс 3D",
+    clown: "🤡 Клоун-мем 3D",
+    alien: "👽 Пришелец 3D",
+    doge: "🐶 Пёсель 3D",
+    brain: "🤯 Взрыв мозга 3D",
+    sigma: "🗿 Сигма 3D"
+  };
+
+  // Ленивая инициализация MediaPipe FaceLandmarker для точного трекинга лица
+  async function initFaceTrackerOnce() {
+    if (faceLandmarkerReady || faceLandmarker === "failed") return;
+    try {
+      const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+      const fileset = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      faceLandmarker = await vision.FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numFaces: 1
+      });
+      faceLandmarkerReady = true;
+    } catch (_) {
+      faceLandmarker = "failed";
+    }
+  }
+
+  window.selectCallMask = function(maskId) {
+    currentCallMask = maskId;
+    document.querySelectorAll("#mask-carousel .mask-pill").forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-mask") === maskId);
+    });
+    const badge = document.getElementById("mask-badge-chip");
+    const cycleBtn = document.getElementById("btn-cycle-mask");
+    if (maskId === "none") {
+      badge.classList.remove("active");
+      cycleBtn.classList.remove("active-tool");
+    } else {
+      badge.textContent = MASK_LABELS[maskId] || "3D Маска";
+      badge.classList.add("active");
+      cycleBtn.classList.add("active-tool");
+      initFaceTrackerOnce();
+    }
+  };
+
+  window.cycleNextCallMask = function() {
+    const idx = MASK_ORDER.indexOf(currentCallMask);
+    const next = MASK_ORDER[(idx + 1) % MASK_ORDER.length];
+    selectCallMask(next);
+    showToast(next === "none" ? "Маска снята" : `Маска: ${MASK_LABELS[next]}`);
+  };
+
+  // Вычисление опорной геометрии лица (центр, наклон, ширина, поворот yaw/pitch)
+  function getFaceAnchor(w, h, t) {
+    if (lastFaceLandmarks && lastFaceLandmarks.length > 360) {
+      const lm = lastFaceLandmarks;
+      const leftEye = lm[33];
+      const rightEye = lm[263];
+      const nose = lm[1];
+      const forehead = lm[10];
+      const chin = lm[152];
+      const mouthLeft = lm[61];
+      const mouthRight = lm[291];
+
+      const lx = leftEye.x * w, ly = leftEye.y * h;
+      const rx = rightEye.x * w, ry = rightEye.y * h;
+      const nx = nose.x * w, ny = nose.y * h;
+      const fx = forehead.x * w, fy = forehead.y * h;
+      const cx = chin.x * w, cy = chin.y * h;
+      const mx = ((mouthLeft.x + mouthRight.x) * 0.5) * w;
+      const my = ((mouthLeft.y + mouthRight.y) * 0.5) * h;
+
+      const eyeDist = Math.hypot(rx - lx, ry - ly);
+      const angle = Math.atan2(ry - ly, rx - lx);
+      const faceH = Math.hypot(cx - fx, cy - fy);
+      const midEyeX = (lx + rx) * 0.5;
+      const midEyeY = (ly + ry) * 0.5;
+      const yaw = (nx - midEyeX) / Math.max(1, eyeDist); // 3D поворот влево/вправо
+
+      return { lx, ly, rx, ry, nx, ny, fx, fy, cx, cy, mx, my, midEyeX, midEyeY, eyeDist, faceH, angle, yaw, tracked: true };
+    }
+
+    // Плавный резервный якорь, если лицо пока не поймано или нет сети
+    const midEyeX = w * 0.5 + Math.sin(t * 1.4) * 4;
+    const midEyeY = h * 0.43 + Math.cos(t * 1.8) * 3;
+    const eyeDist = w * 0.24;
+    const faceH = h * 0.42;
+    const angle = Math.sin(t * 1.1) * 0.04;
+    return {
+      lx: midEyeX - eyeDist * 0.5, ly: midEyeY,
+      rx: midEyeX + eyeDist * 0.5, ry: midEyeY,
+      nx: midEyeX, ny: midEyeY + faceH * 0.16,
+      fx: midEyeX, fy: midEyeY - faceH * 0.36,
+      cx: midEyeX, cy: midEyeY + faceH * 0.58,
+      mx: midEyeX, my: midEyeY + faceH * 0.34,
+      midEyeX, midEyeY, eyeDist, faceH, angle, yaw: 0, tracked: false
+    };
+  }
+
+  function render3DMaskOnCanvas(ctx, w, h) {
+    const t = performance.now() * 0.001;
+    const f = getFaceAnchor(w, h, t);
+    const s = f.eyeDist; // базовый масштаб от расстояния между глазами
+
+    ctx.save();
+
+    if (currentCallMask === "cyber") {
+      // 3D Кибер-босс: неоновая корона + 3D очки с градиентом и бликами + сигара с дымом
+      ctx.save();
+      ctx.translate(f.midEyeX, f.midEyeY);
+      ctx.rotate(f.angle);
+
+      // 3D-боковины очков (перспектива от yaw)
+      const depthX = -f.yaw * s * 0.35;
+      ctx.fillStyle = "#09090b";
+      ctx.strokeStyle = "#25f4ee";
+      ctx.lineWidth = Math.max(2, s * 0.045);
+
+      const glassW = s * 0.78;
+      const glassH = s * 0.46;
+      const gap = s * 0.14;
+
+      // Объёмная тень оправы
+      ctx.fillStyle = "rgba(37, 244, 238, 0.35)";
+      ctx.fillRect(-gap * 0.5 - glassW + depthX, -glassH * 0.45 + 4, glassW, glassH);
+      ctx.fillRect(gap * 0.5 + depthX, -glassH * 0.45 + 4, glassW, glassH);
+
+      // Основные линзы 3D
+      const grad = ctx.createLinearGradient(-glassW, -glassH, glassW, glassH);
+      grad.addColorStop(0, "#111827");
+      grad.addColorStop(0.5, "#311042");
+      grad.addColorStop(1, "#09090b");
+      ctx.fillStyle = grad;
+
+      roundRect(ctx, -gap * 0.5 - glassW, -glassH * 0.45, glassW, glassH, 10);
+      ctx.fill(); ctx.stroke();
+      roundRect(ctx, gap * 0.5, -glassH * 0.45, glassW, glassH, 10);
+      ctx.fill(); ctx.stroke();
+
+      // Перемычка
+      ctx.beginPath();
+      ctx.moveTo(-gap * 0.5, -glassH * 0.1);
+      ctx.lineTo(gap * 0.5, -glassH * 0.1);
+      ctx.stroke();
+
+      // Бегущий 3D-блик по линзам
+      const shine = ((t * 140) % (glassW * 2)) - glassW * 0.5;
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      ctx.fillRect(-gap * 0.5 - glassW + Math.max(4, shine), -glassH * 0.35, s * 0.14, glassH * 0.8);
+      ctx.fillRect(gap * 0.5 + Math.max(4, shine), -glassH * 0.35, s * 0.14, glassH * 0.8);
+
+      // Парящая 3D золотая корона над головой
+      const crownY = -f.faceH * 0.62 + Math.sin(t * 4) * 6;
+      ctx.save();
+      ctx.translate(0, crownY);
+      const cGrad = ctx.createLinearGradient(0, -s * 0.5, 0, s * 0.2);
+      cGrad.addColorStop(0, "#fde047");
+      cGrad.addColorStop(0.5, "#f59e0b");
+      cGrad.addColorStop(1, "#b45309");
+      ctx.fillStyle = cGrad;
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.75, s * 0.15);
+      ctx.lineTo(-s * 0.85, -s * 0.42);
+      ctx.lineTo(-s * 0.35, -s * 0.12);
+      ctx.lineTo(0, -s * 0.58);
+      ctx.lineTo(s * 0.35, -s * 0.12);
+      ctx.lineTo(s * 0.85, -s * 0.42);
+      ctx.lineTo(s * 0.75, s * 0.15);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
+
+      // Сигара во рту + кольца дыма
+      ctx.save();
+      ctx.translate(f.mx + s * 0.15, f.my + s * 0.05);
+      ctx.rotate(f.angle + 0.28);
+      ctx.fillStyle = "#78350f";
+      roundRect(ctx, 0, -s * 0.07, s * 0.75, s * 0.14, 5);
+      ctx.fill();
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(s * 0.75, 0, s * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 4; i++) {
+        const p = ((t * 0.9 + i * 0.25) % 1);
+        ctx.fillStyle = `rgba(228, 228, 231, ${(1 - p) * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(s * 0.85 + Math.sin(t * 3 + i) * 10, -p * s * 0.95, s * (0.08 + p * 0.22), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    else if (currentCallMask === "clown") {
+      // 3D Клоун-мем: объёмный глянцевый красный нос + радужный парик + гигантская улыбка
+      ctx.save();
+      ctx.translate(f.fx, f.fy - s * 0.12);
+      ctx.rotate(f.angle);
+      const puffColors = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
+      for (let i = -4; i <= 4; i++) {
+        const px = i * s * 0.26;
+        const py = -Math.cos(i * 0.35) * s * 0.28 + Math.sin(t * 5 + i) * 4;
+        const r = s * 0.34;
+        const pGrad = ctx.createRadialGradient(px - r * 0.3, py - r * 0.3, r * 0.1, px, py, r);
+        pGrad.addColorStop(0, "#fff");
+        pGrad.addColorStop(0.25, puffColors[Math.abs(i) % puffColors.length]);
+        pGrad.addColorStop(1, "#18182b");
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Улыбка Джокера-мема
+      ctx.save();
+      ctx.translate(f.mx, f.my);
+      ctx.rotate(f.angle);
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = Math.max(6, s * 0.13);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, -s * 0.15, s * 0.56, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3D глянцевый красный нос со сферическим бликом
+      const noseR = s * 0.32 + Math.sin(t * 8) * 2.5;
+      const nGrad = ctx.createRadialGradient(f.nx - noseR * 0.35, f.ny - noseR * 0.35, noseR * 0.08, f.nx, f.ny, noseR);
+      nGrad.addColorStop(0, "#fecaca");
+      nGrad.addColorStop(0.3, "#ef4444");
+      nGrad.addColorStop(0.85, "#991b1b");
+      nGrad.addColorStop(1, "#450a0a");
+      ctx.fillStyle = nGrad;
+      ctx.beginPath();
+      ctx.arc(f.nx, f.ny, noseR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    else if (currentCallMask === "alien") {
+      // 3D Пришелец: неоновая аура + огромные чёрные глянцевые 3D-глаза + качающиеся антенны
+      ctx.save();
+      ctx.translate(f.midEyeX, f.midEyeY);
+      ctx.rotate(f.angle);
+
+      // Антенны на пружинах
+      [-1, 1].forEach(dir => {
+        const sway = Math.sin(t * 6 + dir) * s * 0.18;
+        const baseX = dir * s * 0.42;
+        const baseY = -f.faceH * 0.45;
+        const tipX = dir * s * 0.72 + sway;
+        const tipY = baseY - s * 0.65;
+
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = Math.max(4, s * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(baseX, baseY);
+        ctx.quadraticCurveTo(baseX + sway * 0.5, (baseY + tipY) * 0.5, tipX, tipY);
+        ctx.stroke();
+
+        const orbR = s * 0.15;
+        const oGrad = ctx.createRadialGradient(tipX - 3, tipY - 3, 2, tipX, tipY, orbR);
+        oGrad.addColorStop(0, "#ffffff");
+        oGrad.addColorStop(0.4, "#4ade80");
+        oGrad.addColorStop(1, "#15803d");
+        ctx.fillStyle = oGrad;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, orbR, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Огромные 3D-глаза пришельца
+      [-1, 1].forEach(dir => {
+        ctx.save();
+        ctx.translate(dir * s * 0.52, 0);
+        ctx.rotate(dir * -0.32);
+        const ew = s * 0.46;
+        const eh = s * 0.30;
+        const eGrad = ctx.createRadialGradient(-ew * 0.25, -eh * 0.25, 2, 0, 0, ew);
+        eGrad.addColorStop(0, "#34d399");
+        eGrad.addColorStop(0.25, "#09090b");
+        eGrad.addColorStop(1, "#000000");
+        ctx.fillStyle = eGrad;
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, ew, eh, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        // Двойной 3D-блик
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath();
+        ctx.ellipse(-ew * 0.25, -eh * 0.25, ew * 0.18, eh * 0.12, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
+    else if (currentCallMask === "doge") {
+      // 3D Пёсель: уши с физикой инерции + мокрый 3D нос + высунутый язык
+      ctx.save();
+      ctx.translate(f.midEyeX, f.midEyeY);
+      ctx.rotate(f.angle);
+
+      [-1, 1].forEach(dir => {
+        const earSwing = Math.sin(t * 5.5 + dir) * 0.14 + f.yaw * 0.25;
+        ctx.save();
+        ctx.translate(dir * s * 0.92, -s * 0.42);
+        ctx.rotate(dir * 0.35 + earSwing);
+        const earGrad = ctx.createLinearGradient(0, 0, 0, s * 0.95);
+        earGrad.addColorStop(0, "#d97706");
+        earGrad.addColorStop(1, "#78350f");
+        ctx.fillStyle = earGrad;
+        roundRect(ctx, -s * 0.22, 0, s * 0.44, s * 0.92, s * 0.22);
+        ctx.fill();
+        ctx.restore();
+      });
+      ctx.restore();
+
+      // Высунутый язык (дышит в ритме)
+      const tongueLen = s * (0.36 + Math.sin(t * 9) * 0.08);
+      ctx.save();
+      ctx.translate(f.mx, f.my + s * 0.05);
+      ctx.rotate(f.angle);
+      const tGrad = ctx.createLinearGradient(0, 0, 0, tongueLen);
+      tGrad.addColorStop(0, "#fb7185");
+      tGrad.addColorStop(1, "#e11d48");
+      ctx.fillStyle = tGrad;
+      roundRect(ctx, -s * 0.18, 0, s * 0.36, tongueLen, s * 0.18);
+      ctx.fill();
+      ctx.strokeStyle = "#be123c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 2);
+      ctx.lineTo(0, tongueLen * 0.78);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3D мокрый чёрный нос
+      const nr = s * 0.26;
+      const dGrad = ctx.createRadialGradient(f.nx - nr * 0.3, f.ny - nr * 0.3, 2, f.nx, f.ny, nr);
+      dGrad.addColorStop(0, "#71717a");
+      dGrad.addColorStop(0.35, "#18181b");
+      dGrad.addColorStop(1, "#000");
+      ctx.fillStyle = dGrad;
+      ctx.beginPath();
+      ctx.ellipse(f.nx, f.ny, nr * 1.15, nr * 0.85, f.angle, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    else if (currentCallMask === "brain") {
+      // 🤯 Взрыв мозга 3D: лазеры из глаз + 3D-орбита из планет/звёзд вокруг головы
+      ctx.save();
+      // Лазерные лучи из глаз
+      [ { x: f.lx, y: f.ly }, { x: f.rx, y: f.ry } ].forEach(eye => {
+        const beamGrad = ctx.createLinearGradient(eye.x, eye.y, eye.x + f.yaw * 300, h);
+        beamGrad.addColorStop(0, "rgba(254, 44, 85, 0.95)");
+        beamGrad.addColorStop(1, "rgba(37, 244, 238, 0)");
+        ctx.strokeStyle = beamGrad;
+        ctx.lineWidth = Math.max(8, s * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(eye.x, eye.y);
+        ctx.lineTo(eye.x + (eye.x - f.midEyeX) * 2.5, h);
+        ctx.stroke();
+
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(eye.x, eye.y, s * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 3D-орбита вокруг макушки (с учётом глубины Z)
+      const orbitItems = ["🪐", "🚀", "💥", "⭐", "🔥", "💎"];
+      const orbitR = s * 1.15;
+      const centerX = f.fx;
+      const centerY = f.fy - s * 0.25;
+      const rendered = orbitItems.map((ico, idx) => {
+        const a = t * 2.6 + (idx * Math.PI * 2) / orbitItems.length;
+        const z = Math.sin(a); // от -1 (сзади) до +1 (спереди)
+        return {
+          ico,
+          x: centerX + Math.cos(a) * orbitR,
+          y: centerY + z * s * 0.28,
+          scale: 0.7 + (z + 1) * 0.35,
+          z
+        };
+      }).sort((a, b) => a.z - b.z);
+
+      rendered.forEach(item => {
+        ctx.font = `${Math.round(s * 0.38 * item.scale)}px serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(item.ico, item.x, item.y);
+      });
+      ctx.restore();
+    }
+
+    else if (currentCallMask === "sigma") {
+      // 🗿 Сигма 3D: гигантский каменный 3D-подбородок + густые брови + золотая 3D-цепь
+      ctx.save();
+      ctx.translate(f.midEyeX, f.midEyeY);
+      ctx.rotate(f.angle);
+
+      // Суровые 3D-брови
+      ctx.fillStyle = "#18181b";
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.82, -s * 0.28);
+      ctx.lineTo(-s * 0.12, -s * 0.12);
+      ctx.lineTo(-s * 0.16, -s * 0.26);
+      ctx.lineTo(-s * 0.82, -s * 0.42);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(s * 0.82, -s * 0.28);
+      ctx.lineTo(s * 0.12, -s * 0.12);
+      ctx.lineTo(s * 0.16, -s * 0.26);
+      ctx.lineTo(s * 0.82, -s * 0.42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Массивный 3D каменный подбородок Гигачада
+      ctx.save();
+      ctx.translate(f.cx, f.cy - s * 0.08);
+      ctx.rotate(f.angle);
+      const chinW = s * 0.92;
+      const chinH = s * 0.56;
+      const stoneGrad = ctx.createLinearGradient(-chinW * 0.5, 0, chinW * 0.5, chinH);
+      stoneGrad.addColorStop(0, "#d4d4d8");
+      stoneGrad.addColorStop(0.5, "#71717a");
+      stoneGrad.addColorStop(1, "#27272a");
+      ctx.fillStyle = stoneGrad;
+      ctx.strokeStyle = "#3f3f46";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-chinW * 0.58, -chinH * 0.2);
+      ctx.lineTo(-chinW * 0.36, chinH * 0.65);
+      ctx.lineTo(chinW * 0.36, chinH * 0.65);
+      ctx.lineTo(chinW * 0.58, -chinH * 0.2);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Ямочка на подбородке
+      ctx.beginPath();
+      ctx.moveTo(0, chinH * 0.25);
+      ctx.lineTo(0, chinH * 0.58);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function startMaskRenderPipeline(camStream) {
+    stopMaskRenderPipeline();
+
+    rawSourceVideo = document.createElement("video");
+    rawSourceVideo.srcObject = camStream;
+    rawSourceVideo.playsInline = true;
+    rawSourceVideo.muted = true;
+    rawSourceVideo.play().catch(() => {});
+
+    maskCanvas = document.createElement("canvas");
+    maskCanvas.width = 480;
+    maskCanvas.height = 640;
+    maskCtx = maskCanvas.getContext("2d");
+
+    const drawLoop = () => {
+      if (!rawSourceVideo || !maskCtx) return;
+      const vw = rawSourceVideo.videoWidth || 480;
+      const vh = rawSourceVideo.videoHeight || 640;
+      if (maskCanvas.width !== vw || maskCanvas.height !== vh) {
+        maskCanvas.width = vw;
+        maskCanvas.height = vh;
+      }
+
+      maskCtx.save();
+      if (currentFacingMode === "user") {
+        // Зеркалим фронтальную камеру, чтобы маска и движения выглядели естественно
+        maskCtx.translate(vw, 0);
+        maskCtx.scale(-1, 1);
+      }
+      if (rawSourceVideo.readyState >= 2) {
+        maskCtx.drawImage(rawSourceVideo, 0, 0, vw, vh);
+      }
+      maskCtx.restore();
+
+      if (currentCallMask !== "none") {
+        if (faceLandmarkerReady && faceLandmarker && rawSourceVideo.readyState >= 2 && rawSourceVideo.currentTime !== lastVideoTime) {
+          lastVideoTime = rawSourceVideo.currentTime;
+          try {
+            const res = faceLandmarker.detectForVideo(maskCanvas, performance.now());
+            lastFaceLandmarks = (res?.faceLandmarks && res.faceLandmarks[0]) ? res.faceLandmarks[0] : null;
+          } catch (_) {}
+        }
+        render3DMaskOnCanvas(maskCtx, vw, vh);
+      }
+
+      maskRenderRaf = requestAnimationFrame(drawLoop);
+    };
+
+    maskRenderRaf = requestAnimationFrame(drawLoop);
+
+    const canvasStream = maskCanvas.captureStream(30);
+    const outStream = new MediaStream();
+    canvasStream.getVideoTracks().forEach(t => outStream.addTrack(t));
+    camStream.getAudioTracks().forEach(t => outStream.addTrack(t));
+    processedStream = outStream;
+    document.getElementById("local-video").srcObject = processedStream;
+    return processedStream;
+  }
+
+  function stopMaskRenderPipeline() {
+    if (maskRenderRaf) {
+      cancelAnimationFrame(maskRenderRaf);
+      maskRenderRaf = null;
+    }
+    if (rawSourceVideo) {
+      rawSourceVideo.srcObject = null;
+      rawSourceVideo = null;
+    }
+    lastFaceLandmarks = null;
+    lastVideoTime = -1;
+  }
+
+  async function acquireCameraStream(facingMode) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facingMode } },
+        audio: true
+      });
+    } catch (_) {
+      return await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    }
+  }
+
+  window.switchCallCamera = async function() {
+    if (!rawCamStream) return;
+    const nextMode = currentFacingMode === "user" ? "environment" : "user";
+    try {
+      const oldAudioTracks = rawCamStream.getAudioTracks();
+      const newVideoOnly = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: nextMode } },
+        audio: false
+      }).catch(() => navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: nextMode } },
+        audio: false
+      }));
+
+      rawCamStream.getVideoTracks().forEach(t => t.stop());
+      const combinedRaw = new MediaStream([
+        ...newVideoOnly.getVideoTracks(),
+        ...oldAudioTracks
+      ]);
+      rawCamStream = combinedRaw;
+      currentFacingMode = nextMode;
+
+      const updatedOut = startMaskRenderPipeline(rawCamStream);
+      const newVideoTrack = updatedOut.getVideoTracks()[0];
+      if (newVideoTrack) newVideoTrack.enabled = camEnabled;
+
+      if (pc && newVideoTrack) {
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === "video");
+        if (sender) await sender.replaceTrack(newVideoTrack);
+      }
+
+      showToast(nextMode === "environment" ? "Включена основная камера 📷" : "Включена фронтальная камера 🤳");
+    } catch (_) {
+      showToast("Не удалось переключить камеру на этом устройстве");
+    }
+  };
+
+  let activeCallId = null, incomingCallData = null, callSignalUnsub = null, micEnabled = true, camEnabled = true;
   const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 
   function listenIncomingCalls() {
@@ -1930,18 +2552,21 @@
   }
 
   async function setupLocalMedia() {
-    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-    document.getElementById("local-video").srcObject = localStream;
+    currentFacingMode = "user";
+    rawCamStream = await acquireCameraStream(currentFacingMode);
+    const out = startMaskRenderPipeline(rawCamStream);
     micEnabled = true;
     camEnabled = true;
     document.getElementById("btn-toggle-mic").textContent = "🎤";
     document.getElementById("btn-toggle-cam").textContent = "📷";
+    return out;
   }
 
   window.startVideoCallWithActivePeer = async function() {
     if (!activeChatPeer) return;
+    let streamToSend;
     try {
-      await setupLocalMedia();
+      streamToSend = await setupLocalMedia();
     } catch (_) {
       showToast("Нужен доступ к камере и микрофону");
       return;
@@ -1954,7 +2579,7 @@
     document.getElementById("call-controls-incoming").style.display = "none";
 
     pc = new RTCPeerConnection(rtcConfig);
-    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    streamToSend.getTracks().forEach(track => pc.addTrack(track, streamToSend));
     pc.ontrack = (e) => {
       document.getElementById("remote-video").srcObject = e.streams[0];
       document.getElementById("call-status-chip").textContent = `На связи с @${activeChatPeer.name}`;
@@ -1999,8 +2624,9 @@
     incomingCallData = null;
     activeCallId = data.callId;
 
+    let streamToSend;
     try {
-      await setupLocalMedia();
+      streamToSend = await setupLocalMedia();
     } catch (_) {
       showToast("Нет доступа к камере/микрофону");
       rejectIncomingCall();
@@ -2012,7 +2638,7 @@
     document.getElementById("call-status-chip").textContent = `Соединяемся с @${data.callerName}...`;
 
     pc = new RTCPeerConnection(rtcConfig);
-    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    streamToSend.getTracks().forEach(track => pc.addTrack(track, streamToSend));
     pc.ontrack = (e) => {
       document.getElementById("remote-video").srcObject = e.streams[0];
       document.getElementById("call-status-chip").textContent = `На связи с @${data.callerName}`;
@@ -2052,16 +2678,16 @@
   };
 
   window.toggleCallMic = function() {
-    if (!localStream) return;
     micEnabled = !micEnabled;
-    localStream.getAudioTracks().forEach(t => { t.enabled = micEnabled; });
+    if (rawCamStream) rawCamStream.getAudioTracks().forEach(t => { t.enabled = micEnabled; });
+    if (processedStream) processedStream.getAudioTracks().forEach(t => { t.enabled = micEnabled; });
     document.getElementById("btn-toggle-mic").textContent = micEnabled ? "🎤" : "🔇";
   };
 
   window.toggleCallCam = function() {
-    if (!localStream) return;
     camEnabled = !camEnabled;
-    localStream.getVideoTracks().forEach(t => { t.enabled = camEnabled; });
+    if (rawCamStream) rawCamStream.getVideoTracks().forEach(t => { t.enabled = camEnabled; });
+    if (processedStream) processedStream.getVideoTracks().forEach(t => { t.enabled = camEnabled; });
     document.getElementById("btn-toggle-cam").textContent = camEnabled ? "📷" : "🚫";
   };
 
@@ -2074,8 +2700,11 @@
       rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`)).catch(() => {});
     }
     rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+    stopMaskRenderPipeline();
+    selectCallMask("none");
     if (pc) { pc.close(); pc = null; }
-    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    if (rawCamStream) { rawCamStream.getTracks().forEach(t => t.stop()); rawCamStream = null; }
+    if (processedStream) { processedStream.getTracks().forEach(t => t.stop()); processedStream = null; }
     document.getElementById("local-video").srcObject = null;
     document.getElementById("remote-video").srcObject = null;
     document.getElementById("call-overlay").classList.remove("active");
