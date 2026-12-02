@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТикТак — Лента видео и мемов</title>
+  <title>ТикТак — Лента, чаты и звонки</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; height: 100dvh; display: flex; justify-content: center; align-items: center; }
@@ -67,7 +67,7 @@
     .double-tap-heart { position: absolute; font-size: 84px; z-index: 25; pointer-events: none; animation: popHeart 0.7s ease-out forwards; }
     @keyframes popHeart { 0% { transform: translate(-50%,-50%) scale(0.3); opacity: 1; } 50% { transform: translate(-50%,-50%) scale(1.2); opacity: 1; } 100% { transform: translate(-50%,-80%) scale(1); opacity: 0; } }
     .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 62px; background: #09090b; border-top: 1px solid #27272a; display: flex; justify-content: space-around; align-items: center; z-index: 40; }
-    .nav-btn { background: none; border: none; color: #71717a; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; cursor: pointer; }
+    .nav-btn { background: none; border: none; color: #71717a; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; cursor: pointer; position: relative; }
     .nav-btn.active { color: #fff; }
     .nav-btn span.ico { font-size: 20px; }
     .create-btn { width: 44px; height: 30px; border-radius: 8px; background: #fff; color: #000; font-size: 22px; font-weight: 900; border: none; cursor: pointer; box-shadow: -3px 0 0 #25f4ee, 3px 0 0 #fe2c55; display: flex; align-items: center; justify-content: center; }
@@ -86,7 +86,7 @@
     .file-tile-ico { font-size: 22px; }
     .file-tile-label { font-size: 12px; font-weight: 700; color: #e4e4e7; }
     .file-tile-sub { font-size: 10px; color: #71717a; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .segmented-control { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #09090b; padding: 4px; border-radius: 12px; border: 1px solid #27272a; margin-bottom: 12px; }
+    .segmented-control { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: #09090b; padding: 4px; border-radius: 12px; border: 1px solid #27272a; margin-bottom: 12px; }
     .two-col-control { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #09090b; padding: 4px; border-radius: 12px; border: 1px solid #27272a; margin-bottom: 12px; }
     .seg-btn { background: none; border: none; color: #a1a1aa; font-size: 11px; font-weight: 700; padding: 9px 6px; border-radius: 9px; cursor: pointer; }
     .seg-btn.active { background: #27272a; color: #fff; }
@@ -113,10 +113,36 @@
     .comment-form button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 0 16px; font-weight: 800; cursor: pointer; }
     .grid-posts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
     .grid-item { aspect-ratio: 9 / 14; background: #27272a; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; cursor: pointer; }
-    .grid-item img, .grid-item video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.78; }
+    .grid-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.78; }
     .grid-item-content { position: relative; z-index: 2; font-size: 11px; font-weight: 700; text-shadow: 0 1px 4px #000; }
     .grid-delete-btn { position: absolute; top: 5px; right: 5px; z-index: 5; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(239,68,68,0.85); color: #fff; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 90; box-shadow: 0 6px 20px rgba(0,0,0,0.5); display: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+    .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 95; box-shadow: 0 6px 20px rgba(0,0,0,0.5); display: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ЧАТЫ */
+    .chat-layout { flex: 1; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+    .chat-top { padding: 14px 16px; border-bottom: 1px solid #27272a; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #111115; }
+    .chat-thread-list { flex: 1; overflow-y: auto; padding: 12px 14px 82px; display: flex; flex-direction: column; gap: 8px; }
+    .chat-peer-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #141417; border: 1px solid #27272a; border-radius: 14px; cursor: pointer; }
+    .chat-peer-row.active { border-color: #fe2c55; background: #1d151c; }
+    .msg-bubble { max-width: 78%; padding: 9px 12px; border-radius: 14px; font-size: 13px; line-height: 1.35; word-break: break-word; }
+    .msg-mine { align-self: flex-end; background: linear-gradient(90deg, #fe2c55, #ff5e3a); color: #fff; border-bottom-right-radius: 4px; }
+    .msg-theirs { align-self: flex-start; background: #27272a; color: #fff; border-bottom-left-radius: 4px; }
+    .msg-meta { font-size: 10px; opacity: 0.72; margin-top: 3px; }
+    .chat-input-bar { padding: 10px 12px 72px; border-top: 1px solid #27272a; background: #111115; display: flex; gap: 8px; align-items: center; }
+    .chat-input-bar input { flex: 1; background: #09090b; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; color: #fff; font-size: 14px; }
+    .chat-input-bar button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 10px 16px; font-weight: 800; cursor: pointer; }
+
+    /* ВИДЕОЗВОНОК */
+    .call-overlay { position: fixed; inset: 0; z-index: 120; background: #09090b; display: none; flex-direction: column; justify-content: space-between; padding: 18px; }
+    .call-overlay.active { display: flex; }
+    .call-videos { position: relative; flex: 1; border-radius: 20px; overflow: hidden; background: #141417; border: 1px solid #27272a; display: flex; align-items: center; justify-content: center; }
+    #remote-video { width: 100%; height: 100%; object-fit: cover; }
+    #local-video { position: absolute; right: 14px; bottom: 14px; width: 104px; height: 148px; border-radius: 14px; object-fit: cover; border: 2px solid #fff; background: #000; z-index: 3; }
+    .call-status-chip { position: absolute; top: 14px; left: 14px; z-index: 4; background: rgba(0,0,0,0.65); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .call-controls { display: flex; justify-content: center; gap: 14px; padding-top: 16px; }
+    .call-btn { width: 52px; height: 52px; border-radius: 50%; border: none; font-size: 20px; cursor: pointer; color: #fff; background: #27272a; display: flex; align-items: center; justify-content: center; }
+    .call-btn.hangup { background: #ef4444; width: 62px; border-radius: 999px; }
+    .call-btn.accept { background: #22c55e; }
   </style>
 </head>
 <body>
@@ -133,7 +159,7 @@
       <div class="top-left-group">
         <div class="status-pill">
           <span id="status-dot" class="status-dot"></span>
-          <span id="status-text">Подключение...</span>
+          <span id="status-text">Запуск...</span>
         </div>
         <button id="global-sound-btn" class="pill-btn" onclick="toggleGlobalSound()">🔇 Звук</button>
       </div>
@@ -164,10 +190,27 @@
       <h2 style="margin-bottom: 10px;">Поиск и авторы</h2>
       <input type="text" id="search-input" class="input-field" placeholder="Поиск по нику, заголовку или описанию..." oninput="renderDiscover()" />
       <div id="users-list-box" class="card-box">
-        <div style="font-weight:800; margin-bottom:10px;">Реальные авторы в сети</div>
+        <div style="font-weight:800; margin-bottom:10px;">Авторы в сети</div>
         <div id="real-authors-list"></div>
       </div>
       <div id="discover-grid" class="grid-posts"></div>
+    </div>
+  </div>
+
+  <div id="screen-chats" class="screen">
+    <div class="chat-layout">
+      <div class="chat-top">
+        <div id="chat-header-info" style="font-weight:800; font-size:14px;">💬 Чаты</div>
+        <div style="display:flex; gap:6px;">
+          <button id="chat-back-btn" class="secondary-btn" style="display:none; padding:5px 10px; font-size:12px;" onclick="backToPeerList()">Список</button>
+          <button id="chat-call-btn" class="secondary-btn" style="display:none; padding:5px 10px; font-size:12px; background:#22c55e; border:none;" onclick="startVideoCallWithActivePeer()">📹 Звонок</button>
+        </div>
+      </div>
+      <div id="chat-body" class="chat-thread-list"></div>
+      <div id="chat-input-bar" class="chat-input-bar" style="display:none;">
+        <input type="text" id="chat-msg-input" placeholder="Написать сообщение..." onkeydown="if(event.key==='Enter') sendChatMessage()" />
+        <button onclick="sendChatMessage()">➤</button>
+      </div>
     </div>
   </div>
 
@@ -221,10 +264,10 @@
       </div>
 
       <div class="card-box" id="trim-box">
-        <div class="section-title">🎞️ Фрагмент и качество видео + звука</div>
+        <div class="section-title">🎞️ Фрагмент и качество видео</div>
 
         <div id="trim-banner" class="limit-banner">
-          Прямой режим сохраняет оригинал и чистый звук. При выборе качества похуже урезаются и картинка, и звук пропорционально.
+          Прямой режим сохраняет оригинал. При выборе качества ниже видео перекодируется по ступени и всё равно выпускается без неонового фона.
         </div>
 
         <div class="slider-group">
@@ -245,26 +288,27 @@
 
         <div class="slider-group" style="margin-bottom:0;">
           <div class="slider-header">
-            <span>Ступень качества (картинка + звук)</span>
+            <span>Ступень качества видео</span>
             <span id="trim-qual-val">Оригинал</span>
           </div>
           <select id="trim-qual" class="select-field" style="margin-bottom:0;" onchange="onTrimChange()">
-            <option value="direct" selected>0. Прямой — оригинал (качество и звук как есть)</option>
-            <option value="ultra">1. Чёткое — 320px, 15fps, звук 48k</option>
-            <option value="high">2. Высокое — 240px, 12fps, звук 24k</option>
-            <option value="good">3. Нормальное — 180px, 10fps, звук 16k</option>
-            <option value="low">4. Слабое — 84px, 5fps, звук 10k (2.4kHz)</option>
-            <option value="abysmal">5. Самое ужаснейшее — 40px, 3fps, звук 8k (1.1kHz)</option>
+            <option value="direct" selected>0. Прямой — оригинал как есть</option>
+            <option value="ultra">1. Чёткое — 320px, 15fps</option>
+            <option value="high">2. Высокое — 240px, 12fps</option>
+            <option value="good">3. Нормальное — 180px, 10fps</option>
+            <option value="low">4. Слабое — 84px, 5fps</option>
+            <option value="abysmal">5. Самое ужаснейшее — 40px, 3fps</option>
           </select>
         </div>
       </div>
 
       <div class="card-box">
-        <div class="section-title">2. Настройка звука</div>
+        <div class="section-title">2. Звук (из видео + свой аудиофайл)</div>
 
         <div class="segmented-control">
-          <button type="button" class="seg-btn active" id="smode-original" onclick="setStudioSoundMode('original')">🔊 Звук видео</button>
-          <button type="button" class="seg-btn" id="smode-music" onclick="setStudioSoundMode('music')">🎵 Своя музыка</button>
+          <button type="button" class="seg-btn active" id="smode-mix" onclick="setStudioSoundMode('mix')">🎛️ Видео + аудиофайл</button>
+          <button type="button" class="seg-btn" id="smode-original" onclick="setStudioSoundMode('original')">🔊 Только видео</button>
+          <button type="button" class="seg-btn" id="smode-music" onclick="setStudioSoundMode('music')">🎵 Только аудиофайл</button>
           <button type="button" class="seg-btn" id="smode-muted" onclick="setStudioSoundMode('muted')">🔇 Без звука</button>
         </div>
 
@@ -278,19 +322,19 @@
           </div>
         </div>
 
-        <div id="music-settings-box" style="display:none;">
+        <div id="music-settings-box">
           <label class="file-tile" id="tile-audio" style="margin-bottom:10px; flex-direction:row; justify-content:center; gap:10px;">
             <input type="file" id="post-audio" accept="audio/*" onchange="onStudioMediaChange()" />
             <span class="file-tile-ico">🎧</span>
             <div style="text-align:left;">
-              <div class="file-tile-label">Загрузить свою музыку / звук</div>
+              <div class="file-tile-label">Добавить свой аудиофайл</div>
               <div class="file-tile-sub" id="audio-file-name">MP3 / WAV / M4A / OGG</div>
             </div>
           </label>
 
           <div class="slider-group" style="margin-bottom:0;">
             <div class="slider-header">
-              <span>Громкость добавленной музыки</span>
+              <span>Громкость аудиофайла</span>
               <span id="music-vol-val">75%</span>
             </div>
             <input type="range" id="music-volume" min="0" max="100" value="75" oninput="onVolumeChange()" />
@@ -304,7 +348,7 @@
           <input type="text" id="post-emoji" class="input-field" style="width:68px; text-align:center; margin:0;" value="🎬" maxlength="4" oninput="updateStudioPreview()" />
           <input type="text" id="post-title" class="input-field" style="flex:1; margin:0;" placeholder="Заголовок ролика..." oninput="updateStudioPreview()" />
         </div>
-        <label style="font-size:12px; color:#a1a1aa;">Описание видео (хэштеги, детали, контекст)</label>
+        <label style="font-size:12px; color:#a1a1aa;">Описание видео</label>
         <textarea id="post-description" class="textarea-field" style="margin-bottom:0;" maxlength="500" placeholder="Напиши описание ролика..."></textarea>
       </div>
 
@@ -342,8 +386,9 @@
           </div>
         </div>
 
-        <div id="other-profile-controls" style="display:none;">
-          <button id="profile-follow-btn" class="primary-btn" onclick="toggleFollowViewedUser()">Подписаться</button>
+        <div id="other-profile-controls" style="display:none; display:flex; gap:8px;">
+          <button id="profile-follow-btn" class="primary-btn" style="flex:1;" onclick="toggleFollowViewedUser()">Подписаться</button>
+          <button class="secondary-btn" style="padding:0 14px;" onclick="openChatWithViewedUser()">💬 Чат</button>
         </div>
       </div>
 
@@ -366,10 +411,28 @@
     </div>
   </div>
 
+  <div id="call-overlay" class="call-overlay">
+    <div class="call-videos">
+      <div id="call-status-chip" class="call-status-chip">Соединение...</div>
+      <video id="remote-video" autoplay playsinline></video>
+      <video id="local-video" autoplay playsinline muted></video>
+    </div>
+    <div class="call-controls" id="call-controls-active">
+      <button class="call-btn" id="btn-toggle-mic" onclick="toggleCallMic()">🎤</button>
+      <button class="call-btn" id="btn-toggle-cam" onclick="toggleCallCam()">📷</button>
+      <button class="call-btn hangup" onclick="hangupVideoCall()">📵</button>
+    </div>
+    <div class="call-controls" id="call-controls-incoming" style="display:none;">
+      <button class="call-btn accept" onclick="acceptIncomingCall()">📞</button>
+      <button class="call-btn hangup" onclick="rejectIncomingCall()">✕</button>
+    </div>
+  </div>
+
   <div class="bottom-nav">
     <button class="nav-btn active" id="nav-feed" onclick="switchScreen('feed')"><span class="ico">🏠</span>Главная</button>
     <button class="nav-btn" id="nav-discover" onclick="switchScreen('discover')"><span class="ico">🔍</span>Друзья</button>
     <button class="create-btn" onclick="switchScreen('create')">+</button>
+    <button class="nav-btn" id="nav-chats" onclick="switchScreen('chats')"><span class="ico">💬</span>Чаты</button>
     <button class="nav-btn" id="nav-profile" onclick="openMyProfile()"><span class="ico">👤</span>Профиль</button>
   </div>
 </div>
@@ -406,11 +469,11 @@
 
   const QUALITY_SCALE = {
     direct:  { id: "direct",  label: "Прямой (оригинал)", short: "Оригинал" },
-    ultra:   { id: "ultra",   label: "Чёткое (320px, 48k)", short: "Чёткое", w: 320, fps: 15, vBits: 280000, aBits: 48000, filterHz: 14000, drive: 1.0, smooth: true },
-    high:    { id: "high",    label: "Высокое (240px, 24k)", short: "Высокое", w: 240, fps: 12, vBits: 170000, aBits: 24000, filterHz: 6000,  drive: 1.15, smooth: true },
-    good:    { id: "good",    label: "Нормальное (180px, 16k)", short: "Нормальное", w: 180, fps: 10, vBits: 110000, aBits: 16000, filterHz: 3400,  drive: 1.35, smooth: true },
-    low:     { id: "low",     label: "Слабое (84px, 10k, 2.4kHz)", short: "Слабое", w: 84, fps: 5, vBits: 38000, aBits: 10000, filterHz: 2400, drive: 1.75, smooth: false },
-    abysmal: { id: "abysmal", label: "Самое ужаснейшее (40px, 8k, 1.1kHz)", short: "Ужаснейшее", w: 40, fps: 3, vBits: 18000, aBits: 8000, filterHz: 1100, drive: 2.4, smooth: false }
+    ultra:   { id: "ultra",   label: "Чёткое (320px, 15fps)", short: "Чёткое", w: 320, fps: 15, vBits: 280000, smooth: true },
+    high:    { id: "high",    label: "Высокое (240px, 12fps)", short: "Высокое", w: 240, fps: 12, vBits: 170000, smooth: true },
+    good:    { id: "good",    label: "Нормальное (180px, 10fps)", short: "Нормальное", w: 180, fps: 10, vBits: 110000, smooth: true },
+    low:     { id: "low",     label: "Слабое (84px, 5fps)", short: "Слабое", w: 84, fps: 5, vBits: 38000, smooth: false },
+    abysmal: { id: "abysmal", label: "Самое ужаснейшее (40px, 3fps)", short: "Ужаснейшее", w: 40, fps: 3, vBits: 18000, smooth: false }
   };
 
   function openMediaDB() {
@@ -551,50 +614,33 @@
   async function uploadFileInIndependentChunks(file, postId, onProgress) {
     const totalChunks = Math.max(1, Math.ceil(file.size / RAW_CHUNK_BYTES));
     let uploaded = 0;
-
     for (let i = 0; i < totalChunks; i++) {
-      const start = i * RAW_CHUNK_BYTES;
-      const end = Math.min(file.size, start + RAW_CHUNK_BYTES);
-      const sliceBlob = file.slice(start, end);
+      const sliceBlob = file.slice(i * RAW_CHUNK_BYTES, Math.min(file.size, (i + 1) * RAW_CHUNK_BYTES));
       const dataUrl = await blobToDataUrl(sliceBlob);
       const base64Only = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
       if (!base64Only) break;
-
       if (onProgress) onProgress(`Отправка куска ${i + 1}/${totalChunks}...`);
       const ok = await uploadSingleByteChunk(postId, i, base64Only);
       if (!ok) break;
       uploaded++;
     }
-
     return { uploaded, totalChunks };
   }
 
-  function makeLoFiCurve(driveAmount) {
-    const k = Math.max(1, (driveAmount - 1) * 45);
-    const samples = 256;
-    const curve = new Float32Array(samples);
-    for (let i = 0; i < samples; i++) {
-      const x = (i * 2) / samples - 1;
-      curve[i] = k > 0 ? ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x)) : x;
-    }
-    return curve;
-  }
-
-  // Надёжный проход кодирования: при includeAudioGraph=true пробуем деградировать звук, при includeAudioGraph=false — чистый canvas-поток (чтобы видео никогда не становилось пустым экраном)
-  function encodeSingleStreamPass(file, startSec, durSec, qualKey, includeAudioGraph, volRatio) {
+  // Надёжное сжатие видео по ступени качества: всегда возвращает blob (или null), не ломает публикацию и не даёт пустой неоновый экран
+  function encodeVideoFramesPass(file, startSec, durSec, qualKey) {
     return new Promise((resolve) => {
       try {
-        if (typeof MediaRecorder === "undefined") { resolve({ blob: null, hasAudio: false }); return; }
+        if (typeof MediaRecorder === "undefined") { resolve(null); return; }
         const q = QUALITY_SCALE[qualKey] || QUALITY_SCALE.good;
         const url = URL.createObjectURL(file);
         const vid = document.createElement("video");
         vid.src = url;
         vid.playsInline = true;
+        vid.muted = true;
         vid.preload = "auto";
-        vid.muted = !includeAudioGraph;
-        vid.volume = includeAudioGraph ? Math.max(0.15, Math.min(1, volRatio)) : 0;
 
-        vid.onloadedmetadata = async () => {
+        vid.onloadedmetadata = () => {
           const totalD = (Number.isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (startSec + durSec);
           const safeStart = Math.min(Math.max(0, startSec), Math.max(0, totalD - 0.5));
           const safeDur = Math.max(0.5, Math.min(durSec, Math.max(0.5, totalD - safeStart)));
@@ -609,61 +655,14 @@
           ctx.imageSmoothingEnabled = Boolean(q.smooth);
 
           const stream = canvas.captureStream(q.fps);
-          let audioCtx = null;
-          let audioAttached = false;
-
-          if (includeAudioGraph) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) {
-              try {
-                audioCtx = new AudioCtx();
-                if (audioCtx.state === "suspended") await audioCtx.resume().catch(() => {});
-                const srcNode = audioCtx.createMediaElementSource(vid);
-                const filter = audioCtx.createBiquadFilter();
-                filter.type = "lowpass";
-                filter.frequency.value = q.filterHz || 4000;
-
-                const shaper = audioCtx.createWaveShaper();
-                shaper.curve = makeLoFiCurve(q.drive || 1);
-                shaper.oversample = "none";
-
-                const gain = audioCtx.createGain();
-                gain.gain.value = Math.max(0.1, Math.min(1, volRatio));
-
-                const dest = audioCtx.createMediaStreamDestination();
-                srcNode.connect(filter);
-                filter.connect(shaper);
-                shaper.connect(gain);
-                gain.connect(dest);
-
-                const tracks = dest.stream.getAudioTracks();
-                tracks.forEach(t => stream.addTrack(t));
-                audioAttached = tracks.length > 0;
-              } catch (_) {
-                audioAttached = false;
-              }
-            }
-          }
-
-          const mimeCandidates = audioAttached
-            ? ["video/webm;codecs=vp8,opus", "video/webm", ""]
-            : ["video/webm;codecs=vp8", "video/webm", ""];
+          const mimeCandidates = ["video/webm;codecs=vp8", "video/webm", ""];
           const mime = mimeCandidates.find(m => !m || MediaRecorder.isTypeSupported(m)) || "";
 
-          const opts = { videoBitsPerSecond: q.vBits };
-          if (audioAttached && q.aBits) opts.audioBitsPerSecond = q.aBits;
-          if (mime) opts.mimeType = mime;
-
           let rec;
-          try { rec = new MediaRecorder(stream, opts); }
+          try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: q.vBits } : { videoBitsPerSecond: q.vBits }); }
           catch (_) {
             try { rec = new MediaRecorder(stream); }
-            catch (__) {
-              if (audioCtx) audioCtx.close().catch(() => {});
-              URL.revokeObjectURL(url);
-              resolve({ blob: null, hasAudio: false });
-              return;
-            }
+            catch (__) { URL.revokeObjectURL(url); resolve(null); return; }
           }
 
           const chunks = [];
@@ -681,24 +680,20 @@
               try { rec.requestData(); } catch (_) {}
               try { rec.stop(); } catch (_) {}
             }
-            setTimeout(() => { if (audioCtx) audioCtx.close().catch(() => {}); }, 120);
           };
 
           rec.onstop = () => {
             clearTimeout(timer);
             URL.revokeObjectURL(url);
             const blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
-            resolve({ blob: blob.size > 0 ? blob : null, hasAudio: audioAttached && blob.size > 0 });
+            resolve(blob.size > 0 ? blob : null);
           };
 
           const drawFrame = () => {
             if (done) return;
             try { ctx.drawImage(vid, 0, 0, w, h); } catch (_) {}
-            if (vid.ended || (vid.currentTime - safeStart) >= safeDur) {
-              finish();
-            } else {
-              requestAnimationFrame(drawFrame);
-            }
+            if (vid.ended || (vid.currentTime - safeStart) >= safeDur) finish();
+            else requestAnimationFrame(drawFrame);
           };
 
           const begin = () => {
@@ -717,21 +712,9 @@
           }
         };
 
-        vid.onerror = () => { URL.revokeObjectURL(url); resolve({ blob: null, hasAudio: false }); };
-      } catch (_) { resolve({ blob: null, hasAudio: false }); }
+        vid.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      } catch (_) { resolve(null); }
     });
-  }
-
-  async function encodeDegradedVideoSmart(file, startSec, durSec, qualKey, wantAudio, volRatio) {
-    if (wantAudio) {
-      const withAudio = await encodeSingleStreamPass(file, startSec, durSec, qualKey, true, volRatio);
-      if (withAudio.blob && withAudio.blob.size > 0) {
-        return { blob: withAudio.blob, hasAudio: withAudio.hasAudio };
-      }
-    }
-    // Фоллбек без AudioContext, чтобы видео гарантированно записалось и не превратилось в неоновый экран
-    const videoOnly = await encodeSingleStreamPass(file, startSec, durSec, qualKey, false, 0);
-    return { blob: videoOnly.blob, hasAudio: false };
   }
 
   async function preparePhotoForPublish(file, mode) {
@@ -871,7 +854,7 @@
 
   let cloudMode = "connecting", realPosts = [], generatedPosts = [], usersMap = {}, feedMode = "foryou", activeCommentPostId = null, viewedUserId = localProfile.uid, profileViewerPosts = null;
   let likedPosts = new Set(JSON.parse(localStorage.getItem("tiktak_likes") || "[]"));
-  let globalSoundEnabled = false, activeAudioEl = null, currentVisiblePostId = null, isCurrentVideoPaused = false, tapTimeout = null, studioSoundMode = "original";
+  let globalSoundEnabled = false, activeAudioEl = null, currentVisiblePostId = null, isCurrentVideoPaused = false, tapTimeout = null, studioSoundMode = "mix";
   let clipWindowTimer = null;
 
   const THEMES = {
@@ -888,7 +871,7 @@
     { emoji: "☕", title: "Утро начинается не с кофе", description: "А с попытки понять, какой сегодня день недели.", author: "СонныйЕнот", theme: "ocean" },
     { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", description: "Сказал он в 23:30. На часах уже 04:15.", author: "ProGamer", theme: "neon" },
     { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", description: "Сегодня доедаем всё, что осталось в холодильнике.", author: "ЛюбительПиццы", theme: "fire" },
-    { emoji: "🚀", title: "Прямой оригинал и лоу-фай по ступеням", description: "Хочешь чётко — выкладывай как есть; хочешь лоу-фай — урезаем всё вместе.", author: "WebMaster", theme: "neon" }
+    { emoji: "🚀", title: "Видео + свой звук, быстрая лента и чаты", description: "Всё работает без лишних тормозов при старте.", author: "WebMaster", theme: "neon" }
   ];
 
   function showToast(msg) {
@@ -939,8 +922,8 @@
     if (banner) {
       banner.className = "limit-banner";
       banner.textContent = q.id === "direct"
-        ? `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • Оригинальное качество и чистый звук.`
-        : `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • ${q.label} (картинка и звук урезаются вместе).`;
+        ? `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • Оригинал без перекодирования.`
+        : `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • ${q.label} (картинка сжимается и всегда выводится).`;
     }
   };
 
@@ -978,11 +961,15 @@
 
   window.setStudioSoundMode = function(mode) {
     studioSoundMode = mode;
+    document.getElementById("smode-mix").classList.toggle("active", mode === "mix");
     document.getElementById("smode-original").classList.toggle("active", mode === "original");
     document.getElementById("smode-music").classList.toggle("active", mode === "music");
     document.getElementById("smode-muted").classList.toggle("active", mode === "muted");
-    document.getElementById("original-vol-box").style.display = mode === "muted" ? "none" : "block";
-    document.getElementById("music-settings-box").style.display = mode === "music" ? "block" : "none";
+
+    const showVideoVol = mode === "mix" || mode === "original";
+    const showMusicBox = mode === "mix" || mode === "music";
+    document.getElementById("original-vol-box").style.display = showVideoVol ? "block" : "none";
+    document.getElementById("music-settings-box").style.display = showMusicBox ? "block" : "none";
     updateStudioPreview();
   };
 
@@ -1044,7 +1031,7 @@
     setPhotoQuality("perfect");
     prepareTrimForFile(null);
     onVolumeChange();
-    setStudioSoundMode("original");
+    setStudioSoundMode("mix");
     onStudioMediaChange();
   };
 
@@ -1103,6 +1090,40 @@
     }
   }
 
+  // Ленивая подгрузка медиа для активной карточки (чтобы не грузить всё сразу при старте)
+  async function ensurePostMediaLoaded(post) {
+    if (!post) return;
+    if (post._resolvedVideoUrl) {
+      // уже загружено
+    } else if (post.videoData) {
+      post._resolvedVideoUrl = post.videoData;
+    } else if (post.hasRawChunks && post.id) {
+      const assembledBlob = await loadByteChunksAndAssembleBlob(post.id, post.chunkCount || 0, post.videoMime || "video/webm");
+      if (assembledBlob && assembledBlob.size > 0) {
+        post._resolvedVideoUrl = URL.createObjectURL(assembledBlob);
+        post._isLocalOnlyVideo = false;
+      } else if (post.localVideoKey) {
+        const locUrl = await getLocalMediaUrl(post.localVideoKey);
+        post._resolvedVideoUrl = locUrl;
+        post._isLocalOnlyVideo = Boolean(locUrl);
+      }
+    } else if (post.localVideoKey) {
+      const locUrl = await getLocalMediaUrl(post.localVideoKey);
+      post._resolvedVideoUrl = locUrl;
+      post._isLocalOnlyVideo = Boolean(locUrl);
+    }
+
+    if (!post._resolvedImageUrl) {
+      if (post.imageData) post._resolvedImageUrl = post.imageData;
+      else if (post.localImageKey) post._resolvedImageUrl = await getLocalMediaUrl(post.localImageKey);
+    }
+
+    if (!post._resolvedAudioUrl) {
+      if (post.audioData) post._resolvedAudioUrl = post.audioData;
+      else if (post.localAudioKey) post._resolvedAudioUrl = await getLocalMediaUrl(post.localAudioKey);
+    }
+  }
+
   async function applyMediaPlaybackForVisibleCard() {
     stopAllMediaAudio();
     if (isPublishingNow) return;
@@ -1114,22 +1135,38 @@
     const cardEl = currentVisiblePostId ? document.querySelector(`.video-card[data-post-id="${currentVisiblePostId}"]`) : null;
     if (!post || !cardEl) return;
 
-    const videoEl = cardEl.querySelector("video");
+    const hadVideoUrl = Boolean(post._resolvedVideoUrl || post.videoData);
+    await ensurePostMediaLoaded(post);
+
+    let videoEl = cardEl.querySelector("video.video-media");
+    if (!hadVideoUrl && post._resolvedVideoUrl && !videoEl) {
+      videoEl = document.createElement("video");
+      videoEl.className = "video-media";
+      videoEl.src = post._resolvedVideoUrl;
+      videoEl.playsInline = true;
+      videoEl.muted = true;
+      videoEl.autoplay = true;
+      videoEl.preload = "auto";
+      cardEl.prepend(videoEl);
+      const memeOv = cardEl.querySelector(".meme-overlay");
+      if (memeOv) memeOv.remove();
+    } else if (videoEl && !videoEl.src && post._resolvedVideoUrl) {
+      videoEl.src = post._resolvedVideoUrl;
+    }
+
     const soundMode = post.soundMode || "original";
     const isMutedByPost = soundMode === "muted";
     const videoVol = typeof post.videoVolume === "number" ? post.videoVolume / 100 : 1;
     const musicVol = typeof post.musicVolume === "number" ? post.musicVolume / 100 : 0.75;
     const shouldPlayAudio = !isMutedByPost && globalSoundEnabled;
 
-    let audioSrc = post.audioData || "";
-    if (!audioSrc && post.localAudioKey) audioSrc = await getLocalMediaUrl(post.localAudioKey);
-
     if (videoEl) {
-      const playVideoSound = shouldPlayAudio && soundMode === "original" && videoVol > 0;
+      const playVideoSound = shouldPlayAudio && (soundMode === "original" || soundMode === "mix") && videoVol > 0;
       attachSmoothClipRange(videoEl, post.trimStart, post.trimDuration, playVideoSound, videoVol);
     }
 
-    if (!isMutedByPost && globalSoundEnabled && audioSrc && musicVol > 0) {
+    const audioSrc = post._resolvedAudioUrl || post.audioData || "";
+    if (shouldPlayAudio && (soundMode === "music" || soundMode === "mix") && audioSrc && musicVol > 0) {
       activeAudioEl = new Audio(audioSrc);
       activeAudioEl.volume = Math.max(0, Math.min(1, musicVol));
       activeAudioEl.loop = true;
@@ -1141,7 +1178,7 @@
     if (postId !== currentVisiblePostId) return;
     const cardEl = document.querySelector(`.video-card[data-post-id="${postId}"]`);
     if (!cardEl) return;
-    const videoEl = cardEl.querySelector("video");
+    const videoEl = cardEl.querySelector("video.video-media");
 
     isCurrentVideoPaused = !isCurrentVideoPaused;
     cardEl.classList.toggle("paused", isCurrentVideoPaused);
@@ -1191,56 +1228,36 @@
     }
   }
 
-  async function hydrateMediaForPosts(posts) {
-    for (const p of posts) {
-      if (p.videoData) {
-        p._resolvedVideoUrl = p.videoData;
-        p._isLocalOnlyVideo = false;
-      } else if (p.hasRawChunks && p.id) {
-        const assembledBlob = await loadByteChunksAndAssembleBlob(p.id, p.chunkCount || 0, p.videoMime || "video/webm");
-        if (assembledBlob && assembledBlob.size > 0) {
-          p._resolvedVideoUrl = URL.createObjectURL(assembledBlob);
-          p._isLocalOnlyVideo = false;
-        } else if (p.localVideoKey) {
-          const locUrl = await getLocalMediaUrl(p.localVideoKey);
-          p._resolvedVideoUrl = locUrl;
-          p._isLocalOnlyVideo = Boolean(locUrl);
-        } else {
-          p._resolvedVideoUrl = "";
-          p._isLocalOnlyVideo = false;
-        }
-      } else if (p.localVideoKey) {
-        const locUrl = await getLocalMediaUrl(p.localVideoKey);
-        p._resolvedVideoUrl = locUrl;
-        p._isLocalOnlyVideo = Boolean(locUrl);
-      } else {
-        p._resolvedVideoUrl = "";
-        p._isLocalOnlyVideo = false;
-      }
-
-      if (p.imageData) { p._resolvedImageUrl = p.imageData; }
-      else if (p.localImageKey) { p._resolvedImageUrl = await getLocalMediaUrl(p.localImageKey); }
-      else { p._resolvedImageUrl = ""; }
-    }
-    return posts;
+  // Лёгкая гидратация: не качаем rawChunks и IndexedDB для всех роликов сразу, чтобы старт был быстрым
+  function hydrateLightMetaForPosts(posts) {
+    return posts.map(p => ({
+      ...p,
+      _resolvedVideoUrl: p._resolvedVideoUrl || p.videoData || "",
+      _resolvedImageUrl: p._resolvedImageUrl || p.imageData || "",
+      _resolvedAudioUrl: p._resolvedAudioUrl || p.audioData || "",
+      _isLocalOnlyVideo: Boolean(p._isLocalOnlyVideo || (!p.videoData && !p.hasRawChunks && p.localVideoKey))
+    }));
   }
 
-  async function initCloud() {
-    try { await signInAnonymously(auth); } catch (_) {}
+  // Не блокируем старт на signInAnonymously — сразу читаем базу и показываем ленту
+  function initCloud() {
+    setCloudStatus("connecting", "Подключаем ленту...");
+    signInAnonymously(auth).catch(() => {});
     onAuthStateChanged(auth, (user) => {
       if (user && !localProfile.uid.startsWith("firebase_")) {
         localProfile.uid = "firebase_" + user.uid;
         localStorage.setItem("tiktak_user", JSON.stringify(localProfile));
       }
       syncUserProfileToCloud();
+      listenIncomingCalls();
     });
 
     try {
       const q = query(collection(db, "tiktak_posts"), orderBy("createdAt", "desc"));
-      onSnapshot(q, async (snap) => {
+      onSnapshot(q, (snap) => {
         const rawItems = snap.docs.map(d => ({ id: d.id, isReal: true, ...d.data() }));
         detectActivityFromCloudPosts(rawItems);
-        const hydrated = await hydrateMediaForPosts(rawItems);
+        const hydrated = hydrateLightMetaForPosts(rawItems);
         const localOnlyPosts = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
         realPosts = [...localOnlyPosts, ...hydrated];
         setCloudStatus("firestore", `Онлайн • Роликов: ${realPosts.length}`);
@@ -1252,16 +1269,17 @@
       onSnapshot(collection(db, "tiktak_users"), (snap) => {
         snap.docs.forEach(d => { usersMap[d.id] = d.data(); });
         renderDiscover();
+        if (document.getElementById("screen-chats").classList.contains("active")) renderChatsScreen();
       });
     } catch (_) { initRealtimeFallback(); }
   }
 
   function initRealtimeFallback() {
-    rtdbOnValue(rtdbRef(rtdb, "tiktak_posts"), async (snap) => {
+    rtdbOnValue(rtdbRef(rtdb, "tiktak_posts"), (snap) => {
       const val = snap.val() || {};
       const items = Object.entries(val).map(([id, data]) => ({ id, isReal: true, ...data })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       detectActivityFromCloudPosts(items);
-      const hydrated = await hydrateMediaForPosts(items);
+      const hydrated = hydrateLightMetaForPosts(items);
       const localOnlyPosts = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
       realPosts = [...localOnlyPosts, ...hydrated];
       setCloudStatus("rtdb", `Онлайн (RTDB) • Роликов: ${realPosts.length}`);
@@ -1269,7 +1287,11 @@
       renderDiscover();
     }, () => setCloudStatus("offline", "Локальный режим"));
 
-    rtdbOnValue(rtdbRef(rtdb, "tiktak_users"), (snap) => { usersMap = snap.val() || {}; renderDiscover(); });
+    rtdbOnValue(rtdbRef(rtdb, "tiktak_users"), (snap) => {
+      usersMap = snap.val() || {};
+      renderDiscover();
+      if (document.getElementById("screen-chats").classList.contains("active")) renderChatsScreen();
+    });
   }
 
   async function syncUserProfileToCloud() {
@@ -1293,13 +1315,14 @@
       return;
     }
 
-    container.innerHTML = posts.map(post => {
+    container.innerHTML = posts.map((post, idx) => {
       const colors = THEMES[post.theme] || THEMES.neon;
       const isLiked = likedPosts.has(post.id);
       const isSub = localProfile.following.includes(post.authorId);
       const isMine = post.authorId === localProfile.uid;
       const commentsCount = Array.isArray(post.comments) ? post.comments.length : 0;
-      const videoSrc = post._resolvedVideoUrl || post.videoData || "";
+      const isNearCurrent = scrollToPostId ? (post.id === scrollToPostId) : (idx === 0);
+      const videoSrc = isNearCurrent ? (post._resolvedVideoUrl || post.videoData || "") : (post.videoData || "");
       const imageSrc = post._resolvedImageUrl || post.imageData || "";
       const soundMode = post.soundMode || "original";
       const hasCustomAudio = Boolean(post.audioData || post.localAudioKey);
@@ -1307,8 +1330,9 @@
 
       let audioPillText = "";
       if (soundMode === "muted") audioPillText = "🔇 Без звука";
-      else if (soundMode === "music" || hasCustomAudio) audioPillText = `🎵 Музыка ${post.musicVolume ?? 75}%`;
-      else if (videoSrc) {
+      else if (soundMode === "mix") audioPillText = `🎛️ Видео + аудио ${post.musicVolume ?? 75}%`;
+      else if (soundMode === "music" || hasCustomAudio) audioPillText = `🎵 Аудио ${post.musicVolume ?? 75}%`;
+      else if (videoSrc || post.hasRawChunks || post.localVideoKey) {
         audioPillText = (qMeta && qMeta.id !== "direct") ? `🔊 ${qMeta.short}` : "🔊 Звук";
       }
 
@@ -1318,7 +1342,7 @@
 
       return `
         <div class="video-card" data-post-id="${post.id}" style="background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]});" onclick="handleCardTap(event, '${post.id}')">
-          ${videoSrc ? `<video class="video-media" src="${videoSrc}" playsinline muted autoplay preload="auto"></video>` : (imageSrc ? `<img class="video-media" src="${imageSrc}" alt="" />` : "")}
+          ${videoSrc ? `<video class="video-media" src="${videoSrc}" playsinline muted autoplay preload="${isNearCurrent ? "auto" : "none"}"></video>` : (imageSrc ? `<img class="video-media" src="${imageSrc}" alt="" />` : "")}
           <div class="video-vignette"></div>
           <div class="pause-indicator">⏸</div>
           ${!hasVisualMedia ? `<div class="meme-overlay"><span class="meme-emoji">${post.emoji || "🎬"}</span>${post.title ? `<div class="meme-title">${escapeHtml(post.title)}</div>` : ""}</div>` : ""}
@@ -1340,7 +1364,7 @@
             </div>
             <button class="action-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${post.id}')"><div class="action-icon">${isLiked ? "❤️" : "🤍"}</div><span class="action-count">${post.likes || 0}</span></button>
             <button class="action-btn" onclick="openComments('${post.id}')"><div class="action-icon">💬</div><span class="action-count">${commentsCount}</span></button>
-            ${isMine ? `<button class="action-btn delete-btn" onclick="deletePost('${post.id}')"><div class="action-icon">🗑️</div><span class="action-count">Удалить</span></button>` : `<button class="action-btn" onclick="copyInviteLink()"><div class="action-icon">↪️</div><span class="action-count">Позвать</span></button>`}
+            ${isMine ? `<button class="action-btn delete-btn" onclick="deletePost('${post.id}')"><div class="action-icon">🗑️</div><span class="action-count">Удалить</span></button>` : `<button class="action-btn" onclick="openChatWithUser('${post.authorId}', '${escapeAttr(post.authorName)}', '${escapeAttr(post.authorAvatar || "😎")}')"><div class="action-icon">✉️</div><span class="action-count">Чат</span></button>`}
           </div>
         </div>
       `;
@@ -1402,6 +1426,7 @@
     if (name !== "feed") stopAllMediaAudio();
     else applyMediaPlaybackForVisibleCard();
     if (name === "discover") renderDiscover();
+    if (name === "chats") renderChatsScreen();
   };
 
   window.openProfilePost = function(postId) {
@@ -1588,25 +1613,27 @@
           blobToUploadChunks = videoFile;
         }
       } else {
-        btn.textContent = "Сжимаем видео и звук...";
-        const wantAudio = studioSoundMode !== "muted" && videoVolume > 0;
-        const encoded = await encodeDegradedVideoSmart(videoFile, trimStart, trimDuration, qualKey, wantAudio, videoVolume / 100);
-        if (encoded.blob && encoded.blob.size > 0) {
-          videoMime = encoded.blob.type || "video/webm";
-          const encUrl = await blobToDataUrl(encoded.blob);
+        btn.textContent = "Сжимаем видео...";
+        const encodedBlob = await encodeVideoFramesPass(videoFile, trimStart, trimDuration, qualKey);
+        if (encodedBlob && encodedBlob.size > 0) {
+          videoMime = encodedBlob.type || "video/webm";
+          const encUrl = await blobToDataUrl(encodedBlob);
           if (encUrl && encUrl.length <= MAX_DIRECT_CLOUD_VIDEO_BYTES * 1.4) {
             videoData = encUrl;
           } else {
-            blobToUploadChunks = encoded.blob;
+            blobToUploadChunks = encodedBlob;
           }
         } else {
-          // Если кодировщик недоступен в браузере, не превращаем видео в неоновый экран — кладём оригинал в куски
+          // Фоллбек: если кодировщик не отдал blob, всё равно выводим видео (не неоновый фон)
           blobToUploadChunks = videoFile;
         }
       }
     }
 
-    const effectiveSoundMode = (studioSoundMode === "music" && !audioFile) ? "original" : studioSoundMode;
+    let effectiveSoundMode = studioSoundMode;
+    if (studioSoundMode === "mix" && !audioFile) effectiveSoundMode = "original";
+    if (studioSoundMode === "music" && !audioFile) effectiveSoundMode = "original";
+
     const basePayload = {
       authorId: localProfile.uid,
       authorName: localProfile.name,
@@ -1671,6 +1698,7 @@
 
     const localVidUrl = directLocalUrl || (localVideoKey ? await getLocalMediaUrl(localVideoKey) : "");
     const localImgUrl = localImageKey ? await getLocalMediaUrl(localImageKey) : "";
+    const localAudUrl = localAudioKey ? await getLocalMediaUrl(localAudioKey) : "";
 
     if (!savedPostId) {
       realPosts.unshift({
@@ -1679,6 +1707,7 @@
         ...basePayload,
         _resolvedVideoUrl: videoData || localVidUrl,
         _resolvedImageUrl: imageData || localImgUrl,
+        _resolvedAudioUrl: audioData || localAudUrl,
         _isLocalOnlyVideo: Boolean(localVidUrl && !videoData)
       });
       showToast("Сохранено на устройстве");
@@ -1706,6 +1735,7 @@
 
   window.allCombinedRef = function() { return [...realPosts, ...generatedPosts]; };
 
+  // Лёгкая сетка без запуска всех видео одновременно
   window.renderDiscover = function() {
     const q = (document.getElementById("search-input")?.value || "").toLowerCase().trim();
     const authorsBox = document.getElementById("real-authors-list");
@@ -1715,7 +1745,7 @@
       : allUsers.map(u => {
           const isMe = u.uid === localProfile.uid;
           const isSub = localProfile.following.includes(u.uid);
-          return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #27272a;"><div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="openUserProfile('${u.uid}', '${escapeAttr(u.name)}', '${escapeAttr(u.avatar || "😎")}')"><div style="width:36px; height:36px; border-radius:50%; background:#27272a; display:flex; align-items:center; justify-content:center; font-size:18px;">${u.avatar || "😎"}</div><div><div style="font-weight:800; font-size:14px;">@${escapeHtml(u.name)} ${isMe ? "(Вы)" : ""}</div><div style="font-size:12px; color:#a1a1aa;">${escapeHtml(u.bio || "")}</div></div></div>${!isMe ? `<button class="secondary-btn" style="${isSub ? "background:#22c55e; border:none;" : ""}" onclick="toggleFollow('${u.uid}')">${isSub ? "Вы подписаны" : "Подписаться"}</button>` : ""}</div>`;
+          return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #27272a;"><div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="openUserProfile('${u.uid}', '${escapeAttr(u.name)}', '${escapeAttr(u.avatar || "😎")}')"><div style="width:36px; height:36px; border-radius:50%; background:#27272a; display:flex; align-items:center; justify-content:center; font-size:18px;">${u.avatar || "😎"}</div><div><div style="font-weight:800; font-size:14px;">@${escapeHtml(u.name)} ${isMe ? "(Вы)" : ""}</div><div style="font-size:12px; color:#a1a1aa;">${escapeHtml(u.bio || "")}</div></div></div><div style="display:flex; gap:6px;">${!isMe ? `<button class="secondary-btn" style="padding:6px 10px; font-size:12px;" onclick="openChatWithUser('${u.uid}', '${escapeAttr(u.name)}', '${escapeAttr(u.avatar || "😎")}')">💬</button><button class="secondary-btn" style="padding:6px 10px; font-size:12px; ${isSub ? "background:#22c55e; border:none;" : ""}" onclick="toggleFollow('${u.uid}')">${isSub ? "✓" : "+"}</button>` : ""}</div></div>`;
         }).join("");
 
     const filtered = [...realPosts, ...generatedPosts].filter(p =>
@@ -1726,9 +1756,8 @@
     );
     document.getElementById("discover-grid").innerHTML = filtered.slice(0, 18).map(p => {
       const colors = THEMES[p.theme] || THEMES.neon;
-      const vSrc = p._resolvedVideoUrl || p.videoData || "";
       const iSrc = p._resolvedImageUrl || p.imageData || "";
-      return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openSpecificPostInViewer('${p.id}', allCombinedRef())">${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (iSrc ? `<img src="${iSrc}" />` : "")}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 32))}</div><div class="grid-item-content" style="color:#a1a1aa;">@${escapeHtml(p.authorName)}</div></div>`;
+      return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openSpecificPostInViewer('${p.id}', allCombinedRef())">${iSrc ? `<img src="${iSrc}" />` : ""}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 32))}</div><div class="grid-item-content" style="color:#e4e4e7;">@${escapeHtml(p.authorName)}</div></div>`;
     }).join("");
   };
 
@@ -1741,7 +1770,7 @@
     document.getElementById("profile-header-title").textContent = isMe ? "Мой профиль" : "Профиль автора";
     document.getElementById("back-to-my-profile").style.display = isMe ? "none" : "inline-block";
     document.getElementById("my-profile-controls").style.display = isMe ? "block" : "none";
-    document.getElementById("other-profile-controls").style.display = isMe ? "none" : "block";
+    document.getElementById("other-profile-controls").style.display = isMe ? "none" : "flex";
     document.getElementById("profile-avatar").textContent = userObj.avatar || "😎";
     document.getElementById("profile-name").textContent = "@" + (userObj.name || "user");
     document.getElementById("profile-bio").textContent = userObj.bio || "";
@@ -1765,9 +1794,8 @@
       ? `<div style="grid-column:1/-1; text-align:center; color:#71717a; padding:20px;">Пока нет роликов</div>`
       : userPosts.map(p => {
           const colors = THEMES[p.theme] || THEMES.neon;
-          const vSrc = p._resolvedVideoUrl || p.videoData || "";
           const iSrc = p._resolvedImageUrl || p.imageData || "";
-          return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openProfilePost('${p.id}')">${isMe ? `<button class="grid-delete-btn" onclick="event.stopPropagation(); deletePost('${p.id}')">✕</button>` : ""}${vSrc ? `<video src="${vSrc}" muted playsinline preload="metadata"></video>` : (iSrc ? `<img src="${iSrc}" />` : "")}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 36))}</div><div class="grid-item-content">❤️ ${p.likes || 0}</div></div>`;
+          return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openProfilePost('${p.id}')">${isMe ? `<button class="grid-delete-btn" onclick="event.stopPropagation(); deletePost('${p.id}')">✕</button>` : ""}${iSrc ? `<img src="${iSrc}" />` : ""}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 36))}</div><div class="grid-item-content">❤️ ${p.likes || 0}</div></div>`;
         }).join("");
   }
 
@@ -1783,6 +1811,276 @@
 
   window.toggleFollowViewedUser = function() { toggleFollow(viewedUserId); renderProfile(viewedUserId); };
   window.copyInviteLink = function() { navigator.clipboard?.writeText(window.location.href); showToast("Ссылка скопирована! Отправь другу 🔗"); };
+
+  /* ================= ЧАТЫ И ВИДЕОЗВОНКИ ================= */
+  let activeChatPeer = null;
+  let chatUnsub = null;
+
+  function chatRoomId(uidA, uidB) {
+    return [uidA, uidB].sort().join("__");
+  }
+
+  window.openChatWithViewedUser = function() {
+    const u = usersMap[viewedUserId] || { uid: viewedUserId, name: "Автор", avatar: "😎" };
+    openChatWithUser(u.uid, u.name, u.avatar);
+  };
+
+  window.openChatWithUser = function(peerId, peerName, peerAvatar) {
+    if (!peerId || peerId === localProfile.uid) return;
+    activeChatPeer = { uid: peerId, name: peerName || "Автор", avatar: peerAvatar || "😎" };
+    switchScreen("chats");
+    renderChatsScreen();
+  };
+
+  window.backToPeerList = function() {
+    activeChatPeer = null;
+    if (chatUnsub) { chatUnsub(); chatUnsub = null; }
+    renderChatsScreen();
+  };
+
+  function renderChatsScreen() {
+    const headerInfo = document.getElementById("chat-header-info");
+    const backBtn = document.getElementById("chat-back-btn");
+    const callBtn = document.getElementById("chat-call-btn");
+    const bodyEl = document.getElementById("chat-body");
+    const inputBar = document.getElementById("chat-input-bar");
+
+    if (!activeChatPeer) {
+      if (chatUnsub) { chatUnsub(); chatUnsub = null; }
+      headerInfo.textContent = "💬 Чаты";
+      backBtn.style.display = "none";
+      callBtn.style.display = "none";
+      inputBar.style.display = "none";
+
+      const peers = Object.values(usersMap).filter(u => u.uid && u.uid !== localProfile.uid);
+      if (peers.length === 0) {
+        bodyEl.innerHTML = `<div style="text-align:center; color:#71717a; padding:28px; font-size:13px;">Пока нет других пользователей в сети.<br>Открой ссылку на другом устройстве или вкладке.</div>`;
+        return;
+      }
+      bodyEl.innerHTML = peers.map(p => `
+        <div class="chat-peer-row" onclick="openChatWithUser('${p.uid}', '${escapeAttr(p.name || "Автор")}', '${escapeAttr(p.avatar || "😎")}')">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:38px; height:38px; border-radius:50%; background:#27272a; display:flex; align-items:center; justify-content:center; font-size:20px;">${p.avatar || "😎"}</div>
+            <div>
+              <div style="font-weight:800; font-size:14px;">@${escapeHtml(p.name || "Автор")}</div>
+              <div style="font-size:12px; color:#a1a1aa;">Нажми для переписки или звонка</div>
+            </div>
+          </div>
+          <span style="font-size:16px;">💬</span>
+        </div>
+      `).join("");
+      return;
+    }
+
+    headerInfo.textContent = `${activeChatPeer.avatar} @${activeChatPeer.name}`;
+    backBtn.style.display = "inline-block";
+    callBtn.style.display = "inline-block";
+    inputBar.style.display = "flex";
+
+    if (chatUnsub) chatUnsub();
+    const roomId = chatRoomId(localProfile.uid, activeChatPeer.uid);
+    const msgRef = rtdbRef(rtdb, `tiktak_chats/${roomId}/messages`);
+    chatUnsub = rtdbOnValue(msgRef, (snap) => {
+      const val = snap.val() || {};
+      const msgs = Object.values(val).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      if (msgs.length === 0) {
+        bodyEl.innerHTML = `<div style="text-align:center; color:#71717a; padding:24px; font-size:13px;">Напиши первое сообщение @${escapeHtml(activeChatPeer.name)} 👋</div>`;
+        return;
+      }
+      bodyEl.innerHTML = msgs.map(m => {
+        const mine = m.senderId === localProfile.uid;
+        const t = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+        return `<div class="msg-bubble ${mine ? "msg-mine" : "msg-theirs"}"><div>${escapeHtml(m.text || "")}</div><div class="msg-meta">${t}</div></div>`;
+      }).join("");
+      bodyEl.scrollTop = bodyEl.scrollHeight;
+    });
+  }
+
+  window.sendChatMessage = async function() {
+    if (!activeChatPeer) return;
+    const input = document.getElementById("chat-msg-input");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    const roomId = chatRoomId(localProfile.uid, activeChatPeer.uid);
+    const newRef = rtdbPush(rtdbRef(rtdb, `tiktak_chats/${roomId}/messages`));
+    await rtdbSet(newRef, {
+      senderId: localProfile.uid,
+      senderName: localProfile.name,
+      text,
+      createdAt: Date.now()
+    }).catch(() => showToast("Не удалось отправить сообщение"));
+  };
+
+  // WebRTC видеозвонки через Firebase RTDB
+  let pc = null, localStream = null, activeCallId = null, incomingCallData = null, callSignalUnsub = null, micEnabled = true, camEnabled = true;
+  const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+  function listenIncomingCalls() {
+    rtdbOnValue(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`), (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.val();
+      if (!data || data.status !== "ringing" || pc) return;
+      incomingCallData = data;
+      document.getElementById("call-overlay").classList.add("active");
+      document.getElementById("call-status-chip").textContent = `Входящий звонок от @${data.callerName || "Друг"}...`;
+      document.getElementById("call-controls-active").style.display = "none";
+      document.getElementById("call-controls-incoming").style.display = "flex";
+    });
+  }
+
+  async function setupLocalMedia() {
+    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    document.getElementById("local-video").srcObject = localStream;
+    micEnabled = true;
+    camEnabled = true;
+    document.getElementById("btn-toggle-mic").textContent = "🎤";
+    document.getElementById("btn-toggle-cam").textContent = "📷";
+  }
+
+  window.startVideoCallWithActivePeer = async function() {
+    if (!activeChatPeer) return;
+    try {
+      await setupLocalMedia();
+    } catch (_) {
+      showToast("Нужен доступ к камере и микрофону");
+      return;
+    }
+
+    activeCallId = `${localProfile.uid}__${activeChatPeer.uid}__${Date.now()}`;
+    document.getElementById("call-overlay").classList.add("active");
+    document.getElementById("call-status-chip").textContent = `Звоним @${activeChatPeer.name}...`;
+    document.getElementById("call-controls-active").style.display = "flex";
+    document.getElementById("call-controls-incoming").style.display = "none";
+
+    pc = new RTCPeerConnection(rtcConfig);
+    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    pc.ontrack = (e) => {
+      document.getElementById("remote-video").srcObject = e.streams[0];
+      document.getElementById("call-status-chip").textContent = `На связи с @${activeChatPeer.name}`;
+    };
+
+    const candidatesRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}/callerCandidates`);
+    pc.onicecandidate = (e) => {
+      if (e.candidate) rtdbSet(rtdbPush(candidatesRef), e.candidate.toJSON()).catch(() => {});
+    };
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    await rtdbSet(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`), {
+      callId: activeCallId,
+      callerId: localProfile.uid,
+      callerName: localProfile.name,
+      offer: { type: offer.type, sdp: offer.sdp },
+      status: "ringing",
+      createdAt: Date.now()
+    });
+
+    const sigRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`);
+    callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
+      const s = snap.val();
+      if (!s || !pc) return;
+      if (s.answer && !pc.currentRemoteDescription) {
+        await pc.setRemoteDescription(new RTCSessionDescription(s.answer)).catch(() => {});
+      }
+      if (s.calleeCandidates) {
+        for (const c of Object.values(s.calleeCandidates)) {
+          await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+        }
+      }
+      if (s.ended) hangupVideoCall(false);
+    });
+  };
+
+  window.acceptIncomingCall = async function() {
+    if (!incomingCallData) return;
+    const data = incomingCallData;
+    incomingCallData = null;
+    activeCallId = data.callId;
+
+    try {
+      await setupLocalMedia();
+    } catch (_) {
+      showToast("Нет доступа к камере/микрофону");
+      rejectIncomingCall();
+      return;
+    }
+
+    document.getElementById("call-controls-incoming").style.display = "none";
+    document.getElementById("call-controls-active").style.display = "flex";
+    document.getElementById("call-status-chip").textContent = `Соединяемся с @${data.callerName}...`;
+
+    pc = new RTCPeerConnection(rtcConfig);
+    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    pc.ontrack = (e) => {
+      document.getElementById("remote-video").srcObject = e.streams[0];
+      document.getElementById("call-status-chip").textContent = `На связи с @${data.callerName}`;
+    };
+
+    const calleeCandRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}/calleeCandidates`);
+    pc.onicecandidate = (e) => {
+      if (e.candidate) rtdbSet(rtdbPush(calleeCandRef), e.candidate.toJSON()).catch(() => {});
+    };
+
+    await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), { answer: { type: answer.type, sdp: answer.sdp } });
+    await rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+
+    const sigRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`);
+    callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
+      const s = snap.val();
+      if (!s || !pc) return;
+      if (s.callerCandidates) {
+        for (const c of Object.values(s.callerCandidates)) {
+          await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+        }
+      }
+      if (s.ended) hangupVideoCall(false);
+    });
+  };
+
+  window.rejectIncomingCall = async function() {
+    incomingCallData = null;
+    if (activeCallId) {
+      await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), { ended: true }).catch(() => {});
+    }
+    await rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+    hangupVideoCall(false);
+  };
+
+  window.toggleCallMic = function() {
+    if (!localStream) return;
+    micEnabled = !micEnabled;
+    localStream.getAudioTracks().forEach(t => { t.enabled = micEnabled; });
+    document.getElementById("btn-toggle-mic").textContent = micEnabled ? "🎤" : "🔇";
+  };
+
+  window.toggleCallCam = function() {
+    if (!localStream) return;
+    camEnabled = !camEnabled;
+    localStream.getVideoTracks().forEach(t => { t.enabled = camEnabled; });
+    document.getElementById("btn-toggle-cam").textContent = camEnabled ? "📷" : "🚫";
+  };
+
+  window.hangupVideoCall = function(notifyPeer = true) {
+    if (callSignalUnsub) { callSignalUnsub(); callSignalUnsub = null; }
+    if (notifyPeer && activeCallId) {
+      rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), { ended: true }).catch(() => {});
+    }
+    if (activeChatPeer) {
+      rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`)).catch(() => {});
+    }
+    rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+    if (pc) { pc.close(); pc = null; }
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    document.getElementById("local-video").srcObject = null;
+    document.getElementById("remote-video").srcObject = null;
+    document.getElementById("call-overlay").classList.remove("active");
+    activeCallId = null;
+  };
 
   function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
   function escapeAttr(str) { return String(str).replace(/'/g, "\\'"); }
