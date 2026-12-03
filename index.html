@@ -436,7 +436,7 @@
         <div id="mask-badge-chip" class="fx-chip">3D Маска</div>
         <div id="voice-badge-chip" class="fx-chip voice">Голос</div>
       </div>
-      <video id="remote-video" autoplay playsinline></video>
+      <video id="remote-video" autoplay playsinline onclick="this.muted=false; this.play().catch(()=>{})"></video>
       <video id="local-video" autoplay playsinline muted></video>
     </div>
 
@@ -2836,12 +2836,102 @@
     }
   };
 
-  /* ================= ВИДЕОЗВОНОК (ПРЯМАЯ СХЕМА КАК В ПЕРВЫЙ РАЗ) ================= */
-  let pc = null, activeCallId = null, incomingCallData = null, callSignalUnsub = null, micEnabled = true, camEnabled = true;
-  const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+  /* ================= ВИДЕОЗВОНОК (ИСПРАВЛЕННЫЙ ОБМЕН SDP + ICE) ================= */
+  let pc = null, activeCallId = null, incomingCallData = null, callSignalUnsub = null, incomingCallUnsub = null, micEnabled = true, camEnabled = true;
+  let callRole = null;
+  let pendingRemoteCandidates = [];
+  const addedRemoteCandidateKeys = new Set();
+
+  const rtcConfig = {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+      { urls: "stun:stun2.l.google.com:19302" }
+    ]
+  };
+
+  function bindRemoteStream(stream) {
+    const rv = document.getElementById("remote-video");
+    if (!rv || !stream) return;
+    if (rv.srcObject !== stream) {
+      rv.srcObject = stream;
+    }
+    rv.muted = false;
+    rv.volume = 1.0;
+    const tryPlay = () => {
+      rv.play().catch(() => {
+        showToast("Нажми на экран звонка, чтобы включить звук собеседника");
+      });
+    };
+    rv.onloadedmetadata = tryPlay;
+    tryPlay();
+  }
+
+  async function flushRemoteCandidates() {
+    if (!pc || !pc.remoteDescription) return;
+    while (pendingRemoteCandidates.length > 0) {
+      const cand = pendingRemoteCandidates.shift();
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(cand));
+      } catch (_) {}
+    }
+  }
+
+  function queueOrAddRemoteCandidate(key, candObj) {
+    if (!candObj || addedRemoteCandidateKeys.has(key)) return;
+    addedRemoteCandidateKeys.add(key);
+    if (pc && pc.remoteDescription) {
+      pc.addIceCandidate(new RTCIceCandidate(candObj)).catch(() => {});
+    } else {
+      pendingRemoteCandidates.push(candObj);
+    }
+  }
+
+  function createPeerConnection(streamToSend, signalPath, peerNameForStatus) {
+    pendingRemoteCandidates = [];
+    addedRemoteCandidateKeys.clear();
+
+    const conn = new RTCPeerConnection(rtcConfig);
+    const remoteCombinedStream = new MediaStream();
+    bindRemoteStream(remoteCombinedStream);
+
+    streamToSend.getTracks().forEach(track => {
+      conn.addTrack(track, streamToSend);
+    });
+
+    conn.ontrack = (e) => {
+      if (e.track) {
+        remoteCombinedStream.addTrack(e.track);
+      }
+      if (e.streams && e.streams[0]) {
+        e.streams[0].getTracks().forEach(t => remoteCombinedStream.addTrack(t));
+      }
+      bindRemoteStream(remoteCombinedStream);
+      document.getElementById("call-status-chip").textContent = `На связи с @${peerNameForStatus}`;
+    };
+
+    conn.onicecandidate = (e) => {
+      if (e.candidate) {
+        rtdbSet(rtdbPush(rtdbRef(rtdb, signalPath)), e.candidate.toJSON()).catch(() => {});
+      }
+    };
+
+    conn.onconnectionstatechange = () => {
+      const chip = document.getElementById("call-status-chip");
+      if (!chip) return;
+      if (conn.connectionState === "connected") {
+        chip.textContent = `На связи с @${peerNameForStatus}`;
+      } else if (conn.connectionState === "failed" || conn.connectionState === "disconnected") {
+        chip.textContent = `Связь прервана (${conn.connectionState})`;
+      }
+    };
+
+    return conn;
+  }
 
   function listenIncomingCalls() {
-    rtdbOnValue(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`), (snap) => {
+    if (incomingCallUnsub) incomingCallUnsub();
+    incomingCallUnsub = rtdbOnValue(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`), (snap) => {
       if (!snap.exists()) return;
       const data = snap.val();
       if (!data || data.status !== "ringing" || pc) return;
@@ -2875,29 +2965,20 @@
       return;
     }
 
+    callRole = "caller";
     activeCallId = `${localProfile.uid}__${activeChatPeer.uid}__${Date.now()}`;
     document.getElementById("call-overlay").classList.add("active");
     document.getElementById("call-status-chip").textContent = `Звоним @${activeChatPeer.name}...`;
     document.getElementById("call-controls-active").style.display = "flex";
     document.getElementById("call-controls-incoming").style.display = "none";
 
-    pc = new RTCPeerConnection(rtcConfig);
-    streamToSend.getTracks().forEach(track => pc.addTrack(track, streamToSend));
+    pc = createPeerConnection(
+      streamToSend,
+      `tiktak_call_signals/${activeCallId}/callerCandidates`,
+      activeChatPeer.name
+    );
 
-    pc.ontrack = (e) => {
-      const rv = document.getElementById("remote-video");
-      rv.srcObject = e.streams[0];
-      rv.muted = false;
-      rv.play().catch(() => {});
-      document.getElementById("call-status-chip").textContent = `На связи с @${activeChatPeer.name}`;
-    };
-
-    const candidatesRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}/callerCandidates`);
-    pc.onicecandidate = (e) => {
-      if (e.candidate) rtdbSet(rtdbPush(candidatesRef), e.candidate.toJSON()).catch(() => {});
-    };
-
-    const offer = await pc.createOffer();
+    const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
     await pc.setLocalDescription(offer);
 
     await rtdbSet(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`), {
@@ -2909,19 +2990,18 @@
       createdAt: Date.now()
     });
 
-    const addedCalleeIds = new Set();
+    if (callSignalUnsub) callSignalUnsub();
     const sigRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`);
     callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
       const s = snap.val();
       if (!s || !pc) return;
       if (s.answer && !pc.currentRemoteDescription) {
         await pc.setRemoteDescription(new RTCSessionDescription(s.answer));
+        await flushRemoteCandidates();
       }
-      if (s.calleeCandidates && pc.remoteDescription) {
+      if (s.calleeCandidates) {
         for (const [k, c] of Object.entries(s.calleeCandidates)) {
-          if (addedCalleeIds.has(k)) continue;
-          addedCalleeIds.add(k);
-          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+          queueOrAddRemoteCandidate("callee_" + k, c);
         }
       }
       if (s.ended) hangupVideoCall(false);
@@ -2933,6 +3013,7 @@
     const data = incomingCallData;
     incomingCallData = null;
     activeCallId = data.callId;
+    callRole = "callee";
 
     let streamToSend;
     try {
@@ -2945,39 +3026,32 @@
 
     document.getElementById("call-controls-incoming").style.display = "none";
     document.getElementById("call-controls-active").style.display = "flex";
-    document.getElementById("call-status-chip").textContent = `На связи с @${data.callerName}`;
+    document.getElementById("call-status-chip").textContent = `Подключаем к @${data.callerName}...`;
 
-    pc = new RTCPeerConnection(rtcConfig);
-    streamToSend.getTracks().forEach(track => pc.addTrack(track, streamToSend));
-
-    pc.ontrack = (e) => {
-      const rv = document.getElementById("remote-video");
-      rv.srcObject = e.streams[0];
-      rv.muted = false;
-      rv.play().catch(() => {});
-    };
-
-    const calleeCandRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}/calleeCandidates`);
-    pc.onicecandidate = (e) => {
-      if (e.candidate) rtdbSet(rtdbPush(calleeCandRef), e.candidate.toJSON()).catch(() => {});
-    };
+    pc = createPeerConnection(
+      streamToSend,
+      `tiktak_call_signals/${activeCallId}/calleeCandidates`,
+      data.callerName || "Собеседник"
+    );
 
     await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+    await flushRemoteCandidates();
+
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
-    await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), { answer: { type: answer.type, sdp: answer.sdp } });
+    await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), {
+      answer: { type: answer.type, sdp: answer.sdp }
+    });
     await rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
 
-    const addedCallerIds = new Set();
+    if (callSignalUnsub) callSignalUnsub();
     const sigRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`);
     callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
       const s = snap.val();
       if (!s || !pc) return;
-      if (s.callerCandidates && pc.remoteDescription) {
+      if (s.callerCandidates) {
         for (const [k, c] of Object.entries(s.callerCandidates)) {
-          if (addedCallerIds.has(k)) continue;
-          addedCallerIds.add(k);
-          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+          queueOrAddRemoteCandidate("caller_" + k, c);
         }
       }
       if (s.ended) hangupVideoCall(false);
@@ -3020,13 +3094,21 @@
     stopVoicePipeline();
     selectCallMask("none");
     selectCallVoice("normal");
+    pendingRemoteCandidates = [];
+    addedRemoteCandidateKeys.clear();
     if (pc) { pc.close(); pc = null; }
     if (rawCamStream) { rawCamStream.getTracks().forEach(t => t.stop()); rawCamStream = null; }
     if (processedStream) { processedStream.getTracks().forEach(t => t.stop()); processedStream = null; }
-    document.getElementById("remote-video").srcObject = null;
-    document.getElementById("local-video").srcObject = null;
+    const rv = document.getElementById("remote-video");
+    if (rv) {
+      rv.pause();
+      rv.srcObject = null;
+    }
+    const lv = document.getElementById("local-video");
+    if (lv) lv.srcObject = null;
     document.getElementById("call-overlay").classList.remove("active");
     activeCallId = null;
+    callRole = null;
   };
 
   function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
