@@ -2349,15 +2349,6 @@
         }
       }
 
-      if (elapsed > 0.75) {
-        ctx.font = `900 ${Math.max(13, Math.round(s * 0.24))}px monospace`;
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#000";
-        ctx.fillText("DEAL WITH IT", 2, startY + rows * px + s * 0.34 + 2);
-        ctx.fillStyle = "#fff";
-        ctx.fillText("DEAL WITH IT", 0, startY + rows * px + s * 0.34);
-      }
-
       ctx.restore();
     }
 
@@ -2414,6 +2405,72 @@
       ctx.lineTo(s * 0.75, s * 0.15);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+
+      // Сигарета с дымом у рта
+      ctx.save();
+      ctx.translate(f.mx, f.my);
+      ctx.rotate(f.angle);
+
+      const cigX = s * 0.08;
+      const cigY = s * 0.04;
+      const cigLen = s * 0.58;
+      const cigThick = Math.max(5, s * 0.11);
+      const cigAngle = -0.18 + Math.sin(t * 3.5) * 0.04;
+
+      ctx.save();
+      ctx.translate(cigX, cigY);
+      ctx.rotate(cigAngle);
+
+      // Фильтр
+      const filterLen = cigLen * 0.28;
+      ctx.fillStyle = "#d97706";
+      roundRect(ctx, 0, -cigThick * 0.5, filterLen, cigThick, 2);
+      ctx.fill();
+
+      // Бумажная часть
+      ctx.fillStyle = "#f4f4f5";
+      roundRect(ctx, filterLen, -cigThick * 0.5, cigLen - filterLen, cigThick, 2);
+      ctx.fill();
+
+      // Тлеющий кончик
+      const emberX = cigLen;
+      const pulse = 0.7 + 0.3 * Math.sin(t * 10);
+      ctx.fillStyle = "#3f3f46";
+      ctx.fillRect(emberX - 3, -cigThick * 0.5, 4, cigThick);
+
+      const emberGlow = ctx.createRadialGradient(emberX + 1, 0, 1, emberX + 1, 0, cigThick * 1.35 * pulse);
+      emberGlow.addColorStop(0, "#ffffff");
+      emberGlow.addColorStop(0.35, "#ff5500");
+      emberGlow.addColorStop(0.75, "rgba(255, 40, 0, 0.55)");
+      emberGlow.addColorStop(1, "rgba(255, 40, 0, 0)");
+      ctx.fillStyle = emberGlow;
+      ctx.beginPath();
+      ctx.arc(emberX + 1, 0, cigThick * 1.35 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Поднимающийся дым
+      const puffCount = 9;
+      for (let i = 0; i < puffCount; i++) {
+        const life = ((t * 0.62 + i / puffCount) % 1);
+        const riseY = -life * s * 1.15;
+        const driftX = emberX + 4 + life * s * 0.35 + Math.sin(life * 8 + i * 1.7) * (s * 0.14 * life);
+        const radius = (cigThick * 0.45) + life * s * 0.34;
+        const alpha = Math.sin(life * Math.PI) * 0.44;
+
+        if (alpha > 0.01) {
+          const smokeGrad = ctx.createRadialGradient(driftX, riseY, radius * 0.1, driftX, riseY, radius);
+          smokeGrad.addColorStop(0, `rgba(244, 244, 245, ${alpha})`);
+          smokeGrad.addColorStop(0.6, `rgba(212, 212, 216, ${alpha * 0.55})`);
+          smokeGrad.addColorStop(1, "rgba(212, 212, 216, 0)");
+          ctx.fillStyle = smokeGrad;
+          ctx.beginPath();
+          ctx.arc(driftX, riseY, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       ctx.restore();
       ctx.restore();
     }
