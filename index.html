@@ -40,7 +40,6 @@
     .video-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: #000; }
     .video-vignette { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 32%, transparent 78%, rgba(0,0,0,0.45) 100%); z-index: 2; pointer-events: none; }
 
-    /* Обычный чёрный экран загрузки видео */
     .video-black-loader { position: absolute; inset: 0; background: #000; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: none; transition: opacity 0.2s ease; }
     .video-black-loader.hidden { opacity: 0; visibility: hidden; }
     .loader-ring { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.16); border-top-color: #fff; animation: spinLoader 0.85s linear infinite; }
@@ -126,7 +125,6 @@
     .grid-delete-btn { position: absolute; top: 5px; right: 5px; z-index: 5; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(239,68,68,0.85); color: #fff; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 160; box-shadow: 0 6px 20px rgba(0,0,0,0.5); display: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
 
-    /* ЧАТЫ */
     .chat-layout { flex: 1; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
     .chat-top { padding: 14px 16px; border-bottom: 1px solid #27272a; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #111115; }
     .chat-thread-list { flex: 1; overflow-y: auto; padding: 12px 14px 82px; display: flex; flex-direction: column; gap: 8px; }
@@ -140,10 +138,9 @@
     .chat-input-bar input { flex: 1; background: #09090b; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; color: #fff; font-size: 14px; }
     .chat-input-bar button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 10px 16px; font-weight: 800; cursor: pointer; }
 
-    /* ВИДЕОЗВОНОК + 3D МАСКИ + ИЗМЕНЕНИЕ ГОЛОСА */
     .call-overlay { position: fixed; inset: 0; z-index: 120; background: #000; display: none; flex-direction: column; justify-content: space-between; padding: 12px; }
     .call-overlay.active { display: flex; }
-    .call-videos { position: relative; flex: 1; border-radius: 20px; overflow: hidden; background: #09090b; border: 1px solid #27272a; display: flex; align-items: center; justify-content: center; }
+    .call-videos { position: relative; flex: 1; border-radius: 20px; overflow: hidden; background: #09090b; border: 1px solid #27272a; }
     #remote-video { width: 100%; height: 100%; object-fit: cover; background: #000; }
     #local-video { position: absolute; right: 12px; bottom: 12px; width: 104px; height: 148px; border-radius: 14px; object-fit: cover; border: 2px solid #fff; background: #000; z-index: 3; }
     .call-status-chip { position: absolute; top: 12px; left: 12px; z-index: 4; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
@@ -432,7 +429,6 @@
     </div>
   </div>
 
-  <!-- ЭКРАН ВИДЕОЗВОНКА: КАМЕРА + 3D МАСКИ + ИЗМЕНЕНИЕ ГОЛОСА -->
   <div id="call-overlay" class="call-overlay">
     <div class="call-videos">
       <div id="call-status-chip" class="call-status-chip">Соединение...</div>
@@ -441,7 +437,6 @@
         <div id="voice-badge-chip" class="fx-chip voice">Голос</div>
       </div>
       <video id="remote-video" autoplay playsinline></video>
-      <audio id="remote-audio" autoplay playsinline></audio>
       <video id="local-video" autoplay playsinline muted></video>
     </div>
 
@@ -2176,7 +2171,6 @@
   }
 
   /* ================= 3D AR-МАСКИ + СМЕНА КАМЕРЫ ================= */
-  let pc = null;
   let rawCamStream = null;
   let processedStream = null;
   let rawSourceVideo = null;
@@ -2777,10 +2771,7 @@
       camStream.getAudioTracks().forEach(t => outStream.addTrack(t));
     }
     processedStream = outStream;
-    const localEl = document.getElementById("local-video");
-    localEl.srcObject = processedStream;
-    localEl.muted = true;
-    localEl.play().catch(() => {});
+    document.getElementById("local-video").srcObject = processedStream;
     return processedStream;
   }
 
@@ -2801,7 +2792,7 @@
     try {
       return await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: facingMode } },
-        audio: { echoCancellation: true, noiseSuppression: true }
+        audio: true
       });
     } catch (_) {
       return await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
@@ -2845,85 +2836,9 @@
     }
   };
 
-  /* ================= НАДЁЖНЫЙ WEBRTC (БЕЗ ЧЁРНОГО ЭКРАНА И ТИШИНЫ) ================= */
-  let activeCallId = null, incomingCallData = null, callSignalUnsub = null, micEnabled = true, camEnabled = true;
-  let pendingRemoteCandidates = [];
-  let remoteStream = null;
-  const rtcConfig = {
-    iceServers: [
-      { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun1.l.google.com:19302" }
-    ]
-  };
-
-  function attachRemoteStreamToMediaElements(stream) {
-    if (!stream) return;
-    remoteStream = stream;
-
-    const remoteVid = document.getElementById("remote-video");
-    if (remoteVid) {
-      if (remoteVid.srcObject !== stream) remoteVid.srcObject = stream;
-      remoteVid.muted = false;
-      remoteVid.volume = 1.0;
-      remoteVid.playsInline = true;
-      remoteVid.autoplay = true;
-      remoteVid.play().catch(() => {});
-    }
-
-    const remoteAud = document.getElementById("remote-audio");
-    if (remoteAud && stream.getAudioTracks().length > 0) {
-      const audioOnlyStream = new MediaStream(stream.getAudioTracks());
-      if (remoteAud.srcObject !== audioOnlyStream) remoteAud.srcObject = audioOnlyStream;
-      remoteAud.muted = false;
-      remoteAud.volume = 1.0;
-      remoteAud.play().catch(() => {});
-    }
-  }
-
-  async function flushPendingIceCandidates() {
-    if (!pc || !pc.remoteDescription) return;
-    while (pendingRemoteCandidates.length > 0) {
-      const c = pendingRemoteCandidates.shift();
-      try {
-        await pc.addIceCandidate(new RTCIceCandidate(c));
-      } catch (_) {}
-    }
-  }
-
-  function createPeerConnection(streamToSend, peerLabel) {
-    pendingRemoteCandidates = [];
-    remoteStream = new MediaStream();
-
-    const connection = new RTCPeerConnection(rtcConfig);
-    streamToSend.getTracks().forEach(track => connection.addTrack(track, streamToSend));
-
-    connection.ontrack = (e) => {
-      if (e.streams && e.streams[0]) {
-        e.streams[0].getTracks().forEach(t => {
-          if (!remoteStream.getTracks().some(existing => existing.id === t.id)) {
-            remoteStream.addTrack(t);
-          }
-        });
-      } else if (e.track) {
-        if (!remoteStream.getTracks().some(existing => existing.id === e.track.id)) {
-          remoteStream.addTrack(e.track);
-        }
-      }
-      attachRemoteStreamToMediaElements(remoteStream);
-      document.getElementById("call-status-chip").textContent = `На связи с @${peerLabel}`;
-    };
-
-    connection.onconnectionstatechange = () => {
-      if (connection.connectionState === "connected") {
-        attachRemoteStreamToMediaElements(remoteStream);
-        document.getElementById("call-status-chip").textContent = `На связи с @${peerLabel}`;
-      } else if (connection.connectionState === "failed" || connection.connectionState === "disconnected") {
-        document.getElementById("call-status-chip").textContent = "Связь прервана";
-      }
-    };
-
-    return connection;
-  }
+  /* ================= ВИДЕОЗВОНОК (ПРЯМАЯ СХЕМА КАК В ПЕРВЫЙ РАЗ) ================= */
+  let pc = null, activeCallId = null, incomingCallData = null, callSignalUnsub = null, micEnabled = true, camEnabled = true;
+  const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 
   function listenIncomingCalls() {
     rtdbOnValue(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`), (snap) => {
@@ -2966,14 +2881,23 @@
     document.getElementById("call-controls-active").style.display = "flex";
     document.getElementById("call-controls-incoming").style.display = "none";
 
-    pc = createPeerConnection(streamToSend, activeChatPeer.name);
+    pc = new RTCPeerConnection(rtcConfig);
+    streamToSend.getTracks().forEach(track => pc.addTrack(track, streamToSend));
+
+    pc.ontrack = (e) => {
+      const rv = document.getElementById("remote-video");
+      rv.srcObject = e.streams[0];
+      rv.muted = false;
+      rv.play().catch(() => {});
+      document.getElementById("call-status-chip").textContent = `На связи с @${activeChatPeer.name}`;
+    };
 
     const candidatesRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}/callerCandidates`);
     pc.onicecandidate = (e) => {
       if (e.candidate) rtdbSet(rtdbPush(candidatesRef), e.candidate.toJSON()).catch(() => {});
     };
 
-    const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+    const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
 
     await rtdbSet(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`), {
@@ -2991,20 +2915,13 @@
       const s = snap.val();
       if (!s || !pc) return;
       if (s.answer && !pc.currentRemoteDescription) {
-        try {
-          await pc.setRemoteDescription(new RTCSessionDescription(s.answer));
-          await flushPendingIceCandidates();
-        } catch (_) {}
+        await pc.setRemoteDescription(new RTCSessionDescription(s.answer));
       }
-      if (s.calleeCandidates) {
+      if (s.calleeCandidates && pc.remoteDescription) {
         for (const [k, c] of Object.entries(s.calleeCandidates)) {
           if (addedCalleeIds.has(k)) continue;
           addedCalleeIds.add(k);
-          if (pc.remoteDescription) {
-            try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
-          } else {
-            pendingRemoteCandidates.push(c);
-          }
+          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
         }
       }
       if (s.ended) hangupVideoCall(false);
@@ -3028,9 +2945,17 @@
 
     document.getElementById("call-controls-incoming").style.display = "none";
     document.getElementById("call-controls-active").style.display = "flex";
-    document.getElementById("call-status-chip").textContent = `Соединяемся с @${data.callerName}...`;
+    document.getElementById("call-status-chip").textContent = `На связи с @${data.callerName}`;
 
-    pc = createPeerConnection(streamToSend, data.callerName);
+    pc = new RTCPeerConnection(rtcConfig);
+    streamToSend.getTracks().forEach(track => pc.addTrack(track, streamToSend));
+
+    pc.ontrack = (e) => {
+      const rv = document.getElementById("remote-video");
+      rv.srcObject = e.streams[0];
+      rv.muted = false;
+      rv.play().catch(() => {});
+    };
 
     const calleeCandRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}/calleeCandidates`);
     pc.onicecandidate = (e) => {
@@ -3038,9 +2963,7 @@
     };
 
     await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
-    await flushPendingIceCandidates();
-
-    const answer = await pc.createAnswer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+    const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), { answer: { type: answer.type, sdp: answer.sdp } });
     await rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
@@ -3050,15 +2973,11 @@
     callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
       const s = snap.val();
       if (!s || !pc) return;
-      if (s.callerCandidates) {
+      if (s.callerCandidates && pc.remoteDescription) {
         for (const [k, c] of Object.entries(s.callerCandidates)) {
           if (addedCallerIds.has(k)) continue;
           addedCallerIds.add(k);
-          if (pc.remoteDescription) {
-            try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
-          } else {
-            pendingRemoteCandidates.push(c);
-          }
+          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
         }
       }
       if (s.ended) hangupVideoCall(false);
@@ -3097,8 +3016,6 @@
       rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`)).catch(() => {});
     }
     rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
-    pendingRemoteCandidates = [];
-    remoteStream = null;
     stopMaskRenderPipeline();
     stopVoicePipeline();
     selectCallMask("none");
@@ -3106,12 +3023,8 @@
     if (pc) { pc.close(); pc = null; }
     if (rawCamStream) { rawCamStream.getTracks().forEach(t => t.stop()); rawCamStream = null; }
     if (processedStream) { processedStream.getTracks().forEach(t => t.stop()); processedStream = null; }
-    const remoteVid = document.getElementById("remote-video");
-    const remoteAud = document.getElementById("remote-audio");
-    const localVid = document.getElementById("local-video");
-    if (remoteVid) remoteVid.srcObject = null;
-    if (remoteAud) remoteAud.srcObject = null;
-    if (localVid) localVid.srcObject = null;
+    document.getElementById("remote-video").srcObject = null;
+    document.getElementById("local-video").srcObject = null;
     document.getElementById("call-overlay").classList.remove("active");
     activeCallId = null;
   };
