@@ -441,6 +441,7 @@
         <div id="voice-badge-chip" class="fx-chip voice">Голос</div>
       </div>
       <video id="remote-video" autoplay playsinline></video>
+      <audio id="remote-audio" autoplay playsinline></audio>
       <video id="local-video" autoplay playsinline muted></video>
     </div>
 
@@ -2028,7 +2029,6 @@
     }
   };
 
-  // Создаёт обработанную аудиодорожку для отправки собеседнику по WebRTC
   function createProcessedAudioTrack(rawAudioStream) {
     stopVoicePipeline();
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -2040,7 +2040,6 @@
     voiceSourceNode = voiceCtx.createMediaStreamSource(rawAudioStream);
     voiceDestNode = voiceCtx.createMediaStreamDestination();
 
-    // Кольцевой буфер для сдвига высоты тона (Pitch Shift) + растяжения слогов
     const bufferSize = 2048;
     const ringLen = 16384;
     const ring = new Float32Array(ringLen);
@@ -2049,7 +2048,6 @@
     let phase2 = 0.5;
     let robotPhase = 0;
 
-    // Буфер лёгкого замедления речи (растягивание гласных/пауз)
     const slowBufLen = 24000;
     const slowBuf = new Float32Array(slowBufLen);
     let slowWrite = 0;
@@ -2057,7 +2055,6 @@
 
     voiceScriptNode = voiceCtx.createScriptProcessor(bufferSize, 1, 1);
 
-    // Фильтры тембра (низкий бас + тёплый срез верхов для глубокого голоса)
     const bassBoost = voiceCtx.createBiquadFilter();
     bassBoost.type = "lowshelf";
     bassBoost.frequency.value = 210;
@@ -2079,12 +2076,10 @@
         return;
       }
 
-      // Настройка параметров под каждый пресет голоса
       let pitchRatio = 1.0;
       let grainSize = 2400;
 
       if (mode === "deep_slow") {
-        // Очень низкий бас + лёгкое замедление/растягивание речи (~0.84x темпа)
         pitchRatio = 0.67;
         grainSize = 3400;
         bassBoost.gain.value = 11;
@@ -2109,7 +2104,6 @@
       const step = (1.0 - pitchRatio) / grainSize;
 
       for (let i = 0; i < inp.length; i++) {
-        // 1. Для режима deep_slow плавно растягиваем речевой поток (0.85 скорости с мягким сбросом на тишине)
         let srcSample = inp[i];
         if (mode === "deep_slow") {
           slowBuf[slowWrite] = srcSample;
@@ -2126,7 +2120,6 @@
           slowRead = (slowRead + 0.85) % slowBufLen;
         }
 
-        // 2. Двухголовый гранулярный Pitch Shifter с окном Ханна
         ring[writeIdx] = srcSample;
 
         phase1 = (phase1 + step + 1) % 1;
@@ -2182,7 +2175,7 @@
     voiceDestNode = null;
   }
 
-  /* ================= 3D AR-МАСКИ (В ТОМ ЧИСЛЕ ПИКСЕЛЬНЫЕ ОЧКИ) + СМЕНА КАМЕРЫ ================= */
+  /* ================= 3D AR-МАСКИ + СМЕНА КАМЕРЫ ================= */
   let pc = null;
   let rawCamStream = null;
   let processedStream = null;
@@ -2310,7 +2303,6 @@
     ctx.save();
 
     if (currentCallMask === "mlg") {
-      // 🕶️ Культовые пиксельные чёрные очки (Deal With It / Thug Life) с плавным выездом сверху!
       const elapsed = Math.min(1, (now - maskActivatedAt) / 480);
       const easeOut = 1 - Math.pow(1 - elapsed, 3);
       const dropOffset = (1 - easeOut) * -h * 0.55;
@@ -2319,7 +2311,6 @@
       ctx.translate(f.midEyeX, f.midEyeY + dropOffset);
       ctx.rotate(f.angle);
 
-      // Матрица пиксельных очков (26 колонок x 7 строк)
       const grid = [
         "11111111111111111111111111",
         "11111111111111111111111111",
@@ -2336,7 +2327,6 @@
       const startX = -(cols * px) * 0.5;
       const startY = -(rows * px) * 0.34;
 
-      // Объёмная 3D-тень под пикселями
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const cell = grid[r][c];
@@ -2351,7 +2341,6 @@
         }
       }
 
-      // Сами пиксельные очки (1 = чёрный корпус, 2 = белый пиксельный блик)
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const cell = grid[r][c];
@@ -2366,7 +2355,6 @@
         }
       }
 
-      // Пиксельная надпись DEAL WITH IT после приземления очков
       if (elapsed > 0.75) {
         ctx.font = `900 ${Math.max(13, Math.round(s * 0.24))}px monospace`;
         ctx.textAlign = "center";
@@ -2579,12 +2567,10 @@
     }
 
     else if (currentCallMask === "unicorn") {
-      // 🦄 3D Единорог: спиральный золотой рог на лбу + розовые уши + звёздная пыль
       ctx.save();
       ctx.translate(f.fx, f.fy - s * 0.05);
       ctx.rotate(f.angle);
 
-      // Ушки по бокам
       [-1, 1].forEach(dir => {
         ctx.save();
         ctx.translate(dir * s * 0.65, 0);
@@ -2599,7 +2585,6 @@
         ctx.restore();
       });
 
-      // Спиральный 3D-рог
       const hornH = s * 1.15;
       const hornW = s * 0.24;
       const hGrad = ctx.createLinearGradient(-hornW, 0, hornW, -hornH);
@@ -2614,7 +2599,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Спиральные витки на роге
       ctx.strokeStyle = "#ec4899";
       ctx.lineWidth = 2.5;
       for (let k = 1; k <= 4; k++) {
@@ -2793,7 +2777,10 @@
       camStream.getAudioTracks().forEach(t => outStream.addTrack(t));
     }
     processedStream = outStream;
-    document.getElementById("local-video").srcObject = processedStream;
+    const localEl = document.getElementById("local-video");
+    localEl.srcObject = processedStream;
+    localEl.muted = true;
+    localEl.play().catch(() => {});
     return processedStream;
   }
 
@@ -2858,8 +2845,85 @@
     }
   };
 
+  /* ================= НАДЁЖНЫЙ WEBRTC (БЕЗ ЧЁРНОГО ЭКРАНА И ТИШИНЫ) ================= */
   let activeCallId = null, incomingCallData = null, callSignalUnsub = null, micEnabled = true, camEnabled = true;
-  const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+  let pendingRemoteCandidates = [];
+  let remoteStream = null;
+  const rtcConfig = {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" }
+    ]
+  };
+
+  function attachRemoteStreamToMediaElements(stream) {
+    if (!stream) return;
+    remoteStream = stream;
+
+    const remoteVid = document.getElementById("remote-video");
+    if (remoteVid) {
+      if (remoteVid.srcObject !== stream) remoteVid.srcObject = stream;
+      remoteVid.muted = false;
+      remoteVid.volume = 1.0;
+      remoteVid.playsInline = true;
+      remoteVid.autoplay = true;
+      remoteVid.play().catch(() => {});
+    }
+
+    const remoteAud = document.getElementById("remote-audio");
+    if (remoteAud && stream.getAudioTracks().length > 0) {
+      const audioOnlyStream = new MediaStream(stream.getAudioTracks());
+      if (remoteAud.srcObject !== audioOnlyStream) remoteAud.srcObject = audioOnlyStream;
+      remoteAud.muted = false;
+      remoteAud.volume = 1.0;
+      remoteAud.play().catch(() => {});
+    }
+  }
+
+  async function flushPendingIceCandidates() {
+    if (!pc || !pc.remoteDescription) return;
+    while (pendingRemoteCandidates.length > 0) {
+      const c = pendingRemoteCandidates.shift();
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(c));
+      } catch (_) {}
+    }
+  }
+
+  function createPeerConnection(streamToSend, peerLabel) {
+    pendingRemoteCandidates = [];
+    remoteStream = new MediaStream();
+
+    const connection = new RTCPeerConnection(rtcConfig);
+    streamToSend.getTracks().forEach(track => connection.addTrack(track, streamToSend));
+
+    connection.ontrack = (e) => {
+      if (e.streams && e.streams[0]) {
+        e.streams[0].getTracks().forEach(t => {
+          if (!remoteStream.getTracks().some(existing => existing.id === t.id)) {
+            remoteStream.addTrack(t);
+          }
+        });
+      } else if (e.track) {
+        if (!remoteStream.getTracks().some(existing => existing.id === e.track.id)) {
+          remoteStream.addTrack(e.track);
+        }
+      }
+      attachRemoteStreamToMediaElements(remoteStream);
+      document.getElementById("call-status-chip").textContent = `На связи с @${peerLabel}`;
+    };
+
+    connection.onconnectionstatechange = () => {
+      if (connection.connectionState === "connected") {
+        attachRemoteStreamToMediaElements(remoteStream);
+        document.getElementById("call-status-chip").textContent = `На связи с @${peerLabel}`;
+      } else if (connection.connectionState === "failed" || connection.connectionState === "disconnected") {
+        document.getElementById("call-status-chip").textContent = "Связь прервана";
+      }
+    };
+
+    return connection;
+  }
 
   function listenIncomingCalls() {
     rtdbOnValue(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`), (snap) => {
@@ -2902,19 +2966,14 @@
     document.getElementById("call-controls-active").style.display = "flex";
     document.getElementById("call-controls-incoming").style.display = "none";
 
-    pc = new RTCPeerConnection(rtcConfig);
-    streamToSend.getTracks().forEach(track => pc.addTrack(track, streamToSend));
-    pc.ontrack = (e) => {
-      document.getElementById("remote-video").srcObject = e.streams[0];
-      document.getElementById("call-status-chip").textContent = `На связи с @${activeChatPeer.name}`;
-    };
+    pc = createPeerConnection(streamToSend, activeChatPeer.name);
 
     const candidatesRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}/callerCandidates`);
     pc.onicecandidate = (e) => {
       if (e.candidate) rtdbSet(rtdbPush(candidatesRef), e.candidate.toJSON()).catch(() => {});
     };
 
-    const offer = await pc.createOffer();
+    const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
     await pc.setLocalDescription(offer);
 
     await rtdbSet(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`), {
@@ -2926,16 +2985,26 @@
       createdAt: Date.now()
     });
 
+    const addedCalleeIds = new Set();
     const sigRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`);
     callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
       const s = snap.val();
       if (!s || !pc) return;
       if (s.answer && !pc.currentRemoteDescription) {
-        await pc.setRemoteDescription(new RTCSessionDescription(s.answer)).catch(() => {});
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(s.answer));
+          await flushPendingIceCandidates();
+        } catch (_) {}
       }
       if (s.calleeCandidates) {
-        for (const c of Object.values(s.calleeCandidates)) {
-          await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+        for (const [k, c] of Object.entries(s.calleeCandidates)) {
+          if (addedCalleeIds.has(k)) continue;
+          addedCalleeIds.add(k);
+          if (pc.remoteDescription) {
+            try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+          } else {
+            pendingRemoteCandidates.push(c);
+          }
         }
       }
       if (s.ended) hangupVideoCall(false);
@@ -2961,12 +3030,7 @@
     document.getElementById("call-controls-active").style.display = "flex";
     document.getElementById("call-status-chip").textContent = `Соединяемся с @${data.callerName}...`;
 
-    pc = new RTCPeerConnection(rtcConfig);
-    streamToSend.getTracks().forEach(track => pc.addTrack(track, streamToSend));
-    pc.ontrack = (e) => {
-      document.getElementById("remote-video").srcObject = e.streams[0];
-      document.getElementById("call-status-chip").textContent = `На связи с @${data.callerName}`;
-    };
+    pc = createPeerConnection(streamToSend, data.callerName);
 
     const calleeCandRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}/calleeCandidates`);
     pc.onicecandidate = (e) => {
@@ -2974,18 +3038,27 @@
     };
 
     await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
-    const answer = await pc.createAnswer();
+    await flushPendingIceCandidates();
+
+    const answer = await pc.createAnswer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
     await pc.setLocalDescription(answer);
     await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), { answer: { type: answer.type, sdp: answer.sdp } });
     await rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
 
+    const addedCallerIds = new Set();
     const sigRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`);
     callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
       const s = snap.val();
       if (!s || !pc) return;
       if (s.callerCandidates) {
-        for (const c of Object.values(s.callerCandidates)) {
-          await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+        for (const [k, c] of Object.entries(s.callerCandidates)) {
+          if (addedCallerIds.has(k)) continue;
+          addedCallerIds.add(k);
+          if (pc.remoteDescription) {
+            try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+          } else {
+            pendingRemoteCandidates.push(c);
+          }
         }
       }
       if (s.ended) hangupVideoCall(false);
@@ -3024,6 +3097,8 @@
       rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`)).catch(() => {});
     }
     rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+    pendingRemoteCandidates = [];
+    remoteStream = null;
     stopMaskRenderPipeline();
     stopVoicePipeline();
     selectCallMask("none");
@@ -3031,8 +3106,12 @@
     if (pc) { pc.close(); pc = null; }
     if (rawCamStream) { rawCamStream.getTracks().forEach(t => t.stop()); rawCamStream = null; }
     if (processedStream) { processedStream.getTracks().forEach(t => t.stop()); processedStream = null; }
-    document.getElementById("local-video").srcObject = null;
-    document.getElementById("remote-video").srcObject = null;
+    const remoteVid = document.getElementById("remote-video");
+    const remoteAud = document.getElementById("remote-audio");
+    const localVid = document.getElementById("local-video");
+    if (remoteVid) remoteVid.srcObject = null;
+    if (remoteAud) remoteAud.srcObject = null;
+    if (localVid) localVid.srcObject = null;
     document.getElementById("call-overlay").classList.remove("active");
     activeCallId = null;
   };
