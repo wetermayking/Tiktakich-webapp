@@ -3,25 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТикТак — Лента, чаты, 3D-маски и голос</title>
+  <title>ТикТак — Лента, чаты и звонки со звуком</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; height: 100dvh; display: flex; justify-content: center; align-items: center; }
     #app { width: 100%; max-width: 450px; height: 100dvh; background: #000; position: relative; overflow: hidden; display: flex; flex-direction: column; border-left: 1px solid #1f1f23; border-right: 1px solid #1f1f23; }
+
     .top-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent); pointer-events: none; }
     .top-row { width: 100%; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .top-left-group { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
     .status-pill { font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: rgba(24,24,27,0.88); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(8px); display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .pill-btn { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(24,24,27,0.9); border: 1px solid rgba(255,255,255,0.22); color: #fff; cursor: pointer; position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
+    .pill-btn { font-size: 11px; font-weight: 700; padding: 6px 11px; border-radius: 999px; background: rgba(24,24,27,0.92); border: 1px solid rgba(255,255,255,0.22); color: #fff; cursor: pointer; position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
+    .pill-btn:active { transform: scale(0.96); }
     .notif-badge { background: #fe2c55; color: #fff; font-size: 10px; font-weight: 900; min-width: 16px; height: 16px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; }
     .notif-badge.hidden { display: none; }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
     .status-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
     .status-dot.error { background: #ef4444; }
     .feed-tabs { pointer-events: auto; display: flex; gap: 18px; align-items: center; }
-    .feed-tab { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 15px; font-weight: 700; cursor: pointer; padding-bottom: 4px; position: relative; }
+    .feed-tab { background: none; border: none; color: rgba(255,255,255,0.65); font-size: 15px; font-weight: 700; cursor: pointer; padding-bottom: 4px; position: relative; }
     .feed-tab.active { color: #fff; }
     .feed-tab.active::after { content: ""; position: absolute; bottom: 0; left: 25%; right: 25%; height: 3px; background: #fff; border-radius: 2px; }
+
     .notif-popover { position: absolute; top: 52px; right: 12px; width: 300px; max-height: 360px; background: #141417; border: 1px solid #2e2e36; border-radius: 16px; z-index: 65; box-shadow: 0 14px 36px rgba(0,0,0,0.75); display: none; flex-direction: column; overflow: hidden; }
     .notif-popover.open { display: flex; }
     .notif-header { padding: 10px 12px; border-bottom: 1px solid #27272a; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; }
@@ -29,63 +32,65 @@
     .notif-item { background: #1d1d22; border-radius: 12px; padding: 9px 10px; font-size: 12px; line-height: 1.35; cursor: pointer; display: flex; gap: 8px; align-items: flex-start; }
     .notif-item.unread { border-left: 3px solid #fe2c55; background: #241b22; }
     .notif-time { font-size: 10px; color: #a1a1aa; margin-top: 2px; }
+
     .profile-viewer-bar { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 35; display: none; justify-content: space-between; align-items: center; pointer-events: none; }
     .profile-viewer-bar.active { display: flex; }
     .profile-viewer-bar button { pointer-events: auto; }
+
     .screen { flex: 1; height: 100%; display: none; flex-direction: column; overflow: hidden; background: #09090b; }
     .screen.active { display: flex; }
+
     #feed-container { flex: 1; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; background: #000; }
     #feed-container::-webkit-scrollbar { display: none; }
     .video-card { width: 100%; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; cursor: pointer; background: #000; }
     .video-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: #000; }
-    .video-vignette { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 32%, transparent 78%, rgba(0,0,0,0.45) 100%); z-index: 2; pointer-events: none; }
-
-    .video-black-loader { position: absolute; inset: 0; background: #000; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: none; transition: opacity 0.2s ease; }
-    .video-black-loader.hidden { opacity: 0; visibility: hidden; }
-    .loader-ring { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.16); border-top-color: #fff; animation: spinLoader 0.85s linear infinite; }
-    .loader-caption { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.75); letter-spacing: 0.02em; }
-    @keyframes spinLoader { to { transform: rotate(360deg); } }
-
+    .video-vignette { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 34%, transparent 76%, rgba(0,0,0,0.5) 100%); z-index: 2; pointer-events: none; }
     .pause-indicator { position: absolute; z-index: 15; width: 72px; height: 72px; border-radius: 50%; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.2); display: none; align-items: center; justify-content: center; font-size: 30px; pointer-events: none; }
     .video-card.paused .pause-indicator { display: flex; }
+
     .meme-overlay { position: relative; z-index: 5; padding: 16px; text-align: center; max-width: 85%; pointer-events: none; }
-    .meme-emoji { font-size: 58px; margin-bottom: 12px; display: block; }
-    .meme-title { font-size: 20px; font-weight: 900; line-height: 1.25; text-shadow: 0 2px 12px rgba(0,0,0,0.85); background: rgba(0,0,0,0.38); padding: 8px 14px; border-radius: 14px; }
-    .actions-col { position: absolute; right: 12px; bottom: 84px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .meme-emoji { font-size: 64px; margin-bottom: 12px; display: block; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.45)); }
+    .meme-title { font-size: 20px; font-weight: 900; line-height: 1.25; text-shadow: 0 2px 12px rgba(0,0,0,0.85); background: rgba(0,0,0,0.42); padding: 10px 16px; border-radius: 16px; }
+
+    .actions-col { position: absolute; right: 12px; bottom: 84px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 15px; }
     .avatar-wrap { position: relative; margin-bottom: 4px; cursor: pointer; }
     .avatar-circle { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff; background: #27272a; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
     .follow-badge { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); width: 20px; height: 20px; border-radius: 50%; background: #fe2c55; color: #fff; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; }
     .follow-badge.subscribed { background: #22c55e; }
     .action-btn { background: none; border: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
-    .action-icon { width: 42px; height: 42px; border-radius: 50%; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .action-icon { width: 42px; height: 42px; border-radius: 50%; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; font-size: 20px; }
     .action-btn.liked .action-icon { color: #fe2c55; }
-    .action-btn.delete-btn .action-icon { background: rgba(239,68,68,0.25); border: 1px solid rgba(239,68,68,0.5); }
+    .action-btn.delete-btn .action-icon { background: rgba(239,68,68,0.28); border: 1px solid rgba(239,68,68,0.55); }
     .action-count { font-size: 11px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
-    .video-meta { position: absolute; left: 14px; right: 76px; bottom: 76px; z-index: 20; display: flex; flex-direction: column; gap: 5px; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+
+    .video-meta { position: absolute; left: 14px; right: 76px; bottom: 78px; z-index: 20; display: flex; flex-direction: column; gap: 5px; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
     .meta-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .real-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(34,197,94,0.25); border: 1px solid rgba(34,197,94,0.6); color: #86efac; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-    .audio-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(24,24,27,0.72); border: 1px solid rgba(255,255,255,0.18); color: #e4e4e7; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
-    .local-only-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(245,158,11,0.22); border: 1px solid rgba(245,158,11,0.55); color: #fde68a; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .audio-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(24,24,27,0.75); border: 1px solid rgba(255,255,255,0.18); color: #e4e4e7; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
     .author-name { font-size: 16px; font-weight: 800; cursor: pointer; }
     .post-caption-title { font-size: 14px; font-weight: 700; line-height: 1.3; }
-    .post-desc-box { font-size: 12px; color: rgba(255,255,255,0.9); line-height: 1.35; background: rgba(0,0,0,0.35); border-radius: 10px; padding: 6px 9px; max-height: 62px; overflow: hidden; }
+    .post-desc-box { font-size: 12px; color: rgba(255,255,255,0.92); line-height: 1.35; background: rgba(0,0,0,0.38); border-radius: 10px; padding: 6px 9px; max-height: 62px; overflow: hidden; }
     .post-desc-box.expanded { max-height: 160px; overflow-y: auto; }
     .desc-toggle-btn { background: none; border: none; color: #38bdf8; font-size: 11px; font-weight: 700; cursor: pointer; align-self: flex-start; padding: 0; }
+
     .double-tap-heart { position: absolute; font-size: 84px; z-index: 25; pointer-events: none; animation: popHeart 0.7s ease-out forwards; }
     @keyframes popHeart { 0% { transform: translate(-50%,-50%) scale(0.3); opacity: 1; } 50% { transform: translate(-50%,-50%) scale(1.2); opacity: 1; } 100% { transform: translate(-50%,-80%) scale(1); opacity: 0; } }
-    .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 62px; background: #09090b; border-top: 1px solid #27272a; display: flex; justify-content: space-around; align-items: center; z-index: 40; }
-    .nav-btn { background: none; border: none; color: #71717a; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; cursor: pointer; position: relative; }
+
+    .bottom-nav { position: relative; height: 62px; background: #09090b; border-top: 1px solid #27272a; display: flex; justify-content: space-around; align-items: center; z-index: 40; flex-shrink: 0; }
+    .nav-btn { background: none; border: none; color: #71717a; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; cursor: pointer; }
     .nav-btn.active { color: #fff; }
     .nav-btn span.ico { font-size: 20px; }
     .create-btn { width: 44px; height: 30px; border-radius: 8px; background: #fff; color: #000; font-size: 22px; font-weight: 900; border: none; cursor: pointer; box-shadow: -3px 0 0 #25f4ee, 3px 0 0 #fe2c55; display: flex; align-items: center; justify-content: center; }
-    .page-scroll { flex: 1; overflow-y: auto; padding: 20px 16px 88px; }
+
+    .page-scroll { flex: 1; overflow-y: auto; padding: 18px 16px 28px; }
     .studio-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .studio-header h2 { font-size: 20px; font-weight: 900; }
-    .studio-preview { width: 100%; height: 190px; border-radius: 18px; background: #000; border: 1px solid #3f3f46; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 14px; text-align: center; padding: 16px; }
-    .studio-preview video, .studio-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.9; background: #000; }
+    .studio-preview { width: 100%; height: 170px; border-radius: 18px; background: #141417; border: 1px solid #3f3f46; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 14px; text-align: center; padding: 16px; }
+    .studio-preview video, .studio-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
     .studio-preview-content { position: relative; z-index: 3; pointer-events: none; text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
-    .card-box { background: #141417; border: 1px solid #27272a; border-radius: 18px; padding: 16px; margin-bottom: 14px; }
-    .section-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #a1a1aa; margin-bottom: 12px; }
+
+    .card-box { background: #141417; border: 1px solid #27272a; border-radius: 18px; padding: 14px; margin-bottom: 14px; }
+    .section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #a1a1aa; margin-bottom: 10px; }
     .file-drop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .file-tile { background: #09090b; border: 1px dashed #3f3f46; border-radius: 14px; padding: 12px 10px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .file-tile.selected { border-style: solid; border-color: #22c55e; background: rgba(34,197,94,0.08); }
@@ -93,23 +98,17 @@
     .file-tile-ico { font-size: 22px; }
     .file-tile-label { font-size: 12px; font-weight: 700; color: #e4e4e7; }
     .file-tile-sub { font-size: 10px; color: #71717a; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .segmented-control { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: #09090b; padding: 4px; border-radius: 12px; border: 1px solid #27272a; margin-bottom: 12px; }
-    .two-col-control { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #09090b; padding: 4px; border-radius: 12px; border: 1px solid #27272a; margin-bottom: 12px; }
-    .seg-btn { background: none; border: none; color: #a1a1aa; font-size: 11px; font-weight: 700; padding: 9px 6px; border-radius: 9px; cursor: pointer; }
-    .seg-btn.active { background: #27272a; color: #fff; }
-    .slider-group { background: #09090b; border: 1px solid #27272a; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
-    .slider-header { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #e4e4e7; }
-    input[type="range"] { width: 100%; accent-color: #fe2c55; cursor: pointer; }
-    .limit-banner { background: #052e16; border: 1px solid #22c55e; color: #86efac; border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.35; margin-bottom: 10px; }
+
     .input-field, .select-field, .textarea-field { width: 100%; background: #09090b; border: 1px solid #3f3f46; color: #fff; border-radius: 12px; padding: 11px 12px; font-size: 14px; margin-top: 6px; margin-bottom: 12px; }
-    .textarea-field { min-height: 76px; resize: vertical; font-family: inherit; }
+    .textarea-field { min-height: 74px; resize: vertical; font-family: inherit; }
     .primary-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; background: linear-gradient(90deg, #fe2c55, #ff5e3a); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
     .secondary-btn { padding: 8px 14px; border-radius: 10px; border: 1px solid #3f3f46; background: #27272a; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
-    .drawer-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; display: none; flex-direction: column; justify-content: flex-end; }
+
+    .drawer-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.65); z-index: 50; display: none; flex-direction: column; justify-content: flex-end; }
     .drawer-backdrop.open { display: flex; }
     .drawer-panel { background: #18181b; border-top-left-radius: 20px; border-top-right-radius: 20px; height: 68%; display: flex; flex-direction: column; padding: 14px; }
     .drawer-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #27272a; font-weight: 800; }
-    .comments-list { flex: 1; overflow-y: auto; padding: 12px 0; display: flex; flex-direction: column; gap: 12px; }
+    .comments-list { flex: 1; overflow-y: auto; padding: 12px 0; display: flex; flex-direction: column; gap: 10px; }
     .comment-item { display: flex; gap: 10px; align-items: flex-start; }
     .comment-avatar { width: 34px; height: 34px; border-radius: 50%; background: #27272a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .comment-body { flex: 1; background: #27272a; padding: 8px 12px; border-radius: 12px; }
@@ -118,23 +117,24 @@
     .comment-form { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid #27272a; }
     .comment-form input { flex: 1; background: #09090b; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; color: #fff; font-size: 14px; }
     .comment-form button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 0 16px; font-weight: 800; cursor: pointer; }
+
     .grid-posts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
     .grid-item { aspect-ratio: 9 / 14; background: #141417; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; cursor: pointer; }
     .grid-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.78; }
     .grid-item-content { position: relative; z-index: 2; font-size: 11px; font-weight: 700; text-shadow: 0 1px 4px #000; }
     .grid-delete-btn { position: absolute; top: 5px; right: 5px; z-index: 5; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(239,68,68,0.85); color: #fff; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 160; box-shadow: 0 6px 20px rgba(0,0,0,0.5); display: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+
+    .toast { position: absolute; top: 88px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 160; box-shadow: 0 6px 20px rgba(0,0,0,0.55); display: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
 
     .chat-layout { flex: 1; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-    .chat-top { padding: 14px 16px; border-bottom: 1px solid #27272a; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #111115; }
-    .chat-thread-list { flex: 1; overflow-y: auto; padding: 12px 14px 82px; display: flex; flex-direction: column; gap: 8px; }
+    .chat-top { padding: 12px 14px; border-bottom: 1px solid #27272a; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #111115; }
+    .chat-thread-list { flex: 1; overflow-y: auto; padding: 12px 14px 18px; display: flex; flex-direction: column; gap: 8px; }
     .chat-peer-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #141417; border: 1px solid #27272a; border-radius: 14px; cursor: pointer; }
-    .chat-peer-row.active { border-color: #fe2c55; background: #1d151c; }
     .msg-bubble { max-width: 78%; padding: 9px 12px; border-radius: 14px; font-size: 13px; line-height: 1.35; word-break: break-word; }
     .msg-mine { align-self: flex-end; background: linear-gradient(90deg, #fe2c55, #ff5e3a); color: #fff; border-bottom-right-radius: 4px; }
     .msg-theirs { align-self: flex-start; background: #27272a; color: #fff; border-bottom-left-radius: 4px; }
     .msg-meta { font-size: 10px; opacity: 0.72; margin-top: 3px; }
-    .chat-input-bar { padding: 10px 12px 72px; border-top: 1px solid #27272a; background: #111115; display: flex; gap: 8px; align-items: center; }
+    .chat-input-bar { padding: 10px 12px; border-top: 1px solid #27272a; background: #111115; display: flex; gap: 8px; align-items: center; }
     .chat-input-bar input { flex: 1; background: #09090b; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; color: #fff; font-size: 14px; }
     .chat-input-bar button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 10px 16px; font-weight: 800; cursor: pointer; }
 
@@ -143,23 +143,12 @@
     .call-videos { position: relative; flex: 1; border-radius: 20px; overflow: hidden; background: #09090b; border: 1px solid #27272a; }
     #remote-video { width: 100%; height: 100%; object-fit: cover; background: #000; }
     #local-video { position: absolute; right: 12px; bottom: 12px; width: 104px; height: 148px; border-radius: 14px; object-fit: cover; border: 2px solid #fff; background: #000; z-index: 3; }
-    .call-status-chip { position: absolute; top: 12px; left: 12px; z-index: 4; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    .active-fx-badges { position: absolute; top: 12px; right: 12px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
-    .fx-chip { background: linear-gradient(90deg, #7928ca, #fe2c55); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; display: none; }
-    .fx-chip.voice { background: linear-gradient(90deg, #0284c7, #22c55e); }
-    .fx-chip.active { display: block; }
-
-    .carousel-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; padding: 6px 4px 2px; }
-    .fx-carousel { display: flex; gap: 7px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }
-    .fx-carousel::-webkit-scrollbar { display: none; }
-    .fx-pill { flex-shrink: 0; background: #18181b; border: 1px solid #3f3f46; color: #fff; border-radius: 999px; padding: 6px 11px; font-size: 11px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: transform 0.12s; }
-    .fx-pill.active { background: linear-gradient(90deg, #fe2c55, #7928ca); border-color: #fff; transform: scale(1.03); }
-    .fx-pill.voice-pill.active { background: linear-gradient(90deg, #0284c7, #16a34a); border-color: #fff; }
-
-    .call-controls { display: flex; justify-content: center; gap: 11px; padding-top: 8px; }
-    .call-btn { width: 48px; height: 48px; border-radius: 50%; border: none; font-size: 19px; cursor: pointer; color: #fff; background: #27272a; display: flex; align-items: center; justify-content: center; }
-    .call-btn.active-tool { background: #7928ca; box-shadow: 0 0 12px rgba(121,40,202,0.7); }
-    .call-btn.hangup { background: #ef4444; width: 58px; border-radius: 999px; }
+    .call-top-bar { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 4; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .call-status-chip { background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .call-sound-btn { background: rgba(34,197,94,0.25); border: 1px solid rgba(34,197,94,0.7); color: #fff; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .call-controls { display: flex; justify-content: center; gap: 12px; padding-top: 12px; }
+    .call-btn { width: 50px; height: 50px; border-radius: 50%; border: none; font-size: 20px; cursor: pointer; color: #fff; background: #27272a; display: flex; align-items: center; justify-content: center; }
+    .call-btn.hangup { background: #ef4444; width: 60px; border-radius: 999px; }
     .call-btn.accept { background: #22c55e; }
   </style>
 </head>
@@ -243,20 +232,19 @@
         <video id="preview-video" style="display:none;" loop playsinline muted></video>
         <img id="preview-image" style="display:none;" alt="" />
         <div class="studio-preview-content">
-          <div id="preview-emoji" style="font-size:40px;">🎬</div>
+          <div id="preview-emoji" style="font-size:42px;">🎬</div>
         </div>
       </div>
 
       <div class="card-box">
-        <div class="section-title">1. Видео и фото</div>
+        <div class="section-title">1. Медиа и фон</div>
         <div class="file-drop-row">
           <label class="file-tile" id="tile-video">
             <input type="file" id="post-video" accept="video/*" onchange="onStudioMediaChange()" />
             <span class="file-tile-ico">🎥</span>
-            <span class="file-tile-label">Видео / камера</span>
+            <span class="file-tile-label">Видео</span>
             <span class="file-tile-sub" id="video-file-name">MP4 / MOV / WebM</span>
           </label>
-
           <label class="file-tile" id="tile-image">
             <input type="file" id="post-image" accept="image/*" onchange="onStudioMediaChange()" />
             <span class="file-tile-ico">🖼️</span>
@@ -265,13 +253,7 @@
           </label>
         </div>
 
-        <div class="section-title" style="margin-top:6px;">Качество фото</div>
-        <div class="two-col-control">
-          <button type="button" class="seg-btn active" id="pqual-perfect" onclick="setPhotoQuality('perfect')">✨ Идеальное</button>
-          <button type="button" class="seg-btn" id="pqual-compact" onclick="setPhotoQuality('compact')">📦 Сжатое</button>
-        </div>
-
-        <label style="font-size:12px; color:#a1a1aa;">Фон (если ролик без видео и фото)</label>
+        <label style="font-size:12px; color:#a1a1aa;">Фон карточки</label>
         <select id="post-theme" class="select-field" style="margin-bottom:0;" onchange="updateStudioPreview()">
           <option value="neon">Неоновый закат</option>
           <option value="cyber">Киберпанк матрица</option>
@@ -281,93 +263,13 @@
         </select>
       </div>
 
-      <div class="card-box" id="trim-box">
-        <div class="section-title">🎞️ Фрагмент и качество видео</div>
-
-        <div id="trim-banner" class="limit-banner">
-          Прямой режим сохраняет оригинал. При выборе качества ниже видео перекодируется по ступени.
-        </div>
-
-        <div class="slider-group">
-          <div class="slider-header">
-            <span>С какой секунды</span>
-            <span id="trim-start-val">0.0 с</span>
-          </div>
-          <input type="range" id="trim-start" min="0" max="300" step="0.5" value="0" oninput="onTrimChange()" />
-        </div>
-
-        <div class="slider-group">
-          <div class="slider-header">
-            <span>Длительность ролика</span>
-            <span id="trim-dur-val">3.0 с</span>
-          </div>
-          <input type="range" id="trim-dur" min="1" max="120" step="0.5" value="3.0" oninput="onTrimChange()" />
-        </div>
-
-        <div class="slider-group" style="margin-bottom:0;">
-          <div class="slider-header">
-            <span>Ступень качества видео</span>
-            <span id="trim-qual-val">Оригинал</span>
-          </div>
-          <select id="trim-qual" class="select-field" style="margin-bottom:0;" onchange="onTrimChange()">
-            <option value="direct" selected>0. Прямой — оригинал как есть</option>
-            <option value="ultra">1. Чёткое — 320px, 15fps</option>
-            <option value="high">2. Высокое — 240px, 12fps</option>
-            <option value="good">3. Нормальное — 180px, 10fps</option>
-            <option value="low">4. Слабое — 84px, 5fps</option>
-            <option value="abysmal">5. Самое ужаснейшее — 40px, 3fps</option>
-          </select>
-        </div>
-      </div>
-
       <div class="card-box">
-        <div class="section-title">2. Звук (из видео + свой аудиофайл)</div>
-
-        <div class="segmented-control">
-          <button type="button" class="seg-btn active" id="smode-mix" onclick="setStudioSoundMode('mix')">🎛️ Видео + аудиофайл</button>
-          <button type="button" class="seg-btn" id="smode-original" onclick="setStudioSoundMode('original')">🔊 Только видео</button>
-          <button type="button" class="seg-btn" id="smode-music" onclick="setStudioSoundMode('music')">🎵 Только аудиофайл</button>
-          <button type="button" class="seg-btn" id="smode-muted" onclick="setStudioSoundMode('muted')">🔇 Без звука</button>
-        </div>
-
-        <div id="original-vol-box">
-          <div class="slider-group">
-            <div class="slider-header">
-              <span>Громкость звука видео</span>
-              <span id="video-vol-val">100%</span>
-            </div>
-            <input type="range" id="video-volume" min="0" max="100" value="100" oninput="onVolumeChange()" />
-          </div>
-        </div>
-
-        <div id="music-settings-box">
-          <label class="file-tile" id="tile-audio" style="margin-bottom:10px; flex-direction:row; justify-content:center; gap:10px;">
-            <input type="file" id="post-audio" accept="audio/*" onchange="onStudioMediaChange()" />
-            <span class="file-tile-ico">🎧</span>
-            <div style="text-align:left;">
-              <div class="file-tile-label">Добавить свой аудиофайл</div>
-              <div class="file-tile-sub" id="audio-file-name">MP3 / WAV / M4A / OGG</div>
-            </div>
-          </label>
-
-          <div class="slider-group" style="margin-bottom:0;">
-            <div class="slider-header">
-              <span>Громкость аудиофайла</span>
-              <span id="music-vol-val">75%</span>
-            </div>
-            <input type="range" id="music-volume" min="0" max="100" value="75" oninput="onVolumeChange()" />
-          </div>
-        </div>
-      </div>
-
-      <div class="card-box">
-        <div class="section-title">3. Значок, заголовок и описание</div>
+        <div class="section-title">2. Заголовок и описание</div>
         <div style="display:flex; gap:8px; margin-bottom:10px;">
           <input type="text" id="post-emoji" class="input-field" style="width:68px; text-align:center; margin:0;" value="🎬" maxlength="4" oninput="updateStudioPreview()" />
           <input type="text" id="post-title" class="input-field" style="flex:1; margin:0;" placeholder="Заголовок ролика..." oninput="updateStudioPreview()" />
         </div>
-        <label style="font-size:12px; color:#a1a1aa;">Описание видео</label>
-        <textarea id="post-description" class="textarea-field" style="margin-bottom:0;" maxlength="500" placeholder="Напиши описание ролика..."></textarea>
+        <textarea id="post-description" class="textarea-field" style="margin-bottom:0;" maxlength="500" placeholder="Описание ролика..."></textarea>
       </div>
 
       <button id="publish-btn" class="primary-btn" onclick="publishPost()">Выложить в Рекомендации 🚀</button>
@@ -410,7 +312,7 @@
         </div>
       </div>
 
-      <h3 style="font-size:15px; margin-top:10px;">Опубликованные ролики (нажми, чтобы открыть)</h3>
+      <h3 style="font-size:15px; margin-top:10px;">Опубликованные ролики</h3>
       <div id="profile-posts-grid" class="grid-posts"></div>
     </div>
   </div>
@@ -431,42 +333,17 @@
 
   <div id="call-overlay" class="call-overlay">
     <div class="call-videos">
-      <div id="call-status-chip" class="call-status-chip">Соединение...</div>
-      <div class="active-fx-badges">
-        <div id="mask-badge-chip" class="fx-chip">3D Маска</div>
-        <div id="voice-badge-chip" class="fx-chip voice">Голос</div>
+      <div class="call-top-bar">
+        <div id="call-status-chip" class="call-status-chip">Соединение...</div>
+        <button id="call-audio-unlock-btn" class="call-sound-btn" onclick="forceEnableRemoteAudio()">🔊 Звук вкл</button>
       </div>
-      <video id="remote-video" autoplay playsinline onclick="this.muted=false; this.play().catch(()=>{})"></video>
+      <video id="remote-video" autoplay playsinline></video>
       <video id="local-video" autoplay playsinline muted></video>
-    </div>
-
-    <div class="carousel-label">🎭 3D-маски на лицо</div>
-    <div id="mask-carousel" class="fx-carousel">
-      <button class="fx-pill active" data-mask="none" onclick="selectCallMask('none')">🚫 Без маски</button>
-      <button class="fx-pill" data-mask="mlg" onclick="selectCallMask('mlg')">🕶️ Пиксельные очки</button>
-      <button class="fx-pill" data-mask="cyber" onclick="selectCallMask('cyber')">👑 Кибер-босс 3D</button>
-      <button class="fx-pill" data-mask="clown" onclick="selectCallMask('clown')">🤡 Клоун-мем 3D</button>
-      <button class="fx-pill" data-mask="alien" onclick="selectCallMask('alien')">👽 Пришелец 3D</button>
-      <button class="fx-pill" data-mask="doge" onclick="selectCallMask('doge')">🐶 Пёсель 3D</button>
-      <button class="fx-pill" data-mask="unicorn" onclick="selectCallMask('unicorn')">🦄 Единорог 3D</button>
-      <button class="fx-pill" data-mask="brain" onclick="selectCallMask('brain')">🤯 Взрыв мозга 3D</button>
-      <button class="fx-pill" data-mask="sigma" onclick="selectCallMask('sigma')">🗿 Сигма 3D</button>
-    </div>
-
-    <div class="carousel-label">🗣️ Изменение голоса в звонке</div>
-    <div id="voice-carousel" class="fx-carousel">
-      <button class="fx-pill voice-pill active" data-voice="normal" onclick="selectCallVoice('normal')">🎙️ Обычный</button>
-      <button class="fx-pill voice-pill" data-voice="deep_slow" onclick="selectCallVoice('deep_slow')">🗿 Низкий + замедленный</button>
-      <button class="fx-pill voice-pill" data-voice="chipmunk" onclick="selectCallVoice('chipmunk')">🐿️ Бурундук</button>
-      <button class="fx-pill voice-pill" data-voice="robot" onclick="selectCallVoice('robot')">🤖 Робот</button>
-      <button class="fx-pill voice-pill" data-voice="space" onclick="selectCallVoice('space')">👽 Космос-эхо</button>
     </div>
 
     <div class="call-controls" id="call-controls-active">
       <button class="call-btn" id="btn-toggle-mic" onclick="toggleCallMic()" title="Микрофон">🎤</button>
       <button class="call-btn" id="btn-toggle-cam" onclick="toggleCallCam()" title="Камера">📷</button>
-      <button class="call-btn" id="btn-switch-cam" onclick="switchCallCamera()" title="Сменить камеру">🔄</button>
-      <button class="call-btn" id="btn-cycle-mask" onclick="cycleNextCallMask()" title="Следующая маска">🎭</button>
       <button class="call-btn hangup" onclick="hangupVideoCall()" title="Завершить">📵</button>
     </div>
     <div class="call-controls" id="call-controls-incoming" style="display:none;">
@@ -488,7 +365,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-  import { getDatabase, ref as rtdbRef, set as rtdbSet, push as rtdbPush, remove as rtdbRemove, onValue as rtdbOnValue, update as rtdbUpdate, get, child } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getDatabase, ref as rtdbRef, set as rtdbSet, push as rtdbPush, remove as rtdbRemove, onValue as rtdbOnValue, update as rtdbUpdate } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAbO_x3Fpj4wTcpgGZDNS22DHrGj6uOqa0",
@@ -506,294 +383,22 @@
   const db = getFirestore(app);
   const rtdb = getDatabase(app);
 
-  const RAW_CHUNK_BYTES = 260 * 1024;
-  const MAX_CLOUD_PERFECT_PHOTO_BYTES = 700 * 1024;
-  const MAX_DIRECT_CLOUD_VIDEO_BYTES = 750 * 1024;
-
-  let isPublishingNow = false;
-  let videoDurationSec = 60;
-  let photoQualityMode = "perfect";
-
-  const QUALITY_SCALE = {
-    direct:  { id: "direct",  label: "Прямой (оригинал)", short: "Оригинал" },
-    ultra:   { id: "ultra",   label: "Чёткое (320px, 15fps)", short: "Чёткое", w: 320, fps: 15, vBits: 280000, smooth: true },
-    high:    { id: "high",    label: "Высокое (240px, 12fps)", short: "Высокое", w: 240, fps: 12, vBits: 170000, smooth: true },
-    good:    { id: "good",    label: "Нормальное (180px, 10fps)", short: "Нормальное", w: 180, fps: 10, vBits: 110000, smooth: true },
-    low:     { id: "low",     label: "Слабое (84px, 5fps)", short: "Слабое", w: 84, fps: 5, vBits: 38000, smooth: false },
-    abysmal: { id: "abysmal", label: "Самое ужаснейшее (40px, 3fps)", short: "Ужаснейшее", w: 40, fps: 3, vBits: 18000, smooth: false }
+  const THEMES = {
+    neon: ["#ff007f", "#7928ca", "#00d4ff"],
+    cyber: ["#050505", "#00ff41", "#003b00"],
+    ocean: ["#0f172a", "#0284c7", "#38bdf8"],
+    fire: ["#450a0a", "#dc2626", "#f59e0b"],
+    purple: ["#1e1b4b", "#6d28d9", "#ec4899"]
   };
 
-  function openMediaDB() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open("tiktak_media_db", 1);
-      req.onupgradeneeded = () => {
-        const database = req.result;
-        if (!database.objectStoreNames.contains("media")) database.createObjectStore("media");
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function saveLocalMedia(key, blob) {
-    try {
-      const database = await openMediaDB();
-      return new Promise((resolve, reject) => {
-        const tx = database.transaction("media", "readwrite");
-        tx.objectStore("media").put(blob, key);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => reject(tx.error);
-      });
-    } catch (_) { return false; }
-  }
-
-  async function deleteLocalMedia(key) {
-    if (!key) return;
-    try {
-      const database = await openMediaDB();
-      const tx = database.transaction("media", "readwrite");
-      tx.objectStore("media").delete(key);
-    } catch (_) {}
-  }
-
-  async function getLocalMediaBlob(key) {
-    if (!key) return null;
-    try {
-      const database = await openMediaDB();
-      return new Promise((resolve) => {
-        const tx = database.transaction("media", "readonly");
-        const req = tx.objectStore("media").get(key);
-        req.onsuccess = () => resolve(req.result instanceof Blob ? req.result : null);
-        req.onerror = () => resolve(null);
-      });
-    } catch (_) { return null; }
-  }
-
-  async function getLocalMediaUrl(key) {
-    const blob = await getLocalMediaBlob(key);
-    return blob ? URL.createObjectURL(blob) : "";
-  }
-
-  function blobToDataUrl(blob) {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-      reader.onerror = () => resolve("");
-      reader.readAsDataURL(blob);
-    });
-  }
-
-  async function uploadSingleByteChunk(postId, index, base64Chunk) {
-    if (!postId || !base64Chunk) return false;
-    let ok = false;
-    try {
-      await rtdbSet(rtdbRef(rtdb, `tiktak_raw_chunks/${postId}/${index}`), base64Chunk);
-      ok = true;
-    } catch (_) {}
-    try {
-      await setDoc(doc(db, `tiktak_posts/${postId}/rawChunks`, String(index)), { idx: index, chunk: base64Chunk });
-      ok = true;
-    } catch (_) {}
-    return ok;
-  }
-
-  async function loadByteChunksAndAssembleBlob(postId, expectedCount, mimeType) {
-    if (!postId) return null;
-    const chunksByIdx = {};
-    let maxIdx = -1;
-
-    try {
-      const snap = await get(child(rtdbRef(rtdb), `tiktak_raw_chunks/${postId}`));
-      if (snap.exists()) {
-        const val = snap.val() || {};
-        Object.entries(val).forEach(([k, v]) => {
-          const i = Number(k);
-          if (Number.isInteger(i) && typeof v === "string" && v.length > 0) {
-            chunksByIdx[i] = v;
-            if (i > maxIdx) maxIdx = i;
-          }
-        });
-      }
-    } catch (_) {}
-
-    if (maxIdx < 0) {
-      try {
-        const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-        const qSnap = await getDocs(collection(db, `tiktak_posts/${postId}/rawChunks`));
-        qSnap.forEach(d => {
-          const dt = d.data() || {};
-          const i = Number(dt.idx ?? d.id);
-          if (Number.isInteger(i) && typeof dt.chunk === "string" && dt.chunk.length > 0) {
-            chunksByIdx[i] = dt.chunk;
-            if (i > maxIdx) maxIdx = i;
-          }
-        });
-      } catch (_) {}
-    }
-
-    const count = Math.max(maxIdx + 1, Number(expectedCount || 0));
-    if (count <= 0) return null;
-
-    const byteArrays = [];
-    for (let i = 0; i < count; i++) {
-      const b64 = chunksByIdx[i];
-      if (!b64) return null;
-      const binStr = atob(b64);
-      const len = binStr.length;
-      const arr = new Uint8Array(len);
-      for (let j = 0; j < len; j++) arr[j] = binStr.charCodeAt(j);
-      byteArrays.push(arr);
-    }
-
-    return new Blob(byteArrays, { type: mimeType || "video/webm" });
-  }
-
-  async function deleteByteChunksFromCloud(postId) {
-    if (!postId) return;
-    try { await rtdbRemove(rtdbRef(rtdb, `tiktak_raw_chunks/${postId}`)); } catch (_) {}
-    try {
-      const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-      const qSnap = await getDocs(collection(db, `tiktak_posts/${postId}/rawChunks`));
-      await Promise.all(qSnap.docs.map(d => deleteDoc(d.ref).catch(() => {})));
-    } catch (_) {}
-  }
-
-  async function uploadFileInIndependentChunks(file, postId, onProgress) {
-    const totalChunks = Math.max(1, Math.ceil(file.size / RAW_CHUNK_BYTES));
-    let uploaded = 0;
-    for (let i = 0; i < totalChunks; i++) {
-      const sliceBlob = file.slice(i * RAW_CHUNK_BYTES, Math.min(file.size, (i + 1) * RAW_CHUNK_BYTES));
-      const dataUrl = await blobToDataUrl(sliceBlob);
-      const base64Only = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
-      if (!base64Only) break;
-      if (onProgress) onProgress(`Отправка куска ${i + 1}/${totalChunks}...`);
-      const ok = await uploadSingleByteChunk(postId, i, base64Only);
-      if (!ok) break;
-      uploaded++;
-    }
-    return { uploaded, totalChunks };
-  }
-
-  function encodeVideoFramesPass(file, startSec, durSec, qualKey) {
-    return new Promise((resolve) => {
-      try {
-        if (typeof MediaRecorder === "undefined") { resolve(null); return; }
-        const q = QUALITY_SCALE[qualKey] || QUALITY_SCALE.good;
-        const url = URL.createObjectURL(file);
-        const vid = document.createElement("video");
-        vid.src = url;
-        vid.playsInline = true;
-        vid.muted = true;
-        vid.preload = "auto";
-
-        vid.onloadedmetadata = () => {
-          const totalD = (Number.isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (startSec + durSec);
-          const safeStart = Math.min(Math.max(0, startSec), Math.max(0, totalD - 0.5));
-          const safeDur = Math.max(0.5, Math.min(durSec, Math.max(0.5, totalD - safeStart)));
-
-          const ratio = (vid.videoHeight && vid.videoWidth) ? (vid.videoHeight / vid.videoWidth) : (16 / 9);
-          const w = q.w;
-          const h = Math.max(32, Math.round(w * ratio));
-          const canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.imageSmoothingEnabled = Boolean(q.smooth);
-
-          const stream = canvas.captureStream(q.fps);
-          const mimeCandidates = ["video/webm;codecs=vp8", "video/webm", ""];
-          const mime = mimeCandidates.find(m => !m || MediaRecorder.isTypeSupported(m)) || "";
-
-          let rec;
-          try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: q.vBits } : { videoBitsPerSecond: q.vBits }); }
-          catch (_) {
-            try { rec = new MediaRecorder(stream); }
-            catch (__) { URL.revokeObjectURL(url); resolve(null); return; }
-          }
-
-          const chunks = [];
-          rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
-          let done = false;
-          let timer = null;
-
-          const finish = () => {
-            if (done) return;
-            done = true;
-            clearTimeout(timer);
-            try { vid.pause(); } catch (_) {}
-            if (rec.state !== "inactive") {
-              try { rec.requestData(); } catch (_) {}
-              try { rec.stop(); } catch (_) {}
-            }
-          };
-
-          rec.onstop = () => {
-            clearTimeout(timer);
-            URL.revokeObjectURL(url);
-            const blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
-            resolve(blob.size > 0 ? blob : null);
-          };
-
-          const drawFrame = () => {
-            if (done) return;
-            try { ctx.drawImage(vid, 0, 0, w, h); } catch (_) {}
-            if (vid.ended || (vid.currentTime - safeStart) >= safeDur) finish();
-            else requestAnimationFrame(drawFrame);
-          };
-
-          const begin = () => {
-            if (done) return;
-            try { rec.start(200); } catch (_) { finish(); return; }
-            timer = setTimeout(finish, Math.ceil((safeDur + 0.9) * 1000));
-            vid.play().then(() => drawFrame()).catch(() => finish());
-          };
-
-          if (safeStart > 0.1) {
-            vid.onseeked = () => { vid.onseeked = null; begin(); };
-            try { vid.currentTime = safeStart; } catch (_) { begin(); }
-            setTimeout(begin, 350);
-          } else {
-            begin();
-          }
-        };
-
-        vid.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
-      } catch (_) { resolve(null); }
-    });
-  }
-
-  async function preparePhotoForPublish(file, mode) {
-    if (mode === "perfect") {
-      if (file.size <= MAX_CLOUD_PERFECT_PHOTO_BYTES) {
-        const raw = await blobToDataUrl(file);
-        if (raw) return raw;
-      }
-      return compressImageWithOptions(file, 1440, 0.93);
-    }
-    return compressImageWithOptions(file, 640, 0.75);
-  }
-
-  function compressImageWithOptions(file, maxW, quality) {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/jpeg", quality));
-        };
-        img.onerror = () => resolve("");
-        img.src = e.target.result;
-      };
-      reader.onerror = () => resolve("");
-      reader.readAsDataURL(file);
-    });
-  }
+  const BOT_TEMPLATES = [
+    { emoji: "🐱", title: "Кот в 3 часа ночи: пора бегать по потолку", description: "Каждый вечер ровно в 03:00 начинается марафон по квартире.", author: "КотБарсик", theme: "purple" },
+    { emoji: "💻", title: "Когда код заработал с первого раза", description: "Подозреваю подвох, где-то точно что-то сломалось.", author: "DevMem", theme: "cyber" },
+    { emoji: "☕", title: "Утро начинается не с кофе", description: "А с попытки понять, какой сегодня день недели.", author: "СонныйЕнот", theme: "ocean" },
+    { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", description: "Сказал он в 23:30. На часах уже 04:15.", author: "ProGamer", theme: "neon" },
+    { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", description: "Сегодня доедаем всё, что осталось в холодильнике.", author: "ЛюбительПиццы", theme: "fire" },
+    { emoji: "📞", title: "Звонки теперь со звуком и видео", description: "Заходи в чаты, выбирай собеседника и жми «Звонок».", author: "ТикТакTeam", theme: "neon" }
+  ];
 
   let localProfile = JSON.parse(localStorage.getItem("tiktak_user") || "null") || {
     uid: "local_" + Math.random().toString(36).slice(2, 9),
@@ -806,6 +411,40 @@
 
   let notifications = JSON.parse(localStorage.getItem("tiktak_notifications") || "[]");
   let prevPostSnapshots = {};
+  let realPosts = [];
+  let generatedPosts = [];
+  let usersMap = {};
+  let feedMode = "foryou";
+  let activeCommentPostId = null;
+  let viewedUserId = localProfile.uid;
+  let profileViewerPosts = null;
+  let likedPosts = new Set(JSON.parse(localStorage.getItem("tiktak_likes") || "[]"));
+  let globalSoundEnabled = false;
+  let currentVisiblePostId = null;
+  let isCurrentVideoPaused = false;
+  let tapTimeout = null;
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+  function escapeAttr(str) {
+    return String(str || "").replace(/'/g, "\\'");
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3500);
+  }
+
+  function setCloudStatus(mode, text) {
+    const dot = document.getElementById("status-dot");
+    const label = document.getElementById("status-text");
+    dot.className = "status-dot " + (mode === "firestore" || mode === "rtdb" ? "online" : "error");
+    label.textContent = text;
+  }
 
   function saveNotifications() {
     localStorage.setItem("tiktak_notifications", JSON.stringify(notifications.slice(0, 40)));
@@ -867,7 +506,9 @@
     if (postId) openSpecificPostInViewer(postId, [...realPosts, ...generatedPosts]);
   };
 
-  document.addEventListener("click", () => { document.getElementById("notif-popover")?.classList.remove("open"); });
+  document.addEventListener("click", () => {
+    document.getElementById("notif-popover")?.classList.remove("open");
+  });
 
   function detectActivityFromCloudPosts(items) {
     const isFirstLoad = Object.keys(prevPostSnapshots).length === 0;
@@ -885,158 +526,421 @@
         }
       } else if (p.authorId === localProfile.uid) {
         if (likesCount > prev.likes) {
-          addNotification({ type: "like", text: `Кто-то лайкнул ваш ролик «${(p.title || "Видео").slice(0, 28)}» (всего ❤️ ${likesCount})`, postId: p.id });
+          addNotification({ type: "like", text: `Лайк на ролик «${(p.title || "Видео").slice(0, 28)}» (❤️ ${likesCount})`, postId: p.id });
         }
         if (commentsCount > prev.comments) {
           const lastC = commentsArr[commentsArr.length - 1];
           const who = lastC?.author ? `@${lastC.author}` : "Кто-то";
-          const snippet = lastC?.text ? `: «${String(lastC.text).slice(0, 30)}»` : "";
-          addNotification({ type: "comment", text: `${who} прокомментировал ваш ролик${snippet}`, postId: p.id });
+          addNotification({ type: "comment", text: `${who} оставил комментарий`, postId: p.id });
         }
       }
     }
     prevPostSnapshots = nextSnapshots;
   }
 
-  let cloudMode = "connecting", realPosts = [], generatedPosts = [], usersMap = {}, feedMode = "foryou", activeCommentPostId = null, viewedUserId = localProfile.uid, profileViewerPosts = null;
-  let likedPosts = new Set(JSON.parse(localStorage.getItem("tiktak_likes") || "[]"));
-  let globalSoundEnabled = false, activeAudioEl = null, currentVisiblePostId = null, isCurrentVideoPaused = false, tapTimeout = null, studioSoundMode = "mix";
-  let clipWindowTimer = null;
-
-  const THEMES = {
-    neon: ["#ff007f", "#7928ca", "#00d4ff"],
-    cyber: ["#050505", "#00ff41", "#003b00"],
-    ocean: ["#0f172a", "#0284c7", "#38bdf8"],
-    fire: ["#450a0a", "#dc2626", "#f59e0b"],
-    purple: ["#1e1b4b", "#6d28d9", "#ec4899"]
-  };
-
-  const BOT_TEMPLATES = [
-    { emoji: "🐱", title: "Кот в 3 часа ночи: пора бегать по потолку", description: "Каждый вечер ровно в 03:00 начинается марафон по квартире.", author: "КотБарсик", theme: "purple" },
-    { emoji: "💻", title: "Когда код заработал с первого раза", description: "Подозреваю подвох, где-то точно что-то сломалось.", author: "DevMem", theme: "cyber" },
-    { emoji: "☕", title: "Утро начинается не с кофе", description: "А с попытки понять, какой сегодня день недели.", author: "СонныйЕнот", theme: "ocean" },
-    { emoji: "🎮", title: "Тот самый друг: ща последнюю катку", description: "Сказал он в 23:30. На часах уже 04:15.", author: "ProGamer", theme: "neon" },
-    { emoji: "🍕", title: "Диета начинается строго с завтрашнего дня", description: "Сегодня доедаем всё, что осталось в холодильнике.", author: "ЛюбительПиццы", theme: "fire" },
-    { emoji: "🕶️", title: "Пиксельные очки и низкий голос в звонке", description: "Заходи в чаты и включай 3D-маски с изменением голоса.", author: "WebMaster", theme: "neon" }
-  ];
-
-  function showToast(msg) {
-    const el = document.getElementById("toast");
-    el.textContent = msg;
-    el.style.display = "block";
-    clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 4200);
+  function generateMorePosts(count = 6) {
+    for (let i = 0; i < count; i++) {
+      const tpl = BOT_TEMPLATES[(generatedPosts.length + i) % BOT_TEMPLATES.length];
+      generatedPosts.push({
+        id: "gen_" + (generatedPosts.length + 1),
+        isReal: false,
+        authorId: "bot_" + tpl.author,
+        authorName: tpl.author,
+        authorAvatar: tpl.emoji,
+        emoji: tpl.emoji,
+        title: tpl.title,
+        description: tpl.description,
+        theme: tpl.theme,
+        likes: Math.floor(120 + Math.random() * 4500),
+        comments: [
+          { author: "Гость_77", avatar: "🔥", text: "Жиза жизненная 😂" },
+          { author: "Алина", avatar: "✨", text: "Топ контент!" }
+        ],
+        createdAt: Date.now() - i * 10000
+      });
+    }
   }
 
-  function setCloudStatus(mode, text) {
-    cloudMode = mode;
-    const dot = document.getElementById("status-dot");
-    const label = document.getElementById("status-text");
-    dot.className = "status-dot " + (mode === "firestore" || mode === "rtdb" ? "online" : "error");
-    label.textContent = text;
+  function initCloud() {
+    setCloudStatus("connecting", "Подключаем...");
+    signInAnonymously(auth).catch(() => {});
+    onAuthStateChanged(auth, (user) => {
+      if (user && !localProfile.uid.startsWith("firebase_")) {
+        localProfile.uid = "firebase_" + user.uid;
+        localStorage.setItem("tiktak_user", JSON.stringify(localProfile));
+      }
+      syncUserProfileToCloud();
+      listenIncomingCalls();
+    });
+
+    try {
+      const q = query(collection(db, "tiktak_posts"), orderBy("createdAt", "desc"));
+      onSnapshot(q, (snap) => {
+        const rawItems = snap.docs.map(d => ({ id: d.id, isReal: true, ...d.data() }));
+        detectActivityFromCloudPosts(rawItems);
+        realPosts = rawItems;
+        setCloudStatus("firestore", `Онлайн • Роликов: ${realPosts.length}`);
+        renderFeed(currentVisiblePostId);
+        renderDiscover();
+        if (document.getElementById("screen-profile").classList.contains("active")) renderProfile(viewedUserId);
+      }, () => initRealtimeFallback());
+
+      onSnapshot(collection(db, "tiktak_users"), (snap) => {
+        snap.docs.forEach(d => { usersMap[d.id] = d.data(); });
+        renderDiscover();
+        if (document.getElementById("screen-chats").classList.contains("active")) renderChatsScreen();
+      });
+    } catch (_) {
+      initRealtimeFallback();
+    }
   }
 
-  window.setPhotoQuality = function(mode) {
-    photoQualityMode = mode;
-    document.getElementById("pqual-perfect").classList.toggle("active", mode === "perfect");
-    document.getElementById("pqual-compact").classList.toggle("active", mode === "compact");
+  function initRealtimeFallback() {
+    rtdbOnValue(rtdbRef(rtdb, "tiktak_posts"), (snap) => {
+      const val = snap.val() || {};
+      realPosts = Object.entries(val)
+        .map(([id, data]) => ({ id, isReal: true, ...data }))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      detectActivityFromCloudPosts(realPosts);
+      setCloudStatus("rtdb", `Онлайн • Роликов: ${realPosts.length}`);
+      renderFeed(currentVisiblePostId);
+      renderDiscover();
+    }, () => setCloudStatus("offline", "Локально"));
+
+    rtdbOnValue(rtdbRef(rtdb, "tiktak_users"), (snap) => {
+      usersMap = snap.val() || {};
+      renderDiscover();
+      if (document.getElementById("screen-chats").classList.contains("active")) renderChatsScreen();
+    });
+  }
+
+  async function syncUserProfileToCloud() {
+    usersMap[localProfile.uid] = localProfile;
+    try { await setDoc(doc(db, "tiktak_users", localProfile.uid), localProfile, { merge: true }); } catch (_) {}
+    try { await rtdbSet(rtdbRef(rtdb, "tiktak_users/" + localProfile.uid), localProfile); } catch (_) {}
+  }
+
+  window.toggleGlobalSound = function() {
+    globalSoundEnabled = !globalSoundEnabled;
+    const label = globalSoundEnabled ? "🔊 Звук вкл" : "🔇 Звук выкл";
+    const btn1 = document.getElementById("global-sound-btn");
+    const btn2 = document.getElementById("viewer-sound-btn");
+    if (btn1) btn1.textContent = globalSoundEnabled ? "🔊 Звук" : "🔇 Звук";
+    if (btn2) btn2.textContent = label;
+    applyPlaybackForVisibleCard();
   };
 
-  window.onTrimChange = function() {
-    const startEl = document.getElementById("trim-start");
-    const durEl = document.getElementById("trim-dur");
-    const qualEl = document.getElementById("trim-qual");
-    const banner = document.getElementById("trim-banner");
-    if (!startEl || !durEl || !qualEl) return;
+  function stopAllFeedAudio() {
+    document.querySelectorAll(".video-card video").forEach(v => { v.muted = true; });
+  }
 
-    let startSec = Number(startEl.value) || 0;
-    let durSec = Number(durEl.value) || 3;
-    if (startSec >= videoDurationSec) {
-      startSec = Math.max(0, videoDurationSec - 1);
-      startEl.value = String(startSec);
+  function applyPlaybackForVisibleCard() {
+    stopAllFeedAudio();
+    isCurrentVideoPaused = false;
+    document.querySelectorAll(".video-card").forEach(c => c.classList.remove("paused"));
+    if (!currentVisiblePostId) return;
+    const card = document.querySelector(`.video-card[data-post-id="${currentVisiblePostId}"]`);
+    const vid = card?.querySelector("video.video-media");
+    if (vid) {
+      vid.muted = !globalSoundEnabled;
+      vid.play().catch(() => {});
     }
-    if (startSec + durSec > videoDurationSec) {
-      durSec = Math.max(1, Number((videoDurationSec - startSec).toFixed(1)));
-      durEl.value = String(durSec);
-    }
+  }
 
-    const q = QUALITY_SCALE[qualEl.value] || QUALITY_SCALE.direct;
-    document.getElementById("trim-start-val").textContent = startSec.toFixed(1) + " с";
-    document.getElementById("trim-dur-val").textContent = durSec.toFixed(1) + " с";
-    document.getElementById("trim-qual-val").textContent = q.short;
-
-    if (banner) {
-      banner.className = "limit-banner";
-      banner.textContent = q.id === "direct"
-        ? `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • Оригинал без перекодирования.`
-        : `Фрагмент ${startSec.toFixed(1)}–${(startSec + durSec).toFixed(1)} с • ${q.label}.`;
+  window.toggleCardPause = function(postId) {
+    if (postId !== currentVisiblePostId) return;
+    const card = document.querySelector(`.video-card[data-post-id="${postId}"]`);
+    const vid = card?.querySelector("video.video-media");
+    isCurrentVideoPaused = !isCurrentVideoPaused;
+    card?.classList.toggle("paused", isCurrentVideoPaused);
+    if (vid) {
+      if (isCurrentVideoPaused) vid.pause();
+      else {
+        vid.muted = !globalSoundEnabled;
+        vid.play().catch(() => {});
+      }
     }
   };
 
-  function prepareTrimForFile(videoFile) {
-    const startEl = document.getElementById("trim-start");
-    const durEl = document.getElementById("trim-dur");
-    if (!videoFile) {
-      videoDurationSec = 60;
-      startEl.max = "59";
-      startEl.value = "0";
-      durEl.max = "120";
-      durEl.value = "3";
-      onTrimChange();
+  window.toggleDescriptionExpand = function(e, postId) {
+    e.stopPropagation();
+    const box = document.getElementById(`desc-box-${postId}`);
+    const btn = document.getElementById(`desc-btn-${postId}`);
+    if (!box || !btn) return;
+    const expanded = box.classList.toggle("expanded");
+    btn.textContent = expanded ? "Свернуть" : "Ещё";
+  };
+
+  window.handleCardTap = function(e, postId) {
+    if (e.target.closest("button") || e.target.closest(".avatar-wrap") || e.target.closest(".author-name") || e.target.closest(".post-desc-box")) return;
+    if (tapTimeout) {
+      clearTimeout(tapTimeout);
+      tapTimeout = null;
+      handleDoubleTap(e, postId);
+    } else {
+      tapTimeout = setTimeout(() => {
+        tapTimeout = null;
+        toggleCardPause(postId);
+      }, 220);
+    }
+  };
+
+  function getActiveFeedPosts() {
+    if (profileViewerPosts && profileViewerPosts.length > 0) return profileViewerPosts;
+    const combined = [...realPosts, ...generatedPosts];
+    if (feedMode === "following") {
+      return combined.filter(p => localProfile.following.includes(p.authorId) || p.authorId === localProfile.uid);
+    }
+    return combined;
+  }
+
+  window.renderFeed = function(scrollToPostId = null) {
+    const container = document.getElementById("feed-container");
+    const posts = getActiveFeedPosts();
+    if (posts.length === 0 && feedMode === "following" && !profileViewerPosts) {
+      container.innerHTML = `<div class="video-card" style="flex-direction:column; padding:32px; text-align:center; gap:14px;"><div style="font-size:48px;">👥</div><h3>Пока нет подписок</h3><p style="color:#a1a1aa; font-size:14px;">Подпишись на авторов в Рекомендациях или во вкладке «Друзья».</p><button class="secondary-btn" onclick="switchFeedMode('foryou')">В Рекомендации</button></div>`;
       return;
     }
-    const probe = document.createElement("video");
-    probe.preload = "metadata";
-    probe.src = URL.createObjectURL(videoFile);
-    probe.onloadedmetadata = () => {
-      const d = probe.duration;
-      URL.revokeObjectURL(probe.src);
-      videoDurationSec = (Number.isFinite(d) && d > 0) ? Math.max(1, Number(d.toFixed(1))) : 60;
-      startEl.max = String(Math.max(0, videoDurationSec - 1));
-      startEl.value = "0";
-      durEl.max = String(Math.max(1, videoDurationSec));
-      durEl.value = String(Math.min(3, Number(durEl.max)));
-      onTrimChange();
-    };
-    probe.onerror = () => {
-      URL.revokeObjectURL(probe.src);
-      videoDurationSec = 60;
-      onTrimChange();
-    };
-  }
 
-  window.setStudioSoundMode = function(mode) {
-    studioSoundMode = mode;
-    document.getElementById("smode-mix").classList.toggle("active", mode === "mix");
-    document.getElementById("smode-original").classList.toggle("active", mode === "original");
-    document.getElementById("smode-music").classList.toggle("active", mode === "music");
-    document.getElementById("smode-muted").classList.toggle("active", mode === "muted");
+    container.innerHTML = posts.map(post => {
+      const colors = THEMES[post.theme] || THEMES.neon;
+      const isLiked = likedPosts.has(post.id);
+      const isSub = localProfile.following.includes(post.authorId);
+      const isMine = post.authorId === localProfile.uid;
+      const commentsCount = Array.isArray(post.comments) ? post.comments.length : 0;
+      const videoSrc = post.videoData || "";
+      const imageSrc = post.imageData || "";
+      const hasVisualMedia = Boolean(videoSrc || imageSrc);
+      const descText = (post.description || "").trim();
+      const showExpandBtn = descText.length > 90;
 
-    const showVideoVol = mode === "mix" || mode === "original";
-    const showMusicBox = mode === "mix" || mode === "music";
-    document.getElementById("original-vol-box").style.display = showVideoVol ? "block" : "none";
-    document.getElementById("music-settings-box").style.display = showMusicBox ? "block" : "none";
-    updateStudioPreview();
+      return `
+        <div class="video-card" data-post-id="${post.id}" style="background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]});" onclick="handleCardTap(event, '${post.id}')">
+          ${videoSrc ? `<video class="video-media" src="${videoSrc}" playsinline muted loop autoplay preload="metadata"></video>` : (imageSrc ? `<img class="video-media" src="${imageSrc}" alt="" />` : "")}
+          <div class="video-vignette"></div>
+          <div class="pause-indicator">⏸</div>
+          ${!hasVisualMedia ? `<div class="meme-overlay"><span class="meme-emoji">${post.emoji || "🎬"}</span>${post.title ? `<div class="meme-title">${escapeHtml(post.title)}</div>` : ""}</div>` : ""}
+          <div class="video-meta">
+            <div class="meta-badges">
+              ${post.isReal ? `<span class="real-badge">● Рекомендации</span>` : `<span class="audio-pill">✨ Лента</span>`}
+            </div>
+            <div class="author-name" onclick="openUserProfile('${post.authorId}', '${escapeAttr(post.authorName)}', '${escapeAttr(post.authorAvatar || "😎")}')">@${escapeHtml(post.authorName)}</div>
+            ${post.title && hasVisualMedia ? `<div class="post-caption-title">${escapeHtml(post.title)}</div>` : ""}
+            ${descText ? `<div id="desc-box-${post.id}" class="post-desc-box">${escapeHtml(descText)}</div>` : ""}
+            ${showExpandBtn ? `<button id="desc-btn-${post.id}" class="desc-toggle-btn" onclick="toggleDescriptionExpand(event, '${post.id}')">Ещё</button>` : ""}
+          </div>
+          <div class="actions-col">
+            <div class="avatar-wrap" onclick="openUserProfile('${post.authorId}', '${escapeAttr(post.authorName)}', '${escapeAttr(post.authorAvatar || "😎")}')">
+              <div class="avatar-circle">${post.authorAvatar || "😎"}</div>
+              ${!isMine ? `<button class="follow-badge ${isSub ? "subscribed" : ""}" onclick="event.stopPropagation(); toggleFollow('${post.authorId}')">${isSub ? "✓" : "+"}</button>` : ""}
+            </div>
+            <button class="action-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${post.id}')"><div class="action-icon">${isLiked ? "❤️" : "🤍"}</div><span class="action-count">${post.likes || 0}</span></button>
+            <button class="action-btn" onclick="openComments('${post.id}')"><div class="action-icon">💬</div><span class="action-count">${commentsCount}</span></button>
+            ${isMine ? `<button class="action-btn delete-btn" onclick="deletePost('${post.id}')"><div class="action-icon">🗑️</div><span class="action-count">Удалить</span></button>` : `<button class="action-btn" onclick="openChatWithUser('${post.authorId}', '${escapeAttr(post.authorName)}', '${escapeAttr(post.authorAvatar || "😎")}')"><div class="action-icon">✉️</div><span class="action-count">Чат</span></button>`}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    if (scrollToPostId) {
+      const targetCard = container.querySelector(`.video-card[data-post-id="${scrollToPostId}"]`);
+      if (targetCard) targetCard.scrollIntoView({ behavior: "instant" });
+    }
+    observeVisibleCards(scrollToPostId);
   };
 
-  window.onVolumeChange = function() {
-    document.getElementById("video-vol-val").textContent = document.getElementById("video-volume").value + "%";
-    document.getElementById("music-vol-val").textContent = document.getElementById("music-volume").value + "%";
-    updateStudioPreview();
+  function observeVisibleCards(initialPostId = null) {
+    const cards = document.querySelectorAll("#feed-container .video-card[data-post-id]");
+    if (!cards.length) return;
+    currentVisiblePostId = initialPostId || cards[0].getAttribute("data-post-id");
+    applyPlaybackForVisibleCard();
+    if (window._cardObserver) window._cardObserver.disconnect();
+    window._cardObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          currentVisiblePostId = entry.target.getAttribute("data-post-id");
+          applyPlaybackForVisibleCard();
+        }
+      });
+    }, { root: document.getElementById("feed-container"), threshold: [0.6] });
+    cards.forEach(c => window._cardObserver.observe(c));
+  }
+
+  document.getElementById("feed-container").addEventListener("scroll", (e) => {
+    if (profileViewerPosts) return;
+    const el = e.target;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - el.clientHeight * 1.5) {
+      generateMorePosts(5);
+      renderFeed(currentVisiblePostId);
+    }
+  });
+
+  window.switchFeedMode = function(mode) {
+    profileViewerPosts = null;
+    document.getElementById("profile-viewer-bar").classList.remove("active");
+    feedMode = mode;
+    document.getElementById("tab-following").classList.toggle("active", mode === "following");
+    document.getElementById("tab-foryou").classList.toggle("active", mode === "foryou");
+    renderFeed();
+  };
+
+  window.switchScreen = function(name) {
+    if (name !== "feed") {
+      profileViewerPosts = null;
+      document.getElementById("profile-viewer-bar").classList.remove("active");
+    }
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById("screen-" + name)?.classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("nav-" + name)?.classList.add("active");
+    document.getElementById("top-bar").style.display = (name === "feed" && !profileViewerPosts) ? "flex" : "none";
+    if (name !== "feed") stopAllFeedAudio();
+    else applyPlaybackForVisibleCard();
+    if (name === "discover") renderDiscover();
+    if (name === "chats") renderChatsScreen();
+  };
+
+  window.openProfilePost = function(postId) {
+    const authorPosts = [...realPosts, ...generatedPosts].filter(p => p.authorId === viewedUserId);
+    if (authorPosts.length > 0) openSpecificPostInViewer(postId, authorPosts);
+  };
+
+  function openSpecificPostInViewer(postId, postsList) {
+    if (!postsList.find(p => p.id === postId)) return;
+    profileViewerPosts = postsList;
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById("screen-feed").classList.add("active");
+    document.getElementById("top-bar").style.display = "none";
+    document.getElementById("profile-viewer-bar").classList.add("active");
+    document.getElementById("viewer-sound-btn").textContent = globalSoundEnabled ? "🔊 Звук вкл" : "🔇 Звук выкл";
+    renderFeed(postId);
+  }
+
+  window.exitProfilePostViewer = function() {
+    profileViewerPosts = null;
+    document.getElementById("profile-viewer-bar").classList.remove("active");
+    stopAllFeedAudio();
+    switchScreen("profile");
+    renderProfile(viewedUserId);
+  };
+
+  window.deletePost = async function(postId) {
+    if (!confirm("Удалить этот ролик?")) return;
+    realPosts = realPosts.filter(p => p.id !== postId);
+    if (profileViewerPosts) {
+      profileViewerPosts = profileViewerPosts.filter(p => p.id !== postId);
+      if (profileViewerPosts.length === 0) exitProfilePostViewer();
+      else renderFeed();
+    } else renderFeed();
+    renderDiscover();
+    if (document.getElementById("screen-profile").classList.contains("active")) renderProfile(viewedUserId);
+    try { await deleteDoc(doc(db, "tiktak_posts", postId)); } catch (_) {}
+    try { await rtdbRemove(rtdbRef(rtdb, "tiktak_posts/" + postId)); } catch (_) {}
+    showToast("Ролик удалён 🗑️");
+  };
+
+  window.toggleLike = async function(postId) {
+    const isLiked = likedPosts.has(postId);
+    const delta = isLiked ? -1 : 1;
+    if (isLiked) likedPosts.delete(postId);
+    else likedPosts.add(postId);
+    localStorage.setItem("tiktak_likes", JSON.stringify([...likedPosts]));
+
+    const gen = generatedPosts.find(p => p.id === postId);
+    if (gen) {
+      gen.likes = Math.max(0, (gen.likes || 0) + delta);
+      renderFeed(currentVisiblePostId);
+      return;
+    }
+
+    const real = realPosts.find(p => p.id === postId);
+    if (real) {
+      real.likes = Math.max(0, (real.likes || 0) + delta);
+      if (prevPostSnapshots[postId]) prevPostSnapshots[postId].likes = real.likes;
+      renderFeed(currentVisiblePostId);
+      try { await updateDoc(doc(db, "tiktak_posts", postId), { likes: increment(delta) }); }
+      catch (_) { try { await rtdbUpdate(rtdbRef(rtdb, "tiktak_posts/" + postId), { likes: real.likes }); } catch (__) {} }
+    }
+  };
+
+  function handleDoubleTap(e, postId) {
+    const heart = document.createElement("div");
+    heart.className = "double-tap-heart";
+    heart.textContent = "❤️";
+    heart.style.left = e.clientX + "px";
+    heart.style.top = e.clientY + "px";
+    e.currentTarget.appendChild(heart);
+    setTimeout(() => heart.remove(), 750);
+    if (!likedPosts.has(postId)) toggleLike(postId);
+  }
+
+  window.toggleFollow = function(authorId) {
+    if (!authorId || authorId === localProfile.uid) return;
+    const idx = localProfile.following.indexOf(authorId);
+    if (idx >= 0) { localProfile.following.splice(idx, 1); showToast("Вы отписались"); }
+    else { localProfile.following.push(authorId); showToast("Вы подписались! ✅"); }
+    localStorage.setItem("tiktak_user", JSON.stringify(localProfile));
+    syncUserProfileToCloud();
+    renderFeed(currentVisiblePostId);
+    renderDiscover();
+  };
+
+  window.openComments = function(postId) {
+    activeCommentPostId = postId;
+    document.getElementById("comments-drawer").classList.add("open");
+    renderCommentsList();
+  };
+
+  window.closeComments = function() {
+    document.getElementById("comments-drawer").classList.remove("open");
+    activeCommentPostId = null;
+  };
+
+  function renderCommentsList() {
+    const post = [...realPosts, ...generatedPosts].find(p => p.id === activeCommentPostId);
+    const list = document.getElementById("comments-list");
+    if (!post) return;
+    const comments = Array.isArray(post.comments) ? post.comments : [];
+    document.getElementById("comments-title").textContent = `Комментарии (${comments.length})`;
+    if (comments.length === 0) {
+      list.innerHTML = `<div style="text-align:center; color:#71717a; padding:24px;">Пока нет комментариев. Будь первым!</div>`;
+      return;
+    }
+    list.innerHTML = comments.map(c => `<div class="comment-item"><div class="comment-avatar">${c.avatar || "💬"}</div><div class="comment-body"><div class="comment-author">@${escapeHtml(c.author || "Гость")}</div><div class="comment-text">${escapeHtml(c.text || "")}</div></div></div>`).join("");
+  }
+
+  window.sendComment = async function() {
+    const input = document.getElementById("comment-input");
+    const text = input.value.trim();
+    if (!text || !activeCommentPostId) return;
+    input.value = "";
+    const newComment = { author: localProfile.name, avatar: localProfile.avatar, text, createdAt: Date.now() };
+    const gen = generatedPosts.find(p => p.id === activeCommentPostId);
+    if (gen) {
+      gen.comments.push(newComment);
+      renderCommentsList();
+      renderFeed(currentVisiblePostId);
+      return;
+    }
+    const real = realPosts.find(p => p.id === activeCommentPostId);
+    if (real) {
+      if (!Array.isArray(real.comments)) real.comments = [];
+      real.comments.push(newComment);
+      if (prevPostSnapshots[activeCommentPostId]) prevPostSnapshots[activeCommentPostId].comments = real.comments.length;
+      renderCommentsList();
+      renderFeed(currentVisiblePostId);
+      try { await updateDoc(doc(db, "tiktak_posts", activeCommentPostId), { comments: arrayUnion(newComment) }); }
+      catch (_) { try { await rtdbUpdate(rtdbRef(rtdb, "tiktak_posts/" + activeCommentPostId), { comments: real.comments }); } catch (__) {} }
+    }
   };
 
   window.onStudioMediaChange = function() {
     const vFile = document.getElementById("post-video").files?.[0];
     const iFile = document.getElementById("post-image").files?.[0];
-    const aFile = document.getElementById("post-audio").files?.[0];
-    prepareTrimForFile(vFile);
-
     document.getElementById("tile-video").classList.toggle("selected", Boolean(vFile));
-    document.getElementById("video-file-name").textContent = vFile ? `${vFile.name} (${(vFile.size / 1024 / 1024).toFixed(1)} МБ)` : "MP4 / MOV / WebM";
+    document.getElementById("video-file-name").textContent = vFile ? vFile.name : "MP4 / MOV / WebM";
     document.getElementById("tile-image").classList.toggle("selected", Boolean(iFile));
-    document.getElementById("image-file-name").textContent = iFile ? `${iFile.name} (${(iFile.size / 1024).toFixed(0)} КБ)` : "JPG / PNG / WebP";
-    document.getElementById("tile-audio").classList.toggle("selected", Boolean(aFile));
-    document.getElementById("audio-file-name").textContent = aFile ? aFile.name : "MP3 / WAV / M4A / OGG";
+    document.getElementById("image-file-name").textContent = iFile ? iFile.name : "JPG / PNG / WebP";
 
     const prevVid = document.getElementById("preview-video");
     const prevImg = document.getElementById("preview-image");
@@ -1071,750 +975,88 @@
   window.resetStudio = function() {
     document.getElementById("post-video").value = "";
     document.getElementById("post-image").value = "";
-    document.getElementById("post-audio").value = "";
     document.getElementById("post-title").value = "";
     document.getElementById("post-description").value = "";
     document.getElementById("post-emoji").value = "🎬";
-    document.getElementById("video-volume").value = 100;
-    document.getElementById("music-volume").value = 75;
-    document.getElementById("trim-qual").value = "direct";
-    setPhotoQuality("perfect");
-    prepareTrimForFile(null);
-    onVolumeChange();
-    setStudioSoundMode("mix");
     onStudioMediaChange();
   };
 
-  window.toggleGlobalSound = function() {
-    globalSoundEnabled = !globalSoundEnabled;
-    const label = globalSoundEnabled ? "🔊 Звук вкл" : "🔇 Звук выкл";
-    const btn1 = document.getElementById("global-sound-btn");
-    const btn2 = document.getElementById("viewer-sound-btn");
-    if (btn1) btn1.textContent = globalSoundEnabled ? "🔊 Звук" : "🔇 Звук";
-    if (btn2) btn2.textContent = label;
-    applyMediaPlaybackForVisibleCard();
-  };
-
-  function stopAllMediaAudio() {
-    clearInterval(clipWindowTimer);
-    clipWindowTimer = null;
-    if (activeAudioEl) {
-      activeAudioEl.pause();
-      activeAudioEl.currentTime = 0;
-      activeAudioEl = null;
-    }
-    document.querySelectorAll(".video-card video").forEach(v => { v.muted = true; });
-  }
-
-  function bindVideoLoadingEvents(videoEl, loaderEl) {
-    if (!videoEl || !loaderEl) return;
-    const showLoader = () => loaderEl.classList.remove("hidden");
-    const hideLoader = () => loaderEl.classList.add("hidden");
-
-    if (videoEl.readyState >= 3) hideLoader();
-    else showLoader();
-
-    videoEl.addEventListener("loadstart", showLoader);
-    videoEl.addEventListener("waiting", showLoader);
-    videoEl.addEventListener("stalled", showLoader);
-    videoEl.addEventListener("loadeddata", hideLoader);
-    videoEl.addEventListener("canplay", hideLoader);
-    videoEl.addEventListener("playing", hideLoader);
-  }
-
-  function attachSmoothClipRange(videoEl, trimStart, trimDuration, shouldPlayAudio, vol) {
-    clearInterval(clipWindowTimer);
-    if (!videoEl) return;
-
-    const startAt = Math.max(0, Number(trimStart || 0));
-    const hasCustomRange = typeof trimDuration === "number" && trimDuration > 0;
-    const endAt = hasCustomRange ? startAt + trimDuration : null;
-
-    videoEl.volume = Math.max(0.05, Math.min(1, vol));
-    videoEl.muted = !shouldPlayAudio;
-    videoEl.loop = !hasCustomRange;
-
-    const seekAndPlay = () => {
-      if (isCurrentVideoPaused || isPublishingNow) return;
-      if (startAt > 0 && Math.abs(videoEl.currentTime - startAt) > 0.25) {
-        try { videoEl.currentTime = startAt; } catch (_) {}
-      }
-      videoEl.play().catch(() => {});
-    };
-
-    if (videoEl.readyState >= 1) seekAndPlay();
-    else videoEl.addEventListener("loadedmetadata", seekAndPlay, { once: true });
-
-    if (hasCustomRange) {
-      clipWindowTimer = setInterval(() => {
-        if (isCurrentVideoPaused || isPublishingNow) return;
-        if (videoEl.ended || videoEl.currentTime >= endAt - 0.05) {
-          try { videoEl.currentTime = startAt; } catch (_) {}
-          videoEl.play().catch(() => {});
-        }
-      }, 120);
-    }
-  }
-
-  async function ensurePostMediaLoaded(post) {
-    if (!post) return;
-    if (!post._resolvedVideoUrl) {
-      if (post.videoData) {
-        post._resolvedVideoUrl = post.videoData;
-      } else if (post.hasRawChunks && post.id) {
-        const assembledBlob = await loadByteChunksAndAssembleBlob(post.id, post.chunkCount || 0, post.videoMime || "video/webm");
-        if (assembledBlob && assembledBlob.size > 0) {
-          post._resolvedVideoUrl = URL.createObjectURL(assembledBlob);
-          post._isLocalOnlyVideo = false;
-        } else if (post.localVideoKey) {
-          const locUrl = await getLocalMediaUrl(post.localVideoKey);
-          post._resolvedVideoUrl = locUrl;
-          post._isLocalOnlyVideo = Boolean(locUrl);
-        }
-      } else if (post.localVideoKey) {
-        const locUrl = await getLocalMediaUrl(post.localVideoKey);
-        post._resolvedVideoUrl = locUrl;
-        post._isLocalOnlyVideo = Boolean(locUrl);
-      }
-    }
-
-    if (!post._resolvedImageUrl) {
-      if (post.imageData) post._resolvedImageUrl = post.imageData;
-      else if (post.localImageKey) post._resolvedImageUrl = await getLocalMediaUrl(post.localImageKey);
-    }
-
-    if (!post._resolvedAudioUrl) {
-      if (post.audioData) post._resolvedAudioUrl = post.audioData;
-      else if (post.localAudioKey) post._resolvedAudioUrl = await getLocalMediaUrl(post.localAudioKey);
-    }
-  }
-
-  async function applyMediaPlaybackForVisibleCard() {
-    stopAllMediaAudio();
-    if (isPublishingNow) return;
-    isCurrentVideoPaused = false;
-    document.querySelectorAll(".video-card").forEach(c => c.classList.remove("paused"));
-
-    const pool = profileViewerPosts || [...realPosts, ...generatedPosts];
-    const post = pool.find(p => p.id === currentVisiblePostId);
-    const cardEl = currentVisiblePostId ? document.querySelector(`.video-card[data-post-id="${currentVisiblePostId}"]`) : null;
-    if (!post || !cardEl) return;
-
-    const isVideoPost = Boolean(post._resolvedVideoUrl || post.videoData || post.hasRawChunks || post.localVideoKey);
-    let loaderEl = cardEl.querySelector(".video-black-loader");
-
-    if (isVideoPost && !loaderEl) {
-      loaderEl = document.createElement("div");
-      loaderEl.className = "video-black-loader";
-      loaderEl.innerHTML = `<div class="loader-ring"></div><div class="loader-caption">Загрузка видео...</div>`;
-      cardEl.appendChild(loaderEl);
-    }
-
-    const hadVideoUrl = Boolean(post._resolvedVideoUrl || post.videoData);
-    await ensurePostMediaLoaded(post);
-
-    let videoEl = cardEl.querySelector("video.video-media");
-    if (!hadVideoUrl && post._resolvedVideoUrl && !videoEl) {
-      videoEl = document.createElement("video");
-      videoEl.className = "video-media";
-      videoEl.src = post._resolvedVideoUrl;
-      videoEl.playsInline = true;
-      videoEl.muted = true;
-      videoEl.autoplay = true;
-      videoEl.preload = "auto";
-      cardEl.prepend(videoEl);
-      const memeOv = cardEl.querySelector(".meme-overlay");
-      if (memeOv) memeOv.remove();
-    } else if (videoEl && !videoEl.src && post._resolvedVideoUrl) {
-      videoEl.src = post._resolvedVideoUrl;
-    }
-
-    if (videoEl) {
-      bindVideoLoadingEvents(videoEl, loaderEl);
-    } else if (loaderEl) {
-      loaderEl.classList.add("hidden");
-    }
-
-    const soundMode = post.soundMode || "original";
-    const isMutedByPost = soundMode === "muted";
-    const videoVol = typeof post.videoVolume === "number" ? post.videoVolume / 100 : 1;
-    const musicVol = typeof post.musicVolume === "number" ? post.musicVolume / 100 : 0.75;
-    const shouldPlayAudio = !isMutedByPost && globalSoundEnabled;
-
-    if (videoEl) {
-      const playVideoSound = shouldPlayAudio && (soundMode === "original" || soundMode === "mix") && videoVol > 0;
-      attachSmoothClipRange(videoEl, post.trimStart, post.trimDuration, playVideoSound, videoVol);
-    }
-
-    const audioSrc = post._resolvedAudioUrl || post.audioData || "";
-    if (shouldPlayAudio && (soundMode === "music" || soundMode === "mix") && audioSrc && musicVol > 0) {
-      activeAudioEl = new Audio(audioSrc);
-      activeAudioEl.volume = Math.max(0, Math.min(1, musicVol));
-      activeAudioEl.loop = true;
-      activeAudioEl.play().catch(() => {});
-    }
-  }
-
-  window.toggleCardPause = function(postId) {
-    if (postId !== currentVisiblePostId) return;
-    const cardEl = document.querySelector(`.video-card[data-post-id="${postId}"]`);
-    if (!cardEl) return;
-    const videoEl = cardEl.querySelector("video.video-media");
-
-    isCurrentVideoPaused = !isCurrentVideoPaused;
-    cardEl.classList.toggle("paused", isCurrentVideoPaused);
-
-    if (isCurrentVideoPaused) {
-      clearInterval(clipWindowTimer);
-      if (videoEl) videoEl.pause();
-      if (activeAudioEl) activeAudioEl.pause();
-    } else {
-      if (!globalSoundEnabled) {
-        globalSoundEnabled = true;
-        const btn1 = document.getElementById("global-sound-btn");
-        const btn2 = document.getElementById("viewer-sound-btn");
-        if (btn1) btn1.textContent = "🔊 Звук";
-        if (btn2) btn2.textContent = "🔊 Звук вкл";
-      }
-      applyMediaPlaybackForVisibleCard();
-    }
-  };
-
-  window.toggleDescriptionExpand = function(e, postId) {
-    e.stopPropagation();
-    const box = document.getElementById(`desc-box-${postId}`);
-    const btn = document.getElementById(`desc-btn-${postId}`);
-    if (!box || !btn) return;
-    const expanded = box.classList.toggle("expanded");
-    btn.textContent = expanded ? "Свернуть" : "Ещё";
-  };
-
-  window.handleCardTap = function(e, postId) {
-    if (e.target.closest("button") || e.target.closest(".avatar-wrap") || e.target.closest(".author-name") || e.target.closest(".post-desc-box")) return;
-    if (tapTimeout) { clearTimeout(tapTimeout); tapTimeout = null; handleDoubleTap(e, postId); }
-    else tapTimeout = setTimeout(() => { tapTimeout = null; toggleCardPause(postId); }, 230);
-  };
-
-  function generateMorePosts(count = 6) {
-    for (let i = 0; i < count; i++) {
-      const tpl = BOT_TEMPLATES[(generatedPosts.length + i) % BOT_TEMPLATES.length];
-      generatedPosts.push({
-        id: "gen_" + (generatedPosts.length + 1), isReal: false, authorId: "bot_" + tpl.author,
-        authorName: tpl.author, authorAvatar: tpl.emoji, emoji: tpl.emoji, title: tpl.title,
-        description: tpl.description, theme: tpl.theme, soundMode: "original",
-        likes: Math.floor(120 + Math.random() * 4500),
-        comments: [{ author: "Гость_77", avatar: "🔥", text: "Жиза жизненная 😂" }, { author: "Алина", avatar: "✨", text: "Топ контент!" }],
-        createdAt: Date.now() - i * 10000
-      });
-    }
-  }
-
-  function hydrateLightMetaForPosts(posts) {
-    return posts.map(p => ({
-      ...p,
-      _resolvedVideoUrl: p._resolvedVideoUrl || p.videoData || "",
-      _resolvedImageUrl: p._resolvedImageUrl || p.imageData || "",
-      _resolvedAudioUrl: p._resolvedAudioUrl || p.audioData || "",
-      _isLocalOnlyVideo: Boolean(p._isLocalOnlyVideo || (!p.videoData && !p.hasRawChunks && p.localVideoKey))
-    }));
-  }
-
-  function initCloud() {
-    setCloudStatus("connecting", "Подключаем ленту...");
-    signInAnonymously(auth).catch(() => {});
-    onAuthStateChanged(auth, (user) => {
-      if (user && !localProfile.uid.startsWith("firebase_")) {
-        localProfile.uid = "firebase_" + user.uid;
-        localStorage.setItem("tiktak_user", JSON.stringify(localProfile));
-      }
-      syncUserProfileToCloud();
-      listenIncomingCalls();
-    });
-
-    try {
-      const q = query(collection(db, "tiktak_posts"), orderBy("createdAt", "desc"));
-      onSnapshot(q, (snap) => {
-        const rawItems = snap.docs.map(d => ({ id: d.id, isReal: true, ...d.data() }));
-        detectActivityFromCloudPosts(rawItems);
-        const hydrated = hydrateLightMetaForPosts(rawItems);
-        const localOnlyPosts = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
-        realPosts = [...localOnlyPosts, ...hydrated];
-        setCloudStatus("firestore", `Онлайн • Роликов: ${realPosts.length}`);
-        renderFeed(currentVisiblePostId);
-        renderDiscover();
-        if (document.getElementById("screen-profile").classList.contains("active")) renderProfile(viewedUserId);
-      }, () => initRealtimeFallback());
-
-      onSnapshot(collection(db, "tiktak_users"), (snap) => {
-        snap.docs.forEach(d => { usersMap[d.id] = d.data(); });
-        renderDiscover();
-        if (document.getElementById("screen-chats").classList.contains("active")) renderChatsScreen();
-      });
-    } catch (_) { initRealtimeFallback(); }
-  }
-
-  function initRealtimeFallback() {
-    rtdbOnValue(rtdbRef(rtdb, "tiktak_posts"), (snap) => {
-      const val = snap.val() || {};
-      const items = Object.entries(val).map(([id, data]) => ({ id, isReal: true, ...data })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      detectActivityFromCloudPosts(items);
-      const hydrated = hydrateLightMetaForPosts(items);
-      const localOnlyPosts = realPosts.filter(p => String(p.id).startsWith("local_") && !hydrated.some(h => h.localVideoKey && h.localVideoKey === p.localVideoKey));
-      realPosts = [...localOnlyPosts, ...hydrated];
-      setCloudStatus("rtdb", `Онлайн (RTDB) • Роликов: ${realPosts.length}`);
-      renderFeed(currentVisiblePostId);
-      renderDiscover();
-    }, () => setCloudStatus("offline", "Локальный режим"));
-
-    rtdbOnValue(rtdbRef(rtdb, "tiktak_users"), (snap) => {
-      usersMap = snap.val() || {};
-      renderDiscover();
-      if (document.getElementById("screen-chats").classList.contains("active")) renderChatsScreen();
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+      reader.onerror = () => resolve("");
+      reader.readAsDataURL(file);
     });
   }
-
-  async function syncUserProfileToCloud() {
-    usersMap[localProfile.uid] = localProfile;
-    try { await setDoc(doc(db, "tiktak_users", localProfile.uid), localProfile, { merge: true }); } catch (_) {}
-    try { await rtdbSet(rtdbRef(rtdb, "tiktak_users/" + localProfile.uid), localProfile); } catch (_) {}
-  }
-
-  function getActiveFeedPosts() {
-    if (profileViewerPosts && profileViewerPosts.length > 0) return profileViewerPosts;
-    const combined = [...realPosts, ...generatedPosts];
-    if (feedMode === "following") return combined.filter(p => localProfile.following.includes(p.authorId) || p.authorId === localProfile.uid);
-    return combined;
-  }
-
-  window.renderFeed = function(scrollToPostId = null) {
-    const container = document.getElementById("feed-container");
-    const posts = getActiveFeedPosts();
-    if (posts.length === 0 && feedMode === "following" && !profileViewerPosts) {
-      container.innerHTML = `<div class="video-card" style="flex-direction:column; padding:32px; text-align:center; gap:14px;"><div style="font-size:48px;">👥</div><h3>Пока нет подписок</h3><p style="color:#a1a1aa; font-size:14px;">Подпишись на друзей во вкладке «Друзья» или в ленте рекомендаций.</p><button class="secondary-btn" onclick="switchFeedMode('foryou')">В Рекомендации</button></div>`;
-      return;
-    }
-
-    container.innerHTML = posts.map((post, idx) => {
-      const colors = THEMES[post.theme] || THEMES.neon;
-      const isLiked = likedPosts.has(post.id);
-      const isSub = localProfile.following.includes(post.authorId);
-      const isMine = post.authorId === localProfile.uid;
-      const commentsCount = Array.isArray(post.comments) ? post.comments.length : 0;
-      const isNearCurrent = scrollToPostId ? (post.id === scrollToPostId) : (idx === 0);
-      const hasVideoAsset = Boolean(post._resolvedVideoUrl || post.videoData || post.hasRawChunks || post.localVideoKey);
-      const videoSrc = isNearCurrent ? (post._resolvedVideoUrl || post.videoData || "") : (post.videoData || "");
-      const imageSrc = post._resolvedImageUrl || post.imageData || "";
-      const soundMode = post.soundMode || "original";
-      const hasCustomAudio = Boolean(post.audioData || post.localAudioKey);
-      const qMeta = QUALITY_SCALE[post.qualityKey] || null;
-
-      let audioPillText = "";
-      if (soundMode === "muted") audioPillText = "🔇 Без звука";
-      else if (soundMode === "mix") audioPillText = `🎛️ Видео + аудио ${post.musicVolume ?? 75}%`;
-      else if (soundMode === "music" || hasCustomAudio) audioPillText = `🎵 Аудио ${post.musicVolume ?? 75}%`;
-      else if (hasVideoAsset) {
-        audioPillText = (qMeta && qMeta.id !== "direct") ? `🔊 ${qMeta.short}` : "🔊 Звук";
-      }
-
-      const hasVisualMedia = Boolean(videoSrc || imageSrc || hasVideoAsset);
-      const cardBgStyle = hasVideoAsset
-        ? "background: #000;"
-        : `background: linear-gradient(135deg, ${colors[0]}, ${colors[1]}, ${colors[2]});`;
-
-      const descText = (post.description || "").trim();
-      const showExpandBtn = descText.length > 90;
-
-      return `
-        <div class="video-card" data-post-id="${post.id}" style="${cardBgStyle}" onclick="handleCardTap(event, '${post.id}')">
-          ${videoSrc ? `<video class="video-media" src="${videoSrc}" playsinline muted autoplay preload="${isNearCurrent ? "auto" : "none"}"></video>` : (imageSrc ? `<img class="video-media" src="${imageSrc}" alt="" />` : "")}
-          ${hasVideoAsset ? `<div class="video-black-loader"><div class="loader-ring"></div><div class="loader-caption">Загрузка видео...</div></div>` : ""}
-          <div class="video-vignette"></div>
-          <div class="pause-indicator">⏸</div>
-          ${!hasVisualMedia ? `<div class="meme-overlay"><span class="meme-emoji">${post.emoji || "🎬"}</span>${post.title ? `<div class="meme-title">${escapeHtml(post.title)}</div>` : ""}</div>` : ""}
-          <div class="video-meta">
-            <div class="meta-badges">
-              ${post.isReal ? `<span class="real-badge">● Рекомендации</span>` : ""}
-              ${audioPillText ? `<span class="audio-pill">${audioPillText}</span>` : ""}
-              ${post._isLocalOnlyVideo ? `<span class="local-only-pill">📱 Только на этом устройстве</span>` : ""}
-            </div>
-            <div class="author-name" onclick="openUserProfile('${post.authorId}', '${escapeAttr(post.authorName)}', '${escapeAttr(post.authorAvatar || "😎")}')">@${escapeHtml(post.authorName)}</div>
-            ${post.title && hasVisualMedia ? `<div class="post-caption-title">${escapeHtml(post.title)}</div>` : ""}
-            ${descText ? `<div id="desc-box-${post.id}" class="post-desc-box">${escapeHtml(descText)}</div>` : ""}
-            ${showExpandBtn ? `<button id="desc-btn-${post.id}" class="desc-toggle-btn" onclick="toggleDescriptionExpand(event, '${post.id}')">Ещё</button>` : ""}
-          </div>
-          <div class="actions-col">
-            <div class="avatar-wrap" onclick="openUserProfile('${post.authorId}', '${escapeAttr(post.authorName)}', '${escapeAttr(post.authorAvatar || "😎")}')">
-              <div class="avatar-circle">${post.authorAvatar || "😎"}</div>
-              ${!isMine ? `<button class="follow-badge ${isSub ? "subscribed" : ""}" onclick="event.stopPropagation(); toggleFollow('${post.authorId}')">${isSub ? "✓" : "+"}</button>` : ""}
-            </div>
-            <button class="action-btn ${isLiked ? "liked" : ""}" onclick="toggleLike('${post.id}')"><div class="action-icon">${isLiked ? "❤️" : "🤍"}</div><span class="action-count">${post.likes || 0}</span></button>
-            <button class="action-btn" onclick="openComments('${post.id}')"><div class="action-icon">💬</div><span class="action-count">${commentsCount}</span></button>
-            ${isMine ? `<button class="action-btn delete-btn" onclick="deletePost('${post.id}')"><div class="action-icon">🗑️</div><span class="action-count">Удалить</span></button>` : `<button class="action-btn" onclick="openChatWithUser('${post.authorId}', '${escapeAttr(post.authorName)}', '${escapeAttr(post.authorAvatar || "😎")}')"><div class="action-icon">✉️</div><span class="action-count">Чат</span></button>`}
-          </div>
-        </div>
-      `;
-    }).join("");
-
-    if (scrollToPostId) {
-      const targetCard = container.querySelector(`.video-card[data-post-id="${scrollToPostId}"]`);
-      if (targetCard) targetCard.scrollIntoView({ behavior: "instant" });
-    }
-    observeVisibleCards(scrollToPostId);
-  };
-
-  function observeVisibleCards(initialPostId = null) {
-    const cards = document.querySelectorAll("#feed-container .video-card[data-post-id]");
-    if (!cards.length) return;
-    currentVisiblePostId = initialPostId || cards[0].getAttribute("data-post-id");
-    applyMediaPlaybackForVisibleCard();
-    if (window._cardObserver) window._cardObserver.disconnect();
-    window._cardObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-          currentVisiblePostId = entry.target.getAttribute("data-post-id");
-          applyMediaPlaybackForVisibleCard();
-        }
-      });
-    }, { root: document.getElementById("feed-container"), threshold: [0.6] });
-    cards.forEach(c => window._cardObserver.observe(c));
-  }
-
-  document.getElementById("feed-container").addEventListener("scroll", (e) => {
-    if (profileViewerPosts) return;
-    const el = e.target;
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - el.clientHeight * 1.5) {
-      generateMorePosts(5);
-      renderFeed(currentVisiblePostId);
-    }
-  });
-
-  window.switchFeedMode = function(mode) {
-    profileViewerPosts = null;
-    document.getElementById("profile-viewer-bar").classList.remove("active");
-    feedMode = mode;
-    document.getElementById("tab-following").classList.toggle("active", mode === "following");
-    document.getElementById("tab-foryou").classList.toggle("active", mode === "foryou");
-    renderFeed();
-  };
-
-  window.switchScreen = function(name) {
-    if (name !== "feed") {
-      profileViewerPosts = null;
-      document.getElementById("profile-viewer-bar").classList.remove("active");
-    }
-    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-    document.getElementById("screen-" + name).classList.add("active");
-    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-    const navBtn = document.getElementById("nav-" + name);
-    if (navBtn) navBtn.classList.add("active");
-    document.getElementById("top-bar").style.display = (name === "feed" && !profileViewerPosts) ? "flex" : "none";
-    if (name !== "feed") stopAllMediaAudio();
-    else applyMediaPlaybackForVisibleCard();
-    if (name === "discover") renderDiscover();
-    if (name === "chats") renderChatsScreen();
-  };
-
-  window.openProfilePost = function(postId) {
-    const authorPosts = [...realPosts, ...generatedPosts].filter(p => p.authorId === viewedUserId);
-    if (authorPosts.length > 0) openSpecificPostInViewer(postId, authorPosts);
-  };
-
-  function openSpecificPostInViewer(postId, postsList) {
-    if (!postsList.find(p => p.id === postId)) return;
-    profileViewerPosts = postsList;
-    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-    document.getElementById("screen-feed").classList.add("active");
-    document.getElementById("top-bar").style.display = "none";
-    document.getElementById("profile-viewer-bar").classList.add("active");
-    document.getElementById("viewer-sound-btn").textContent = globalSoundEnabled ? "🔊 Звук вкл" : "🔇 Звук выкл";
-    renderFeed(postId);
-  }
-
-  window.exitProfilePostViewer = function() {
-    profileViewerPosts = null;
-    document.getElementById("profile-viewer-bar").classList.remove("active");
-    stopAllMediaAudio();
-    switchScreen("profile");
-    renderProfile(viewedUserId);
-  };
-
-  window.deletePost = async function(postId) {
-    if (!confirm("Удалить этот ролик для всех?")) return;
-    const target = realPosts.find(p => p.id === postId);
-    if (target) {
-      await deleteLocalMedia(target.localVideoKey);
-      await deleteLocalMedia(target.localAudioKey);
-      await deleteLocalMedia(target.localImageKey);
-    }
-    await deleteByteChunksFromCloud(postId);
-    realPosts = realPosts.filter(p => p.id !== postId);
-    if (profileViewerPosts) {
-      profileViewerPosts = profileViewerPosts.filter(p => p.id !== postId);
-      if (profileViewerPosts.length === 0) exitProfilePostViewer();
-      else renderFeed();
-    } else renderFeed();
-    renderDiscover();
-    if (document.getElementById("screen-profile").classList.contains("active")) renderProfile(viewedUserId);
-    try { await deleteDoc(doc(db, "tiktak_posts", postId)); } catch (_) {}
-    try { await rtdbRemove(rtdbRef(rtdb, "tiktak_posts/" + postId)); } catch (_) {}
-    showToast("Ролик удалён 🗑️");
-  };
-
-  window.toggleLike = async function(postId) {
-    const isLiked = likedPosts.has(postId);
-    const delta = isLiked ? -1 : 1;
-    if (isLiked) likedPosts.delete(postId);
-    else likedPosts.add(postId);
-    localStorage.setItem("tiktak_likes", JSON.stringify([...likedPosts]));
-
-    const gen = generatedPosts.find(p => p.id === postId);
-    if (gen) { gen.likes = Math.max(0, (gen.likes || 0) + delta); renderFeed(currentVisiblePostId); return; }
-
-    const real = realPosts.find(p => p.id === postId);
-    if (real) {
-      real.likes = Math.max(0, (real.likes || 0) + delta);
-      if (prevPostSnapshots[postId]) prevPostSnapshots[postId].likes = real.likes;
-      renderFeed(currentVisiblePostId);
-      try { await updateDoc(doc(db, "tiktak_posts", postId), { likes: increment(delta) }); }
-      catch (_) { try { await rtdbUpdate(rtdbRef(rtdb, "tiktak_posts/" + postId), { likes: real.likes }); } catch (__) {} }
-    }
-  };
-
-  function handleDoubleTap(e, postId) {
-    const heart = document.createElement("div");
-    heart.className = "double-tap-heart";
-    heart.textContent = "❤️";
-    heart.style.left = e.clientX + "px";
-    heart.style.top = e.clientY + "px";
-    e.currentTarget.appendChild(heart);
-    setTimeout(() => heart.remove(), 750);
-    if (!likedPosts.has(postId)) toggleLike(postId);
-  }
-
-  window.toggleFollow = function(authorId) {
-    if (!authorId || authorId === localProfile.uid) return;
-    const idx = localProfile.following.indexOf(authorId);
-    if (idx >= 0) { localProfile.following.splice(idx, 1); showToast("Вы отписались"); }
-    else { localProfile.following.push(authorId); showToast("Вы подписались! ✅"); }
-    localStorage.setItem("tiktak_user", JSON.stringify(localProfile));
-    syncUserProfileToCloud();
-    renderFeed(currentVisiblePostId);
-    renderDiscover();
-  };
-
-  window.openComments = function(postId) { activeCommentPostId = postId; document.getElementById("comments-drawer").classList.add("open"); renderCommentsList(); };
-  window.closeComments = function() { document.getElementById("comments-drawer").classList.remove("open"); activeCommentPostId = null; };
-
-  function renderCommentsList() {
-    const post = [...realPosts, ...generatedPosts].find(p => p.id === activeCommentPostId);
-    const list = document.getElementById("comments-list");
-    if (!post) return;
-    const comments = Array.isArray(post.comments) ? post.comments : [];
-    document.getElementById("comments-title").textContent = `Комментарии (${comments.length})`;
-    if (comments.length === 0) { list.innerHTML = `<div style="text-align:center; color:#71717a; padding:24px;">Пока нет комментариев. Будь первым!</div>`; return; }
-    list.innerHTML = comments.map(c => `<div class="comment-item"><div class="comment-avatar">${c.avatar || "💬"}</div><div class="comment-body"><div class="comment-author">@${escapeHtml(c.author || "Гость")}</div><div class="comment-text">${escapeHtml(c.text || "")}</div></div></div>`).join("");
-  }
-
-  window.sendComment = async function() {
-    const input = document.getElementById("comment-input");
-    const text = input.value.trim();
-    if (!text || !activeCommentPostId) return;
-    input.value = "";
-    const newComment = { author: localProfile.name, avatar: localProfile.avatar, text, createdAt: Date.now() };
-    const gen = generatedPosts.find(p => p.id === activeCommentPostId);
-    if (gen) { gen.comments.push(newComment); renderCommentsList(); renderFeed(currentVisiblePostId); return; }
-    const real = realPosts.find(p => p.id === activeCommentPostId);
-    if (real) {
-      if (!Array.isArray(real.comments)) real.comments = [];
-      real.comments.push(newComment);
-      if (prevPostSnapshots[activeCommentPostId]) prevPostSnapshots[activeCommentPostId].comments = real.comments.length;
-      renderCommentsList(); renderFeed(currentVisiblePostId);
-      try { await updateDoc(doc(db, "tiktak_posts", activeCommentPostId), { comments: arrayUnion(newComment) }); }
-      catch (_) { try { await rtdbUpdate(rtdbRef(rtdb, "tiktak_posts/" + activeCommentPostId), { comments: real.comments }); } catch (__) {} }
-    }
-  };
 
   window.publishPost = async function() {
-    if (isPublishingNow) return;
     const btn = document.getElementById("publish-btn");
     const emoji = document.getElementById("post-emoji").value.trim() || "🎬";
     const title = document.getElementById("post-title").value.trim();
     const description = document.getElementById("post-description").value.trim();
     const theme = document.getElementById("post-theme").value;
-    const videoVolume = Number(document.getElementById("video-volume").value);
-    const musicVolume = Number(document.getElementById("music-volume").value);
-    const trimStart = Number(document.getElementById("trim-start")?.value || 0);
-    const trimDuration = Number(document.getElementById("trim-dur")?.value || 3);
-    const qualKey = document.getElementById("trim-qual")?.value || "direct";
-
     const videoFile = document.getElementById("post-video").files?.[0] || null;
-    const audioFile = document.getElementById("post-audio").files?.[0] || null;
     const imageFile = document.getElementById("post-image").files?.[0] || null;
 
-    if (!title && !description && !videoFile && !imageFile && !audioFile) {
-      showToast("Добавь видео, фото, заголовок или описание!");
+    if (!title && !description && !videoFile && !imageFile) {
+      showToast("Добавь текст, фото или видео!");
       return;
     }
-
-    isPublishingNow = true;
-    stopAllMediaAudio();
-    const prevVid = document.getElementById("preview-video");
-    if (prevVid) { prevVid.pause(); prevVid.muted = true; }
 
     btn.disabled = true;
     btn.textContent = "Публикуем...";
 
-    let imageData = "";
-    let localImageKey = "";
-    if (imageFile) {
-      localImageKey = "img_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-      await saveLocalMedia(localImageKey, imageFile);
-      imageData = await preparePhotoForPublish(imageFile, photoQualityMode);
-    }
-
-    let audioData = "";
-    let localAudioKey = "";
-    if (audioFile) {
-      localAudioKey = "aud_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-      await saveLocalMedia(localAudioKey, audioFile);
-      if (audioFile.size <= 350 * 1024) audioData = await blobToDataUrl(audioFile);
-    }
-
-    let localVideoKey = "";
     let videoData = "";
-    let blobToUploadChunks = null;
-    let videoMime = videoFile?.type || "video/mp4";
-    let directLocalUrl = "";
-
-    if (videoFile) {
-      localVideoKey = "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-      await saveLocalMedia(localVideoKey, videoFile);
-      directLocalUrl = URL.createObjectURL(videoFile);
-
-      if (qualKey === "direct") {
-        if (videoFile.size <= MAX_DIRECT_CLOUD_VIDEO_BYTES) {
-          videoData = await blobToDataUrl(videoFile);
-        } else {
-          blobToUploadChunks = videoFile;
-        }
-      } else {
-        btn.textContent = "Сжимаем видео...";
-        const encodedBlob = await encodeVideoFramesPass(videoFile, trimStart, trimDuration, qualKey);
-        if (encodedBlob && encodedBlob.size > 0) {
-          videoMime = encodedBlob.type || "video/webm";
-          const encUrl = await blobToDataUrl(encodedBlob);
-          if (encUrl && encUrl.length <= MAX_DIRECT_CLOUD_VIDEO_BYTES * 1.4) {
-            videoData = encUrl;
-          } else {
-            blobToUploadChunks = encodedBlob;
-          }
-        } else {
-          blobToUploadChunks = videoFile;
-        }
-      }
+    let imageData = "";
+    if (videoFile && videoFile.size <= 800 * 1024) {
+      videoData = await readFileAsDataUrl(videoFile);
+    } else if (videoFile) {
+      videoData = URL.createObjectURL(videoFile);
+    }
+    if (imageFile) {
+      imageData = await readFileAsDataUrl(imageFile);
     }
 
-    let effectiveSoundMode = studioSoundMode;
-    if (studioSoundMode === "mix" && !audioFile) effectiveSoundMode = "original";
-    if (studioSoundMode === "music" && !audioFile) effectiveSoundMode = "original";
-
-    const basePayload = {
+    const payload = {
       authorId: localProfile.uid,
       authorName: localProfile.name,
       authorAvatar: localProfile.avatar,
-      emoji,
-      title,
-      description,
-      theme,
-      qualityKey: videoFile ? qualKey : "direct",
-      soundMode: effectiveSoundMode,
-      videoVolume,
-      musicVolume,
-      trimStart: videoFile ? trimStart : 0,
-      trimDuration: videoFile ? trimDuration : 0,
+      emoji, title, description, theme,
+      videoData: videoData.startsWith("data:") ? videoData : "",
       imageData,
-      localImageKey,
-      videoData,
-      videoMime,
-      hasRawChunks: false,
-      chunkCount: 0,
-      localVideoKey,
-      audioData,
-      localAudioKey,
       likes: 0,
       comments: [],
       createdAt: Date.now()
     };
 
-    let savedPostId = "";
-    let cloudDriver = "";
-
+    let savedId = "";
     try {
-      const docRef = await addDoc(collection(db, "tiktak_posts"), basePayload);
-      savedPostId = docRef.id;
-      cloudDriver = "firestore";
+      const docRef = await addDoc(collection(db, "tiktak_posts"), payload);
+      savedId = docRef.id;
     } catch (_) {
       try {
         const newRef = rtdbPush(rtdbRef(rtdb, "tiktak_posts"));
-        await rtdbSet(newRef, basePayload);
-        savedPostId = newRef.key;
-        cloudDriver = "rtdb";
+        await rtdbSet(newRef, payload);
+        savedId = newRef.key;
       } catch (__) {}
     }
 
-    let uploadedChunksCount = 0;
-    if (savedPostId && blobToUploadChunks) {
-      const chRes = await uploadFileInIndependentChunks(blobToUploadChunks, savedPostId, (txt) => {
-        btn.textContent = txt;
-      });
-      uploadedChunksCount = chRes.uploaded;
-      if (uploadedChunksCount > 0) {
-        const patch = { hasRawChunks: true, chunkCount: uploadedChunksCount };
-        if (cloudDriver === "firestore") {
-          try { await updateDoc(doc(db, "tiktak_posts", savedPostId), patch); } catch (_) {}
-        } else if (cloudDriver === "rtdb") {
-          try { await rtdbUpdate(rtdbRef(rtdb, `tiktak_posts/${savedPostId}`), patch); } catch (_) {}
-        }
-      }
-    }
-
-    if (savedPostId) prevPostSnapshots[savedPostId] = { likes: 0, comments: 0 };
-
-    const localVidUrl = directLocalUrl || (localVideoKey ? await getLocalMediaUrl(localVideoKey) : "");
-    const localImgUrl = localImageKey ? await getLocalMediaUrl(localImageKey) : "";
-    const localAudUrl = localAudioKey ? await getLocalMediaUrl(localAudioKey) : "";
-
-    if (!savedPostId) {
+    if (!savedId) {
       realPosts.unshift({
         id: "local_" + Date.now(),
         isReal: true,
-        ...basePayload,
-        _resolvedVideoUrl: videoData || localVidUrl,
-        _resolvedImageUrl: imageData || localImgUrl,
-        _resolvedAudioUrl: audioData || localAudUrl,
-        _isLocalOnlyVideo: Boolean(localVidUrl && !videoData)
+        ...payload,
+        videoData: videoData || ""
       });
-      showToast("Сохранено на устройстве");
-    } else if (videoFile) {
-      const qLabel = (QUALITY_SCALE[qualKey] || QUALITY_SCALE.direct).short;
-      showToast(uploadedChunksCount > 0
-        ? `Выложено (${uploadedChunksCount} кусков • ${qLabel}) 🚀`
-        : `Выложено (${qLabel}) 🚀`);
-    } else {
-      showToast("Выложено в ленту! 🚀");
     }
 
-    isPublishingNow = false;
     btn.disabled = false;
     btn.textContent = "Выложить в Рекомендации 🚀";
     resetStudio();
-
-    feedMode = "foryou";
-    document.getElementById("tab-following").classList.remove("active");
-    document.getElementById("tab-foryou").classList.add("active");
-    renderFeed();
     switchScreen("feed");
-    document.getElementById("feed-container").scrollTo({ top: 0, behavior: "smooth" });
+    renderFeed();
+    showToast("Ролик выложен 🚀");
   };
 
   window.allCombinedRef = function() { return [...realPosts, ...generatedPosts]; };
@@ -1824,7 +1066,7 @@
     const authorsBox = document.getElementById("real-authors-list");
     const allUsers = Object.values(usersMap);
     authorsBox.innerHTML = allUsers.length === 0
-      ? `<div style="font-size:13px; color:#a1a1aa;">Пока никого не видно. Выложи ролик или позови друга по ссылке!</div>`
+      ? `<div style="font-size:13px; color:#a1a1aa;">Пока никого нет в сети.</div>`
       : allUsers.map(u => {
           const isMe = u.uid === localProfile.uid;
           const isSub = localProfile.following.includes(u.uid);
@@ -1839,8 +1081,7 @@
     );
     document.getElementById("discover-grid").innerHTML = filtered.slice(0, 18).map(p => {
       const colors = THEMES[p.theme] || THEMES.neon;
-      const iSrc = p._resolvedImageUrl || p.imageData || "";
-      return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openSpecificPostInViewer('${p.id}', allCombinedRef())">${iSrc ? `<img src="${iSrc}" />` : ""}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 32))}</div><div class="grid-item-content" style="color:#e4e4e7;">@${escapeHtml(p.authorName)}</div></div>`;
+      return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openSpecificPostInViewer('${p.id}', allCombinedRef())">${p.imageData ? `<img src="${p.imageData}" />` : ""}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 32))}</div><div class="grid-item-content" style="color:#e4e4e7;">@${escapeHtml(p.authorName)}</div></div>`;
     }).join("");
   };
 
@@ -1877,8 +1118,7 @@
       ? `<div style="grid-column:1/-1; text-align:center; color:#71717a; padding:20px;">Пока нет роликов</div>`
       : userPosts.map(p => {
           const colors = THEMES[p.theme] || THEMES.neon;
-          const iSrc = p._resolvedImageUrl || p.imageData || "";
-          return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openProfilePost('${p.id}')">${isMe ? `<button class="grid-delete-btn" onclick="event.stopPropagation(); deletePost('${p.id}')">✕</button>` : ""}${iSrc ? `<img src="${iSrc}" />` : ""}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 36))}</div><div class="grid-item-content">❤️ ${p.likes || 0}</div></div>`;
+          return `<div class="grid-item" style="background:linear-gradient(135deg, ${colors[0]}, ${colors[1]});" onclick="openProfilePost('${p.id}')">${isMe ? `<button class="grid-delete-btn" onclick="event.stopPropagation(); deletePost('${p.id}')">✕</button>` : ""}${p.imageData ? `<img src="${p.imageData}" />` : ""}<div class="grid-item-content">${p.emoji || "🎬"} ${escapeHtml((p.title || p.description || "Видео").slice(0, 36))}</div><div class="grid-item-content">❤️ ${p.likes || 0}</div></div>`;
         }).join("");
   }
 
@@ -1893,7 +1133,7 @@
   };
 
   window.toggleFollowViewedUser = function() { toggleFollow(viewedUserId); renderProfile(viewedUserId); };
-  window.copyInviteLink = function() { navigator.clipboard?.writeText(window.location.href); showToast("Ссылка скопирована! Отправь другу 🔗"); };
+  window.copyInviteLink = function() { navigator.clipboard?.writeText(window.location.href); showToast("Ссылка скопирована 🔗"); };
 
   /* ================= ЧАТЫ ================= */
   let activeChatPeer = null;
@@ -1946,7 +1186,7 @@
             <div style="width:38px; height:38px; border-radius:50%; background:#27272a; display:flex; align-items:center; justify-content:center; font-size:20px;">${p.avatar || "😎"}</div>
             <div>
               <div style="font-weight:800; font-size:14px;">@${escapeHtml(p.name || "Автор")}</div>
-              <div style="font-size:12px; color:#a1a1aa;">Нажми для переписки или звонка</div>
+              <div style="font-size:12px; color:#a1a1aa;">Нажми для чата или звонка</div>
             </div>
           </div>
           <span style="font-size:16px;">💬</span>
@@ -1995,121 +1235,253 @@
     }).catch(() => showToast("Не удалось отправить сообщение"));
   };
 
-  /* ================= ИЗМЕНЕНИЕ ГОЛОСА В РЕАЛЬНОМ ВРЕМЕНИ (WEB AUDIO) ================= */
-  let voiceCtx = null;
-  let voiceSourceNode = null;
-  let voiceDestNode = null;
-  let voiceScriptNode = null;
-  let currentCallVoice = "normal";
+  /* ================= ЗВОНКИ СО ЗВУКОМ (WEBRTC) ================= */
+  let pc = null;
+  let localStream = null;
+  let activeCallId = null;
+  let incomingCallData = null;
+  let callSignalUnsub = null;
+  let incomingCallUnsub = null;
+  let micEnabled = true;
+  let camEnabled = true;
+  let pendingCandidates = [];
+  const addedCandidateKeys = new Set();
 
-  const VOICE_LABELS = {
-    normal: "Обычный",
-    deep_slow: "🗿 Низкий + замедленный",
-    chipmunk: "🐿️ Бурундук",
-    robot: "🤖 Робот",
-    space: "👽 Космос-эхо"
+  const rtcConfig = {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" }
+    ]
   };
 
-  window.selectCallVoice = function(voiceId) {
-    currentCallVoice = voiceId;
-    document.querySelectorAll("#voice-carousel .voice-pill").forEach(btn => {
-      btn.classList.toggle("active", btn.getAttribute("data-voice") === voiceId);
+  function attachRemoteStreamWithSound(stream) {
+    const rv = document.getElementById("remote-video");
+    if (!rv || !stream) return;
+    rv.srcObject = stream;
+    rv.muted = false;
+    rv.volume = 1.0;
+    rv.play().catch(() => {});
+  }
+
+  window.forceEnableRemoteAudio = function() {
+    const rv = document.getElementById("remote-video");
+    if (!rv) return;
+    rv.muted = false;
+    rv.volume = 1.0;
+    rv.play().then(() => {
+      showToast("Звук собеседника включён 🔊");
+    }).catch(() => {
+      showToast("Нажми ещё раз для включения звука");
     });
-    const badge = document.getElementById("voice-badge-chip");
-    if (voiceId === "normal") {
-      badge.classList.remove("active");
-    } else {
-      badge.textContent = VOICE_LABELS[voiceId] || "Голос";
-      badge.classList.add("active");
-    }
   };
 
-  function createProcessedAudioTrack(rawAudioStream) {
-    stopVoicePipeline();
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return rawAudioStream.getAudioTracks()[0] || null;
+  async function flushIceCandidates() {
+    if (!pc || !pc.remoteDescription) return;
+    while (pendingCandidates.length > 0) {
+      const cand = pendingCandidates.shift();
+      try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (_) {}
+    }
+  }
 
-    voiceCtx = new AudioCtx();
-    if (voiceCtx.state === "suspended") voiceCtx.resume().catch(() => {});
+  function addIceCandidateSafe(key, cand) {
+    if (!cand || addedCandidateKeys.has(key)) return;
+    addedCandidateKeys.add(key);
+    if (pc && pc.remoteDescription) {
+      pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+    } else {
+      pendingCandidates.push(cand);
+    }
+  }
 
-    voiceSourceNode = voiceCtx.createMediaStreamSource(rawAudioStream);
-    voiceDestNode = voiceCtx.createMediaStreamDestination();
+  async function ensureLocalStream() {
+    if (localStream) return localStream;
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    const lv = document.getElementById("local-video");
+    lv.srcObject = localStream;
+    lv.muted = true;
+    lv.play().catch(() => {});
+    micEnabled = true;
+    camEnabled = true;
+    document.getElementById("btn-toggle-mic").textContent = "🎤";
+    document.getElementById("btn-toggle-cam").textContent = "📷";
+    return localStream;
+  }
 
-    const bufferSize = 2048;
-    const ringLen = 16384;
-    const ring = new Float32Array(ringLen);
-    let writeIdx = 0;
-    let phase1 = 0;
-    let phase2 = 0.5;
-    let robotPhase = 0;
+  function createPeer(stream, signalPath, peerName) {
+    pendingCandidates = [];
+    addedCandidateKeys.clear();
 
-    const slowBufLen = 24000;
-    const slowBuf = new Float32Array(slowBufLen);
-    let slowWrite = 0;
-    let slowRead = 0;
+    const conn = new RTCPeerConnection(rtcConfig);
+    stream.getTracks().forEach(track => conn.addTrack(track, stream));
 
-    voiceScriptNode = voiceCtx.createScriptProcessor(bufferSize, 1, 1);
+    conn.ontrack = (e) => {
+      const streamToUse = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+      attachRemoteStreamWithSound(streamToUse);
+      document.getElementById("call-status-chip").textContent = `На связи с @${peerName}`;
+    };
 
-    const bassBoost = voiceCtx.createBiquadFilter();
-    bassBoost.type = "lowshelf";
-    bassBoost.frequency.value = 210;
-    bassBoost.gain.value = 0;
-
-    const lowPass = voiceCtx.createBiquadFilter();
-    lowPass.type = "lowpass";
-    lowPass.frequency.value = 18000;
-
-    voiceScriptNode.onaudioprocess = (e) => {
-      const inp = e.inputBuffer.getChannelData(0);
-      const out = e.outputBuffer.getChannelData(0);
-      const mode = currentCallVoice;
-
-      if (mode === "normal") {
-        bassBoost.gain.value = 0;
-        lowPass.frequency.value = 18000;
-        for (let i = 0; i < inp.length; i++) out[i] = inp[i];
-        return;
+    conn.onicecandidate = (e) => {
+      if (e.candidate) {
+        rtdbSet(rtdbPush(rtdbRef(rtdb, signalPath)), e.candidate.toJSON()).catch(() => {});
       }
+    };
 
-      let pitchRatio = 1.0;
-      let grainSize = 2400;
+    return conn;
+  }
 
-      if (mode === "deep_slow") {
-        pitchRatio = 0.67;
-        grainSize = 3400;
-        bassBoost.gain.value = 11;
-        lowPass.frequency.value = 2800;
-      } else if (mode === "chipmunk") {
-        pitchRatio = 1.52;
-        grainSize = 1800;
-        bassBoost.gain.value = -6;
-        lowPass.frequency.value = 14000;
-      } else if (mode === "robot") {
-        pitchRatio = 0.92;
-        grainSize = 2000;
-        bassBoost.gain.value = 4;
-        lowPass.frequency.value = 5000;
-      } else if (mode === "space") {
-        pitchRatio = 0.82;
-        grainSize = 2800;
-        bassBoost.gain.value = 6;
-        lowPass.frequency.value = 6500;
+  function listenIncomingCalls() {
+    if (incomingCallUnsub) incomingCallUnsub();
+    incomingCallUnsub = rtdbOnValue(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`), (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.val();
+      if (!data || data.status !== "ringing" || pc) return;
+      incomingCallData = data;
+      document.getElementById("call-overlay").classList.add("active");
+      document.getElementById("call-status-chip").textContent = `Входящий звонок от @${data.callerName || "Друг"}...`;
+      document.getElementById("call-controls-active").style.display = "none";
+      document.getElementById("call-controls-incoming").style.display = "flex";
+    });
+  }
+
+  window.startVideoCallWithActivePeer = async function() {
+    if (!activeChatPeer) return;
+    let stream;
+    try {
+      stream = await ensureLocalStream();
+    } catch (_) {
+      showToast("Разреши доступ к микрофону и камере");
+      return;
+    }
+
+    activeCallId = `${localProfile.uid}__${activeChatPeer.uid}__${Date.now()}`;
+    document.getElementById("call-overlay").classList.add("active");
+    document.getElementById("call-status-chip").textContent = `Звоним @${activeChatPeer.name}...`;
+    document.getElementById("call-controls-active").style.display = "flex";
+    document.getElementById("call-controls-incoming").style.display = "none";
+
+    pc = createPeer(stream, `tiktak_call_signals/${activeCallId}/callerCandidates`, activeChatPeer.name);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    await rtdbSet(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`), {
+      callId: activeCallId,
+      callerId: localProfile.uid,
+      callerName: localProfile.name,
+      offer: { type: offer.type, sdp: offer.sdp },
+      status: "ringing",
+      createdAt: Date.now()
+    });
+
+    if (callSignalUnsub) callSignalUnsub();
+    callSignalUnsub = rtdbOnValue(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), async (snap) => {
+      const s = snap.val();
+      if (!s || !pc) return;
+      if (s.answer && !pc.currentRemoteDescription) {
+        await pc.setRemoteDescription(new RTCSessionDescription(s.answer));
+        await flushIceCandidates();
       }
+      if (s.calleeCandidates) {
+        for (const [k, c] of Object.entries(s.calleeCandidates)) {
+          addIceCandidateSafe("callee_" + k, c);
+        }
+      }
+      if (s.ended) hangupVideoCall(false);
+    });
+  };
 
-      const step = (1.0 - pitchRatio) / grainSize;
+  window.acceptIncomingCall = async function() {
+    if (!incomingCallData) return;
+    const data = incomingCallData;
+    incomingCallData = null;
+    activeCallId = data.callId;
 
-      for (let i = 0; i < inp.length; i++) {
-        let srcSample = inp[i];
-        if (mode === "deep_slow") {
-          slowBuf[slowWrite] = srcSample;
-          slowWrite = (slowWrite + 1) % slowBufLen;
+    let stream;
+    try {
+      stream = await ensureLocalStream();
+    } catch (_) {
+      showToast("Нет доступа к микрофону/камере");
+      rejectIncomingCall();
+      return;
+    }
 
-          const lag = (slowWrite - Math.floor(slowRead) + slowBufLen) % slowBufLen;
-          if (lag > slowBufLen - 4096 || (Math.abs(srcSample) < 0.008 && lag > 4096)) {
-            slowRead = (slowWrite - 512 + slowBufLen) % slowBufLen;
-          }
-          const idxA = Math.floor(slowRead) % slowBufLen;
-          const idxB = (idxA + 1) % slowBufLen;
-          const frac = slowRead - Math.floor(slowRead);
-          srcSample = slowBuf[idxA] * (1 - frac) + slowBuf[idxB] * frac;
-          slowRead
+    document.getElementById("call-controls-incoming").style.display = "none";
+    document.getElementById("call-controls-active").style.display = "flex";
+    document.getElementById("call-status-chip").textContent = `На связи с @${data.callerName || "Собеседник"}`;
+
+    pc = createPeer(stream, `tiktak_call_signals/${activeCallId}/calleeCandidates`, data.callerName || "Собеседник");
+    await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+    await flushIceCandidates();
+
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), {
+      answer: { type: answer.type, sdp: answer.sdp }
+    });
+    await rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+
+    if (callSignalUnsub) callSignalUnsub();
+    callSignalUnsub = rtdbOnValue(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), async (snap) => {
+      const s = snap.val();
+      if (!s || !pc) return;
+      if (s.callerCandidates) {
+        for (const [k, c] of Object.entries(s.callerCandidates)) {
+          addIceCandidateSafe("caller_" + k, c);
+        }
+      }
+      if (s.ended) hangupVideoCall(false);
+    });
+  };
+
+  window.rejectIncomingCall = async function() {
+    incomingCallData = null;
+    if (activeCallId) {
+      await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), { ended: true }).catch(() => {});
+    }
+    await rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+    hangupVideoCall(false);
+  };
+
+  window.toggleCallMic = function() {
+    micEnabled = !micEnabled;
+    if (localStream) localStream.getAudioTracks().forEach(t => { t.enabled = micEnabled; });
+    document.getElementById("btn-toggle-mic").textContent = micEnabled ? "🎤" : "🔇";
+    showToast(micEnabled ? "Микрофон включён" : "Микрофон выключен");
+  };
+
+  window.toggleCallCam = function() {
+    camEnabled = !camEnabled;
+    if (localStream) localStream.getVideoTracks().forEach(t => { t.enabled = camEnabled; });
+    document.getElementById("btn-toggle-cam").textContent = camEnabled ? "📷" : "🚫";
+  };
+
+  window.hangupVideoCall = function(notifyPeer = true) {
+    if (callSignalUnsub) { callSignalUnsub(); callSignalUnsub = null; }
+    if (notifyPeer && activeCallId) {
+      rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), { ended: true }).catch(() => {});
+    }
+    if (activeChatPeer) {
+      rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`)).catch(() => {});
+    }
+    rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+    pendingCandidates = [];
+    addedCandidateKeys.clear();
+    if (pc) { pc.close(); pc = null; }
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    const rv = document.getElementById("remote-video");
+    if (rv) rv.srcObject = null;
+    const lv = document.getElementById("local-video");
+    if (lv) lv.srcObject = null;
+    document.getElementById("call-overlay").classList.remove("active");
+    activeCallId = null;
+  };
+
+  renderNotificationsBadge();
+  generateMorePosts(8);
+  renderFeed();
+  initCloud();
+</script>
+</body>
+</html>
