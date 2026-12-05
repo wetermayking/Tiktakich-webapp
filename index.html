@@ -3,25 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТикТак — Лента, чаты, 3D-маски и голос</title>
+  <title>ТикТак — Лента, чаты, 3D-маски, голос и звонки со звуком</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; height: 100dvh; display: flex; justify-content: center; align-items: center; }
     #app { width: 100%; max-width: 450px; height: 100dvh; background: #000; position: relative; overflow: hidden; display: flex; flex-direction: column; border-left: 1px solid #1f1f23; border-right: 1px solid #1f1f23; }
+
     .top-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent); pointer-events: none; }
     .top-row { width: 100%; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .top-left-group { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
     .status-pill { font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: rgba(24,24,27,0.88); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(8px); display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .pill-btn { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(24,24,27,0.9); border: 1px solid rgba(255,255,255,0.22); color: #fff; cursor: pointer; position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
+    .pill-btn { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(24,24,27,0.92); border: 1px solid rgba(255,255,255,0.22); color: #fff; cursor: pointer; position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
+    .pill-btn:active { transform: scale(0.96); }
     .notif-badge { background: #fe2c55; color: #fff; font-size: 10px; font-weight: 900; min-width: 16px; height: 16px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; }
     .notif-badge.hidden { display: none; }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
     .status-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
     .status-dot.error { background: #ef4444; }
     .feed-tabs { pointer-events: auto; display: flex; gap: 18px; align-items: center; }
-    .feed-tab { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 15px; font-weight: 700; cursor: pointer; padding-bottom: 4px; position: relative; }
+    .feed-tab { background: none; border: none; color: rgba(255,255,255,0.65); font-size: 15px; font-weight: 700; cursor: pointer; padding-bottom: 4px; position: relative; }
     .feed-tab.active { color: #fff; }
     .feed-tab.active::after { content: ""; position: absolute; bottom: 0; left: 25%; right: 25%; height: 3px; background: #fff; border-radius: 2px; }
+
     .notif-popover { position: absolute; top: 52px; right: 12px; width: 300px; max-height: 360px; background: #141417; border: 1px solid #2e2e36; border-radius: 16px; z-index: 65; box-shadow: 0 14px 36px rgba(0,0,0,0.75); display: none; flex-direction: column; overflow: hidden; }
     .notif-popover.open { display: flex; }
     .notif-header { padding: 10px 12px; border-bottom: 1px solid #27272a; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; }
@@ -29,11 +32,14 @@
     .notif-item { background: #1d1d22; border-radius: 12px; padding: 9px 10px; font-size: 12px; line-height: 1.35; cursor: pointer; display: flex; gap: 8px; align-items: flex-start; }
     .notif-item.unread { border-left: 3px solid #fe2c55; background: #241b22; }
     .notif-time { font-size: 10px; color: #a1a1aa; margin-top: 2px; }
+
     .profile-viewer-bar { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 35; display: none; justify-content: space-between; align-items: center; pointer-events: none; }
     .profile-viewer-bar.active { display: flex; }
     .profile-viewer-bar button { pointer-events: auto; }
+
     .screen { flex: 1; height: 100%; display: none; flex-direction: column; overflow: hidden; background: #09090b; }
     .screen.active { display: flex; }
+
     #feed-container { flex: 1; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; background: #000; }
     #feed-container::-webkit-scrollbar { display: none; }
     .video-card { width: 100%; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; cursor: pointer; background: #000; }
@@ -48,9 +54,11 @@
 
     .pause-indicator { position: absolute; z-index: 15; width: 72px; height: 72px; border-radius: 50%; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.2); display: none; align-items: center; justify-content: center; font-size: 30px; pointer-events: none; }
     .video-card.paused .pause-indicator { display: flex; }
+
     .meme-overlay { position: relative; z-index: 5; padding: 16px; text-align: center; max-width: 85%; pointer-events: none; }
     .meme-emoji { font-size: 58px; margin-bottom: 12px; display: block; }
     .meme-title { font-size: 20px; font-weight: 900; line-height: 1.25; text-shadow: 0 2px 12px rgba(0,0,0,0.85); background: rgba(0,0,0,0.38); padding: 8px 14px; border-radius: 14px; }
+
     .actions-col { position: absolute; right: 12px; bottom: 84px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 16px; }
     .avatar-wrap { position: relative; margin-bottom: 4px; cursor: pointer; }
     .avatar-circle { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff; background: #27272a; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
@@ -61,6 +69,7 @@
     .action-btn.liked .action-icon { color: #fe2c55; }
     .action-btn.delete-btn .action-icon { background: rgba(239,68,68,0.25); border: 1px solid rgba(239,68,68,0.5); }
     .action-count { font-size: 11px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
+
     .video-meta { position: absolute; left: 14px; right: 76px; bottom: 76px; z-index: 20; display: flex; flex-direction: column; gap: 5px; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
     .meta-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .real-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(34,197,94,0.25); border: 1px solid rgba(34,197,94,0.6); color: #86efac; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
@@ -71,19 +80,23 @@
     .post-desc-box { font-size: 12px; color: rgba(255,255,255,0.9); line-height: 1.35; background: rgba(0,0,0,0.35); border-radius: 10px; padding: 6px 9px; max-height: 62px; overflow: hidden; }
     .post-desc-box.expanded { max-height: 160px; overflow-y: auto; }
     .desc-toggle-btn { background: none; border: none; color: #38bdf8; font-size: 11px; font-weight: 700; cursor: pointer; align-self: flex-start; padding: 0; }
+
     .double-tap-heart { position: absolute; font-size: 84px; z-index: 25; pointer-events: none; animation: popHeart 0.7s ease-out forwards; }
     @keyframes popHeart { 0% { transform: translate(-50%,-50%) scale(0.3); opacity: 1; } 50% { transform: translate(-50%,-50%) scale(1.2); opacity: 1; } 100% { transform: translate(-50%,-80%) scale(1); opacity: 0; } }
-    .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 62px; background: #09090b; border-top: 1px solid #27272a; display: flex; justify-content: space-around; align-items: center; z-index: 40; }
+
+    .bottom-nav { position: relative; height: 62px; background: #09090b; border-top: 1px solid #27272a; display: flex; justify-content: space-around; align-items: center; z-index: 40; flex-shrink: 0; }
     .nav-btn { background: none; border: none; color: #71717a; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; cursor: pointer; position: relative; }
     .nav-btn.active { color: #fff; }
     .nav-btn span.ico { font-size: 20px; }
     .create-btn { width: 44px; height: 30px; border-radius: 8px; background: #fff; color: #000; font-size: 22px; font-weight: 900; border: none; cursor: pointer; box-shadow: -3px 0 0 #25f4ee, 3px 0 0 #fe2c55; display: flex; align-items: center; justify-content: center; }
-    .page-scroll { flex: 1; overflow-y: auto; padding: 20px 16px 88px; }
+
+    .page-scroll { flex: 1; overflow-y: auto; padding: 20px 16px 28px; }
     .studio-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .studio-header h2 { font-size: 20px; font-weight: 900; }
     .studio-preview { width: 100%; height: 190px; border-radius: 18px; background: #000; border: 1px solid #3f3f46; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 14px; text-align: center; padding: 16px; }
     .studio-preview video, .studio-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.9; background: #000; }
     .studio-preview-content { position: relative; z-index: 3; pointer-events: none; text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
+
     .card-box { background: #141417; border: 1px solid #27272a; border-radius: 18px; padding: 16px; margin-bottom: 14px; }
     .section-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #a1a1aa; margin-bottom: 12px; }
     .file-drop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
@@ -93,6 +106,7 @@
     .file-tile-ico { font-size: 22px; }
     .file-tile-label { font-size: 12px; font-weight: 700; color: #e4e4e7; }
     .file-tile-sub { font-size: 10px; color: #71717a; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
     .segmented-control { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: #09090b; padding: 4px; border-radius: 12px; border: 1px solid #27272a; margin-bottom: 12px; }
     .two-col-control { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #09090b; padding: 4px; border-radius: 12px; border: 1px solid #27272a; margin-bottom: 12px; }
     .seg-btn { background: none; border: none; color: #a1a1aa; font-size: 11px; font-weight: 700; padding: 9px 6px; border-radius: 9px; cursor: pointer; }
@@ -101,10 +115,12 @@
     .slider-header { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #e4e4e7; }
     input[type="range"] { width: 100%; accent-color: #fe2c55; cursor: pointer; }
     .limit-banner { background: #052e16; border: 1px solid #22c55e; color: #86efac; border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.35; margin-bottom: 10px; }
+
     .input-field, .select-field, .textarea-field { width: 100%; background: #09090b; border: 1px solid #3f3f46; color: #fff; border-radius: 12px; padding: 11px 12px; font-size: 14px; margin-top: 6px; margin-bottom: 12px; }
     .textarea-field { min-height: 76px; resize: vertical; font-family: inherit; }
     .primary-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; background: linear-gradient(90deg, #fe2c55, #ff5e3a); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
     .secondary-btn { padding: 8px 14px; border-radius: 10px; border: 1px solid #3f3f46; background: #27272a; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+
     .drawer-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; display: none; flex-direction: column; justify-content: flex-end; }
     .drawer-backdrop.open { display: flex; }
     .drawer-panel { background: #18181b; border-top-left-radius: 20px; border-top-right-radius: 20px; height: 68%; display: flex; flex-direction: column; padding: 14px; }
@@ -118,23 +134,24 @@
     .comment-form { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid #27272a; }
     .comment-form input { flex: 1; background: #09090b; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; color: #fff; font-size: 14px; }
     .comment-form button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 0 16px; font-weight: 800; cursor: pointer; }
+
     .grid-posts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
     .grid-item { aspect-ratio: 9 / 14; background: #141417; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; cursor: pointer; }
     .grid-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.78; }
     .grid-item-content { position: relative; z-index: 2; font-size: 11px; font-weight: 700; text-shadow: 0 1px 4px #000; }
     .grid-delete-btn { position: absolute; top: 5px; right: 5px; z-index: 5; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(239,68,68,0.85); color: #fff; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
     .toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #27272a; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 160; box-shadow: 0 6px 20px rgba(0,0,0,0.5); display: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
 
     .chat-layout { flex: 1; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
     .chat-top { padding: 14px 16px; border-bottom: 1px solid #27272a; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #111115; }
-    .chat-thread-list { flex: 1; overflow-y: auto; padding: 12px 14px 82px; display: flex; flex-direction: column; gap: 8px; }
+    .chat-thread-list { flex: 1; overflow-y: auto; padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 8px; }
     .chat-peer-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #141417; border: 1px solid #27272a; border-radius: 14px; cursor: pointer; }
-    .chat-peer-row.active { border-color: #fe2c55; background: #1d151c; }
     .msg-bubble { max-width: 78%; padding: 9px 12px; border-radius: 14px; font-size: 13px; line-height: 1.35; word-break: break-word; }
     .msg-mine { align-self: flex-end; background: linear-gradient(90deg, #fe2c55, #ff5e3a); color: #fff; border-bottom-right-radius: 4px; }
     .msg-theirs { align-self: flex-start; background: #27272a; color: #fff; border-bottom-left-radius: 4px; }
     .msg-meta { font-size: 10px; opacity: 0.72; margin-top: 3px; }
-    .chat-input-bar { padding: 10px 12px 72px; border-top: 1px solid #27272a; background: #111115; display: flex; gap: 8px; align-items: center; }
+    .chat-input-bar { padding: 10px 12px; border-top: 1px solid #27272a; background: #111115; display: flex; gap: 8px; align-items: center; }
     .chat-input-bar input { flex: 1; background: #09090b; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; color: #fff; font-size: 14px; }
     .chat-input-bar button { background: #fe2c55; color: #fff; border: none; border-radius: 999px; padding: 10px 16px; font-weight: 800; cursor: pointer; }
 
@@ -143,8 +160,11 @@
     .call-videos { position: relative; flex: 1; border-radius: 20px; overflow: hidden; background: #09090b; border: 1px solid #27272a; }
     #remote-video { width: 100%; height: 100%; object-fit: cover; background: #000; }
     #local-video { position: absolute; right: 12px; bottom: 12px; width: 104px; height: 148px; border-radius: 14px; object-fit: cover; border: 2px solid #fff; background: #000; z-index: 3; }
-    .call-status-chip { position: absolute; top: 12px; left: 12px; z-index: 4; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    .active-fx-badges { position: absolute; top: 12px; right: 12px; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .call-top-row { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 4; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+    .call-top-left { display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+    .call-status-chip { background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .call-audio-btn { background: rgba(34,197,94,0.25); border: 1px solid rgba(34,197,94,0.75); color: #fff; padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer; width: fit-content; }
+    .active-fx-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
     .fx-chip { background: linear-gradient(90deg, #7928ca, #fe2c55); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; display: none; }
     .fx-chip.voice { background: linear-gradient(90deg, #0284c7, #22c55e); }
     .fx-chip.active { display: block; }
@@ -431,12 +451,17 @@
 
   <div id="call-overlay" class="call-overlay">
     <div class="call-videos">
-      <div id="call-status-chip" class="call-status-chip">Соединение...</div>
-      <div class="active-fx-badges">
-        <div id="mask-badge-chip" class="fx-chip">3D Маска</div>
-        <div id="voice-badge-chip" class="fx-chip voice">Голос</div>
+      <div class="call-top-row">
+        <div class="call-top-left">
+          <div id="call-status-chip" class="call-status-chip">Соединение...</div>
+          <button id="call-audio-btn" class="call-audio-btn" onclick="unlockCallAudio()">🔊 Звук</button>
+        </div>
+        <div class="active-fx-badges">
+          <div id="mask-badge-chip" class="fx-chip">3D Маска</div>
+          <div id="voice-badge-chip" class="fx-chip voice">Голос</div>
+        </div>
       </div>
-      <video id="remote-video" autoplay playsinline onclick="this.muted=false; this.play().catch(()=>{})"></video>
+      <video id="remote-video" autoplay playsinline onclick="unlockCallAudio()"></video>
       <video id="local-video" autoplay playsinline muted></video>
     </div>
 
@@ -1503,7 +1528,7 @@
       document.getElementById("profile-viewer-bar").classList.remove("active");
     }
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-    document.getElementById("screen-" + name).classList.add("active");
+    document.getElementById("screen-" + name)?.classList.add("active");
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
     const navBtn = document.getElementById("nav-" + name);
     if (navBtn) navBtn.classList.add("active");
@@ -2026,140 +2051,141 @@
 
   function createProcessedAudioTrack(rawAudioStream) {
     stopVoicePipeline();
+    const rawTrack = rawAudioStream.getAudioTracks()[0] || null;
+    if (!rawTrack) return null;
+
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return rawAudioStream.getAudioTracks()[0] || null;
+    if (!AudioCtx) return rawTrack;
 
-    voiceCtx = new AudioCtx();
-    if (voiceCtx.state === "suspended") voiceCtx.resume().catch(() => {});
+    try {
+      voiceCtx = new AudioCtx({ latencyHint: "interactive" });
+      if (voiceCtx.state === "suspended") voiceCtx.resume().catch(() => {});
 
-    voiceSourceNode = voiceCtx.createMediaStreamSource(rawAudioStream);
-    voiceDestNode = voiceCtx.createMediaStreamDestination();
+      voiceSourceNode = voiceCtx.createMediaStreamSource(rawAudioStream);
+      voiceDestNode = voiceCtx.createMediaStreamDestination();
 
-    const bufferSize = 2048;
-    const ringLen = 16384;
-    const ring = new Float32Array(ringLen);
-    let writeIdx = 0;
-    let phase1 = 0;
-    let phase2 = 0.5;
-    let robotPhase = 0;
+      const bufferSize = 4096;
+      const ringLen = 16384;
+      const ring = new Float32Array(ringLen);
+      let writeIdx = 0;
+      let phase1 = 0;
+      let phase2 = 0.5;
+      let robotPhase = 0;
 
-    const slowBufLen = 24000;
-    const slowBuf = new Float32Array(slowBufLen);
-    let slowWrite = 0;
-    let slowRead = 0;
+      const slowBufLen = 20480;
+      const slowBuf = new Float32Array(slowBufLen);
+      let slowWrite = 0;
+      let slowRead = 0;
 
-    voiceScriptNode = voiceCtx.createScriptProcessor(bufferSize, 1, 1);
+      voiceScriptNode = voiceCtx.createScriptProcessor(bufferSize, 1, 1);
 
-    const bassBoost = voiceCtx.createBiquadFilter();
-    bassBoost.type = "lowshelf";
-    bassBoost.frequency.value = 210;
-    bassBoost.gain.value = 0;
+      const bassBoost = voiceCtx.createBiquadFilter();
+      bassBoost.type = "lowshelf";
+      bassBoost.frequency.value = 210;
+      bassBoost.gain.value = 0;
 
-    const lowPass = voiceCtx.createBiquadFilter();
-    lowPass.type = "lowpass";
-    lowPass.frequency.value = 18000;
+      const lowPass = voiceCtx.createBiquadFilter();
+      lowPass.type = "lowpass";
+      lowPass.frequency.value = 16000;
 
-    voiceScriptNode.onaudioprocess = (e) => {
-      const inp = e.inputBuffer.getChannelData(0);
-      const out = e.outputBuffer.getChannelData(0);
-      const mode = currentCallVoice;
+      voiceScriptNode.onaudioprocess = (e) => {
+        const inp = e.inputBuffer.getChannelData(0);
+        const out = e.outputBuffer.getChannelData(0);
+        const mode = currentCallVoice;
 
-      if (mode === "normal") {
-        bassBoost.gain.value = 0;
-        lowPass.frequency.value = 18000;
-        for (let i = 0; i < inp.length; i++) out[i] = inp[i];
-        return;
-      }
+        if (mode === "normal") {
+          for (let i = 0; i < inp.length; i++) out[i] = inp[i];
+          return;
+        }
 
-      let pitchRatio = 1.0;
-      let grainSize = 2400;
+        let pitchRatio = 1.0;
+        let grainSize = 2200;
 
-      if (mode === "deep_slow") {
-        pitchRatio = 0.67;
-        grainSize = 3400;
-        bassBoost.gain.value = 11;
-        lowPass.frequency.value = 2800;
-      } else if (mode === "chipmunk") {
-        pitchRatio = 1.52;
-        grainSize = 1800;
-        bassBoost.gain.value = -6;
-        lowPass.frequency.value = 14000;
-      } else if (mode === "robot") {
-        pitchRatio = 0.92;
-        grainSize = 2000;
-        bassBoost.gain.value = 4;
-        lowPass.frequency.value = 5000;
-      } else if (mode === "space") {
-        pitchRatio = 0.82;
-        grainSize = 2800;
-        bassBoost.gain.value = 6;
-        lowPass.frequency.value = 6500;
-      }
-
-      const step = (1.0 - pitchRatio) / grainSize;
-
-      for (let i = 0; i < inp.length; i++) {
-        let srcSample = inp[i];
         if (mode === "deep_slow") {
-          slowBuf[slowWrite] = srcSample;
-          slowWrite = (slowWrite + 1) % slowBufLen;
-
-          const lag = (slowWrite - Math.floor(slowRead) + slowBufLen) % slowBufLen;
-          if (lag > slowBufLen - 4096 || (Math.abs(srcSample) < 0.008 && lag > 4096)) {
-            slowRead = (slowWrite - 512 + slowBufLen) % slowBufLen;
-          }
-          const idxA = Math.floor(slowRead) % slowBufLen;
-          const idxB = (idxA + 1) % slowBufLen;
-          const frac = slowRead - Math.floor(slowRead);
-          srcSample = slowBuf[idxA] * (1 - frac) + slowBuf[idxB] * frac;
-          slowRead = (slowRead + 0.85) % slowBufLen;
-        }
-
-        ring[writeIdx] = srcSample;
-
-        phase1 = (phase1 + step + 1) % 1;
-        phase2 = (phase1 + 0.5) % 1;
-
-        const d1 = phase1 * grainSize;
-        const d2 = phase2 * grainSize;
-
-        const r1 = (writeIdx - d1 + ringLen) % ringLen;
-        const r2 = (writeIdx - d2 + ringLen) % ringLen;
-
-        const s1 = ring[Math.floor(r1) % ringLen];
-        const s2 = ring[Math.floor(r2) % ringLen];
-
-        const w1 = 0.5 * (1 - Math.cos(2 * Math.PI * phase1));
-        const w2 = 0.5 * (1 - Math.cos(2 * Math.PI * phase2));
-
-        let sample = s1 * w1 + s2 * w2;
-
-        if (mode === "robot") {
-          robotPhase += (2 * Math.PI * 52) / voiceCtx.sampleRate;
-          const carrier = Math.sin(robotPhase) > 0 ? 0.85 : -0.85;
-          sample = Math.tanh(sample * 2.4) * carrier;
+          pitchRatio = 0.7;
+          grainSize = 3000;
+          bassBoost.gain.value = 9;
+          lowPass.frequency.value = 2600;
+        } else if (mode === "chipmunk") {
+          pitchRatio = 1.48;
+          grainSize = 1700;
+          bassBoost.gain.value = -5;
+          lowPass.frequency.value = 12000;
+        } else if (mode === "robot") {
+          pitchRatio = 0.92;
+          grainSize = 1800;
+          bassBoost.gain.value = 4;
+          lowPass.frequency.value = 4500;
         } else if (mode === "space") {
-          const echoIdx = (writeIdx - 4200 + ringLen) % ringLen;
-          sample = sample * 0.78 + ring[echoIdx] * 0.42;
-        } else if (mode === "deep_slow") {
-          sample = Math.tanh(sample * 1.35);
+          pitchRatio = 0.84;
+          grainSize = 2400;
+          bassBoost.gain.value = 5;
+          lowPass.frequency.value = 5800;
         }
 
-        out[i] = sample;
-        writeIdx = (writeIdx + 1) % ringLen;
-      }
-    };
+        const step = (1.0 - pitchRatio) / grainSize;
 
-    voiceSourceNode.connect(voiceScriptNode);
-    voiceScriptNode.connect(bassBoost);
-    bassBoost.connect(lowPass);
-    lowPass.connect(voiceDestNode);
+        for (let i = 0; i < inp.length; i++) {
+          let srcSample = inp[i];
+          if (mode === "deep_slow") {
+            slowBuf[slowWrite] = srcSample;
+            slowWrite = (slowWrite + 1) % slowBufLen;
 
-    return voiceDestNode.stream.getAudioTracks()[0] || rawAudioStream.getAudioTracks()[0];
+            const lag = (slowWrite - Math.floor(slowRead) + slowBufLen) % slowBufLen;
+            if (lag > slowBufLen - 3072 || (Math.abs(srcSample) < 0.008 && lag > 3072)) {
+              slowRead = (slowWrite - 512 + slowBufLen) % slowBufLen;
+            }
+            const idxA = Math.floor(slowRead) % slowBufLen;
+            const idxB = (idxA + 1) % slowBufLen;
+            const frac = slowRead - Math.floor(slowRead);
+            srcSample = slowBuf[idxA] * (1 - frac) + slowBuf[idxB] * frac;
+            slowRead = (slowRead + 0.86) % slowBufLen;
+          }
+
+          ring[writeIdx] = srcSample;
+          phase1 = (phase1 + step + 1) % 1;
+          phase2 = (phase1 + 0.5) % 1;
+
+          const r1 = (writeIdx - phase1 * grainSize + ringLen) % ringLen;
+          const r2 = (writeIdx - phase2 * grainSize + ringLen) % ringLen;
+
+          const s1 = ring[Math.floor(r1) % ringLen];
+          const s2 = ring[Math.floor(r2) % ringLen];
+
+          const w1 = 0.5 * (1 - Math.cos(2 * Math.PI * phase1));
+          const w2 = 0.5 * (1 - Math.cos(2 * Math.PI * phase2));
+
+          let sample = s1 * w1 + s2 * w2;
+
+          if (mode === "robot") {
+            robotPhase += (2 * Math.PI * 52) / voiceCtx.sampleRate;
+            const carrier = Math.sin(robotPhase) > 0 ? 0.85 : -0.85;
+            sample = Math.tanh(sample * 2.2) * carrier;
+          } else if (mode === "space") {
+            const echoIdx = (writeIdx - 3600 + ringLen) % ringLen;
+            sample = sample * 0.78 + ring[echoIdx] * 0.38;
+          } else if (mode === "deep_slow") {
+            sample = Math.tanh(sample * 1.3);
+          }
+
+          out[i] = sample;
+          writeIdx = (writeIdx + 1) % ringLen;
+        }
+      };
+
+      voiceSourceNode.connect(voiceScriptNode);
+      voiceScriptNode.connect(bassBoost);
+      bassBoost.connect(lowPass);
+      lowPass.connect(voiceDestNode);
+
+      return voiceDestNode.stream.getAudioTracks()[0] || rawTrack;
+    } catch (_) {
+      return rawTrack;
+    }
   }
 
   function stopVoicePipeline() {
-    try { if (voiceScriptNode) voiceScriptNode.disconnect(); } catch (_) {}
+    try { if (voiceScriptNode) { voiceScriptNode.onaudioprocess = null; voiceScriptNode.disconnect(); } } catch (_) {}
     try { if (voiceSourceNode) voiceSourceNode.disconnect(); } catch (_) {}
     if (voiceCtx) {
       voiceCtx.close().catch(() => {});
@@ -2170,20 +2196,24 @@
     voiceDestNode = null;
   }
 
-  /* ================= 3D AR-МАСКИ + СМЕНА КАМЕРЫ ================= */
+  /* ================= 3D AR-МАСКИ + СМЕНА КАМЕРЫ (ОЧЕРЕДЬ БЕЗ ЛАГОВ) ================= */
   let rawCamStream = null;
   let processedStream = null;
   let rawSourceVideo = null;
   let maskCanvas = null;
   let maskCtx = null;
-  let maskRenderRaf = null;
+  let maskTimerId = null;
   let currentFacingMode = "user";
   let currentCallMask = "none";
   let maskActivatedAt = 0;
   let faceLandmarker = null;
   let faceLandmarkerReady = false;
+  let isDetectingFace = false;
   let lastFaceLandmarks = null;
-  let lastVideoTime = -1;
+  let lastDetectTimestamp = 0;
+
+  const TARGET_CALL_FPS = 18;
+  const DETECT_INTERVAL_MS = 85;
 
   const MASK_ORDER = ["none", "mlg", "cyber", "clown", "alien", "doge", "unicorn", "brain", "sigma"];
   const MASK_LABELS = {
@@ -2199,7 +2229,8 @@
   };
 
   async function initFaceTrackerOnce() {
-    if (faceLandmarkerReady || faceLandmarker === "failed") return;
+    if (faceLandmarkerReady || faceLandmarker === "failed" || isDetectingFace) return;
+    isDetectingFace = true;
     try {
       const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
       const fileset = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
@@ -2214,6 +2245,8 @@
       faceLandmarkerReady = true;
     } catch (_) {
       faceLandmarker = "failed";
+    } finally {
+      isDetectingFace = false;
     }
   }
 
@@ -2288,6 +2321,16 @@
     };
   }
 
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
   function render3DMaskOnCanvas(ctx, w, h) {
     const now = performance.now();
     const t = now * 0.001;
@@ -2297,9 +2340,9 @@
     ctx.save();
 
     if (currentCallMask === "mlg") {
-      const elapsed = Math.min(1, (now - maskActivatedAt) / 480);
+      const elapsed = Math.min(1, (now - maskActivatedAt) / 420);
       const easeOut = 1 - Math.pow(1 - elapsed, 3);
-      const dropOffset = (1 - easeOut) * -h * 0.55;
+      const dropOffset = (1 - easeOut) * -h * 0.5;
 
       ctx.save();
       ctx.translate(f.midEyeX, f.midEyeY + dropOffset);
@@ -2314,7 +2357,6 @@
         "00001111100000000111110000",
         "00000111000000000011100000"
       ];
-
       const cols = grid[0].length;
       const rows = grid.length;
       const px = (s * 2.15) / cols;
@@ -2323,394 +2365,80 @@
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const cell = grid[r][c];
-          if (cell === "0") continue;
-          ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
-          ctx.fillRect(
-            Math.round(startX + c * px + px * 0.25),
-            Math.round(startY + r * px + px * 0.35),
-            Math.ceil(px),
-            Math.ceil(px)
-          );
+          if (grid[r][c] === "0") continue;
+          ctx.fillStyle = grid[r][c] === "2" ? "#ffffff" : "#09090b";
+          ctx.fillRect(Math.round(startX + c * px), Math.round(startY + r * px), Math.ceil(px), Math.ceil(px));
         }
       }
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const cell = grid[r][c];
-          if (cell === "0") continue;
-          ctx.fillStyle = cell === "2" ? "#ffffff" : "#09090b";
-          ctx.fillRect(
-            Math.round(startX + c * px),
-            Math.round(startY + r * px),
-            Math.ceil(px),
-            Math.ceil(px)
-          );
-        }
-      }
-
-      if (elapsed > 0.75) {
-        ctx.font = `900 ${Math.max(13, Math.round(s * 0.24))}px monospace`;
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#000";
-        ctx.fillText("DEAL WITH IT", 2, startY + rows * px + s * 0.34 + 2);
-        ctx.fillStyle = "#fff";
-        ctx.fillText("DEAL WITH IT", 0, startY + rows * px + s * 0.34);
-      }
-
       ctx.restore();
-    }
-
-    else if (currentCallMask === "cyber") {
+    } else if (currentCallMask === "cyber") {
       ctx.save();
       ctx.translate(f.midEyeX, f.midEyeY);
       ctx.rotate(f.angle);
-
-      const depthX = -f.yaw * s * 0.35;
       ctx.strokeStyle = "#25f4ee";
       ctx.lineWidth = Math.max(2, s * 0.045);
-
-      const glassW = s * 0.78;
-      const glassH = s * 0.46;
-      const gap = s * 0.14;
-
-      ctx.fillStyle = "rgba(37, 244, 238, 0.35)";
-      ctx.fillRect(-gap * 0.5 - glassW + depthX, -glassH * 0.45 + 4, glassW, glassH);
-      ctx.fillRect(gap * 0.5 + depthX, -glassH * 0.45 + 4, glassW, glassH);
-
-      const grad = ctx.createLinearGradient(-glassW, -glassH, glassW, glassH);
-      grad.addColorStop(0, "#111827");
-      grad.addColorStop(0.5, "#311042");
-      grad.addColorStop(1, "#09090b");
-      ctx.fillStyle = grad;
-
+      const glassW = s * 0.78, glassH = s * 0.46, gap = s * 0.14;
+      ctx.fillStyle = "#111827";
       roundRect(ctx, -gap * 0.5 - glassW, -glassH * 0.45, glassW, glassH, 10);
       ctx.fill(); ctx.stroke();
       roundRect(ctx, gap * 0.5, -glassH * 0.45, glassW, glassH, 10);
       ctx.fill(); ctx.stroke();
 
+      const crownY = -f.faceH * 0.62 + Math.sin(t * 4) * 5;
+      ctx.fillStyle = "#fbbf24";
       ctx.beginPath();
-      ctx.moveTo(-gap * 0.5, -glassH * 0.1);
-      ctx.lineTo(gap * 0.5, -glassH * 0.1);
-      ctx.stroke();
-
-      const crownY = -f.faceH * 0.62 + Math.sin(t * 4) * 6;
-      ctx.save();
-      ctx.translate(0, crownY);
-      const cGrad = ctx.createLinearGradient(0, -s * 0.5, 0, s * 0.2);
-      cGrad.addColorStop(0, "#fde047");
-      cGrad.addColorStop(0.5, "#f59e0b");
-      cGrad.addColorStop(1, "#b45309");
-      ctx.fillStyle = cGrad;
-      ctx.strokeStyle = "#fef08a";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.75, s * 0.15);
-      ctx.lineTo(-s * 0.85, -s * 0.42);
-      ctx.lineTo(-s * 0.35, -s * 0.12);
-      ctx.lineTo(0, -s * 0.58);
-      ctx.lineTo(s * 0.35, -s * 0.12);
-      ctx.lineTo(s * 0.85, -s * 0.42);
-      ctx.lineTo(s * 0.75, s * 0.15);
+      ctx.moveTo(-s * 0.72, crownY + s * 0.15);
+      ctx.lineTo(-s * 0.82, crownY - s * 0.38);
+      ctx.lineTo(-s * 0.35, crownY - s * 0.1);
+      ctx.lineTo(0, crownY - s * 0.52);
+      ctx.lineTo(s * 0.35, crownY - s * 0.1);
+      ctx.lineTo(s * 0.82, crownY - s * 0.38);
+      ctx.lineTo(s * 0.72, crownY + s * 0.15);
       ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
-      ctx.restore();
-    }
-
-    else if (currentCallMask === "clown") {
-      ctx.save();
-      ctx.translate(f.fx, f.fy - s * 0.12);
-      ctx.rotate(f.angle);
-      const puffColors = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
-      for (let i = -4; i <= 4; i++) {
-        const px = i * s * 0.26;
-        const py = -Math.cos(i * 0.35) * s * 0.28 + Math.sin(t * 5 + i) * 4;
-        const r = s * 0.34;
-        const pGrad = ctx.createRadialGradient(px - r * 0.3, py - r * 0.3, r * 0.1, px, py, r);
-        pGrad.addColorStop(0, "#fff");
-        pGrad.addColorStop(0.25, puffColors[Math.abs(i) % puffColors.length]);
-        pGrad.addColorStop(1, "#18182b");
-        ctx.fillStyle = pGrad;
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      ctx.save();
-      ctx.translate(f.mx, f.my);
-      ctx.rotate(f.angle);
-      ctx.strokeStyle = "#dc2626";
-      ctx.lineWidth = Math.max(6, s * 0.13);
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.arc(0, -s * 0.15, s * 0.56, 0.2, Math.PI - 0.2);
-      ctx.stroke();
-      ctx.restore();
-
-      const noseR = s * 0.32 + Math.sin(t * 8) * 2.5;
-      const nGrad = ctx.createRadialGradient(f.nx - noseR * 0.35, f.ny - noseR * 0.35, noseR * 0.08, f.nx, f.ny, noseR);
-      nGrad.addColorStop(0, "#fecaca");
-      nGrad.addColorStop(0.3, "#ef4444");
-      nGrad.addColorStop(0.85, "#991b1b");
-      nGrad.addColorStop(1, "#450a0a");
-      ctx.fillStyle = nGrad;
-      ctx.beginPath();
-      ctx.arc(f.nx, f.ny, noseR, 0, Math.PI * 2);
       ctx.fill();
-    }
-
-    else if (currentCallMask === "alien") {
-      ctx.save();
-      ctx.translate(f.midEyeX, f.midEyeY);
-      ctx.rotate(f.angle);
-
+      ctx.restore();
+    } else if (currentCallMask === "clown") {
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(f.nx, f.ny, s * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (currentCallMask === "alien") {
+      ctx.fillStyle = "#22c55e";
       [-1, 1].forEach(dir => {
-        const sway = Math.sin(t * 6 + dir) * s * 0.18;
-        const baseX = dir * s * 0.42;
-        const baseY = -f.faceH * 0.45;
-        const tipX = dir * s * 0.72 + sway;
-        const tipY = baseY - s * 0.65;
-
-        ctx.strokeStyle = "#4ade80";
-        ctx.lineWidth = Math.max(4, s * 0.06);
         ctx.beginPath();
-        ctx.moveTo(baseX, baseY);
-        ctx.quadraticCurveTo(baseX + sway * 0.5, (baseY + tipY) * 0.5, tipX, tipY);
-        ctx.stroke();
-
-        const orbR = s * 0.15;
-        const oGrad = ctx.createRadialGradient(tipX - 3, tipY - 3, 2, tipX, tipY, orbR);
-        oGrad.addColorStop(0, "#ffffff");
-        oGrad.addColorStop(0.4, "#4ade80");
-        oGrad.addColorStop(1, "#15803d");
-        ctx.fillStyle = oGrad;
-        ctx.beginPath();
-        ctx.arc(tipX, tipY, orbR, 0, Math.PI * 2);
+        ctx.ellipse(f.midEyeX + dir * s * 0.5, f.midEyeY, s * 0.42, s * 0.26, dir * -0.25, 0, Math.PI * 2);
         ctx.fill();
       });
-
+    } else if (currentCallMask === "doge") {
+      ctx.fillStyle = "#d97706";
       [-1, 1].forEach(dir => {
-        ctx.save();
-        ctx.translate(dir * s * 0.52, 0);
-        ctx.rotate(dir * -0.32);
-        const ew = s * 0.46;
-        const eh = s * 0.30;
-        const eGrad = ctx.createRadialGradient(-ew * 0.25, -eh * 0.25, 2, 0, 0, ew);
-        eGrad.addColorStop(0, "#34d399");
-        eGrad.addColorStop(0.25, "#09090b");
-        eGrad.addColorStop(1, "#000000");
-        ctx.fillStyle = eGrad;
-        ctx.strokeStyle = "#22c55e";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, ew, eh, 0, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
-
-        ctx.fillStyle = "rgba(255,255,255,0.85)";
-        ctx.beginPath();
-        ctx.ellipse(-ew * 0.25, -eh * 0.25, ew * 0.18, eh * 0.12, -0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-      ctx.restore();
-    }
-
-    else if (currentCallMask === "doge") {
-      ctx.save();
-      ctx.translate(f.midEyeX, f.midEyeY);
-      ctx.rotate(f.angle);
-
-      [-1, 1].forEach(dir => {
-        const earSwing = Math.sin(t * 5.5 + dir) * 0.14 + f.yaw * 0.25;
-        ctx.save();
-        ctx.translate(dir * s * 0.92, -s * 0.42);
-        ctx.rotate(dir * 0.35 + earSwing);
-        const earGrad = ctx.createLinearGradient(0, 0, 0, s * 0.95);
-        earGrad.addColorStop(0, "#d97706");
-        earGrad.addColorStop(1, "#78350f");
-        ctx.fillStyle = earGrad;
-        roundRect(ctx, -s * 0.22, 0, s * 0.44, s * 0.92, s * 0.22);
-        ctx.fill();
-        ctx.restore();
-      });
-      ctx.restore();
-
-      const tongueLen = s * (0.36 + Math.sin(t * 9) * 0.08);
-      ctx.save();
-      ctx.translate(f.mx, f.my + s * 0.05);
-      ctx.rotate(f.angle);
-      const tGrad = ctx.createLinearGradient(0, 0, 0, tongueLen);
-      tGrad.addColorStop(0, "#fb7185");
-      tGrad.addColorStop(1, "#e11d48");
-      ctx.fillStyle = tGrad;
-      roundRect(ctx, -s * 0.18, 0, s * 0.36, tongueLen, s * 0.18);
-      ctx.fill();
-      ctx.restore();
-
-      const nr = s * 0.26;
-      const dGrad = ctx.createRadialGradient(f.nx - nr * 0.3, f.ny - nr * 0.3, 2, f.nx, f.ny, nr);
-      dGrad.addColorStop(0, "#71717a");
-      dGrad.addColorStop(0.35, "#18181b");
-      dGrad.addColorStop(1, "#000");
-      ctx.fillStyle = dGrad;
-      ctx.beginPath();
-      ctx.ellipse(f.nx, f.ny, nr * 1.15, nr * 0.85, f.angle, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    else if (currentCallMask === "unicorn") {
-      ctx.save();
-      ctx.translate(f.fx, f.fy - s * 0.05);
-      ctx.rotate(f.angle);
-
-      [-1, 1].forEach(dir => {
-        ctx.save();
-        ctx.translate(dir * s * 0.65, 0);
-        ctx.rotate(dir * 0.35);
-        ctx.fillStyle = "#f472b6";
-        ctx.beginPath();
-        ctx.moveTo(-s * 0.18, s * 0.15);
-        ctx.lineTo(0, -s * 0.45);
-        ctx.lineTo(s * 0.18, s * 0.15);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      });
-
-      const hornH = s * 1.15;
-      const hornW = s * 0.24;
-      const hGrad = ctx.createLinearGradient(-hornW, 0, hornW, -hornH);
-      hGrad.addColorStop(0, "#f59e0b");
-      hGrad.addColorStop(0.5, "#fde047");
-      hGrad.addColorStop(1, "#ffffff");
-      ctx.fillStyle = hGrad;
-      ctx.beginPath();
-      ctx.moveTo(-hornW, 0);
-      ctx.lineTo(0, -hornH);
-      ctx.lineTo(hornW, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = "#ec4899";
-      ctx.lineWidth = 2.5;
-      for (let k = 1; k <= 4; k++) {
-        const y = -(hornH * k) / 5;
-        const wStep = hornW * (1 - k / 5);
-        ctx.beginPath();
-        ctx.moveTo(-wStep, y);
-        ctx.lineTo(wStep, y - s * 0.08);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    else if (currentCallMask === "brain") {
-      ctx.save();
-      [ { x: f.lx, y: f.ly }, { x: f.rx, y: f.ry } ].forEach(eye => {
-        const beamGrad = ctx.createLinearGradient(eye.x, eye.y, eye.x + f.yaw * 300, h);
-        beamGrad.addColorStop(0, "rgba(254, 44, 85, 0.95)");
-        beamGrad.addColorStop(1, "rgba(37, 244, 238, 0)");
-        ctx.strokeStyle = beamGrad;
-        ctx.lineWidth = Math.max(8, s * 0.18);
-        ctx.beginPath();
-        ctx.moveTo(eye.x, eye.y);
-        ctx.lineTo(eye.x + (eye.x - f.midEyeX) * 2.5, h);
-        ctx.stroke();
-
-        ctx.fillStyle = "#fff";
-        ctx.beginPath();
-        ctx.arc(eye.x, eye.y, s * 0.13, 0, Math.PI * 2);
+        roundRect(ctx, f.midEyeX + dir * s * 0.78, f.midEyeY - s * 0.35, s * 0.38, s * 0.85, s * 0.18);
         ctx.fill();
       });
-
-      const orbitItems = ["🪐", "🚀", "💥", "⭐", "🔥", "💎"];
-      const orbitR = s * 1.15;
-      const centerX = f.fx;
-      const centerY = f.fy - s * 0.25;
-      const rendered = orbitItems.map((ico, idx) => {
-        const a = t * 2.6 + (idx * Math.PI * 2) / orbitItems.length;
-        const z = Math.sin(a);
-        return {
-          ico,
-          x: centerX + Math.cos(a) * orbitR,
-          y: centerY + z * s * 0.28,
-          scale: 0.7 + (z + 1) * 0.35,
-          z
-        };
-      }).sort((a, b) => a.z - b.z);
-
-      rendered.forEach(item => {
-        ctx.font = `${Math.round(s * 0.38 * item.scale)}px serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(item.ico, item.x, item.y);
-      });
-      ctx.restore();
-    }
-
-    else if (currentCallMask === "sigma") {
-      ctx.save();
-      ctx.translate(f.midEyeX, f.midEyeY);
-      ctx.rotate(f.angle);
-
-      ctx.fillStyle = "#18181b";
+    } else if (currentCallMask === "unicorn") {
+      ctx.fillStyle = "#fde047";
       ctx.beginPath();
-      ctx.moveTo(-s * 0.82, -s * 0.28);
-      ctx.lineTo(-s * 0.12, -s * 0.12);
-      ctx.lineTo(-s * 0.16, -s * 0.26);
-      ctx.lineTo(-s * 0.82, -s * 0.42);
+      ctx.moveTo(f.fx - s * 0.22, f.fy);
+      ctx.lineTo(f.fx, f.fy - s * 1.05);
+      ctx.lineTo(f.fx + s * 0.22, f.fy);
       ctx.closePath();
       ctx.fill();
-
+    } else if (currentCallMask === "brain") {
+      ctx.font = `${Math.round(s * 0.42)}px serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("🤯", f.fx, f.fy - s * 0.45);
+    } else if (currentCallMask === "sigma") {
+      ctx.fillStyle = "#a1a1aa";
       ctx.beginPath();
-      ctx.moveTo(s * 0.82, -s * 0.28);
-      ctx.lineTo(s * 0.12, -s * 0.12);
-      ctx.lineTo(s * 0.16, -s * 0.26);
-      ctx.lineTo(s * 0.82, -s * 0.42);
+      ctx.moveTo(f.cx - s * 0.5, f.cy - s * 0.15);
+      ctx.lineTo(f.cx - s * 0.32, f.cy + s * 0.55);
+      ctx.lineTo(f.cx + s * 0.32, f.cy + s * 0.55);
+      ctx.lineTo(f.cx + s * 0.5, f.cy - s * 0.15);
       ctx.closePath();
       ctx.fill();
-      ctx.restore();
-
-      ctx.save();
-      ctx.translate(f.cx, f.cy - s * 0.08);
-      ctx.rotate(f.angle);
-      const chinW = s * 0.92;
-      const chinH = s * 0.56;
-      const stoneGrad = ctx.createLinearGradient(-chinW * 0.5, 0, chinW * 0.5, chinH);
-      stoneGrad.addColorStop(0, "#d4d4d8");
-      stoneGrad.addColorStop(0.5, "#71717a");
-      stoneGrad.addColorStop(1, "#27272a");
-      ctx.fillStyle = stoneGrad;
-      ctx.strokeStyle = "#3f3f46";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-chinW * 0.58, -chinH * 0.2);
-      ctx.lineTo(-chinW * 0.36, chinH * 0.65);
-      ctx.lineTo(chinW * 0.36, chinH * 0.65);
-      ctx.lineTo(chinW * 0.58, -chinH * 0.2);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(0, chinH * 0.25);
-      ctx.lineTo(0, chinH * 0.58);
-      ctx.stroke();
-      ctx.restore();
     }
 
     ctx.restore();
-  }
-
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
   }
 
   function startMaskRenderPipeline(camStream, processedAudioTrack) {
@@ -2725,74 +2453,101 @@
     maskCanvas = document.createElement("canvas");
     maskCanvas.width = 480;
     maskCanvas.height = 640;
-    maskCtx = maskCanvas.getContext("2d");
+    maskCtx = maskCanvas.getContext("2d", { alpha: false });
 
-    const drawLoop = () => {
+    const intervalMs = Math.round(1000 / TARGET_CALL_FPS);
+
+    const tickFrame = () => {
       if (!rawSourceVideo || !maskCtx) return;
-      const vw = rawSourceVideo.videoWidth || 480;
-      const vh = rawSourceVideo.videoHeight || 640;
-      if (maskCanvas.width !== vw || maskCanvas.height !== vh) {
-        maskCanvas.width = vw;
-        maskCanvas.height = vh;
+
+      const srcW = rawSourceVideo.videoWidth || 480;
+      const srcH = rawSourceVideo.videoHeight || 640;
+      const targetW = Math.min(480, srcW);
+      const targetH = Math.max(240, Math.round(targetW * (srcH / Math.max(1, srcW))));
+
+      if (maskCanvas.width !== targetW || maskCanvas.height !== targetH) {
+        maskCanvas.width = targetW;
+        maskCanvas.height = targetH;
       }
 
-      maskCtx.save();
-      if (currentFacingMode === "user") {
-        maskCtx.translate(vw, 0);
-        maskCtx.scale(-1, 1);
-      }
       if (rawSourceVideo.readyState >= 2) {
-        maskCtx.drawImage(rawSourceVideo, 0, 0, vw, vh);
-      }
-      maskCtx.restore();
-
-      if (currentCallMask !== "none") {
-        if (faceLandmarkerReady && faceLandmarker && rawSourceVideo.readyState >= 2 && rawSourceVideo.currentTime !== lastVideoTime) {
-          lastVideoTime = rawSourceVideo.currentTime;
-          try {
-            const res = faceLandmarker.detectForVideo(maskCanvas, performance.now());
-            lastFaceLandmarks = (res?.faceLandmarks && res.faceLandmarks[0]) ? res.faceLandmarks[0] : null;
-          } catch (_) {}
+        maskCtx.save();
+        if (currentFacingMode === "user") {
+          maskCtx.translate(targetW, 0);
+          maskCtx.scale(-1, 1);
         }
-        render3DMaskOnCanvas(maskCtx, vw, vh);
+        maskCtx.drawImage(rawSourceVideo, 0, 0, targetW, targetH);
+        maskCtx.restore();
+
+        if (currentCallMask !== "none") {
+          const now = performance.now();
+          if (faceLandmarkerReady && faceLandmarker && !isDetectingFace && (now - lastDetectTimestamp) >= DETECT_INTERVAL_MS) {
+            lastDetectTimestamp = now;
+            isDetectingFace = true;
+            try {
+              const res = faceLandmarker.detectForVideo(maskCanvas, now);
+              lastFaceLandmarks = (res?.faceLandmarks && res.faceLandmarks[0]) ? res.faceLandmarks[0] : null;
+            } catch (_) {}
+            finally {
+              isDetectingFace = false;
+            }
+          }
+          render3DMaskOnCanvas(maskCtx, targetW, targetH);
+        }
       }
 
-      maskRenderRaf = requestAnimationFrame(drawLoop);
+      maskTimerId = setTimeout(tickFrame, intervalMs);
     };
 
-    maskRenderRaf = requestAnimationFrame(drawLoop);
+    maskTimerId = setTimeout(tickFrame, intervalMs);
 
-    const canvasStream = maskCanvas.captureStream(30);
+    const canvasStream = maskCanvas.captureStream(TARGET_CALL_FPS);
     const outStream = new MediaStream();
-    canvasStream.getVideoTracks().forEach(t => outStream.addTrack(t));
+    canvasStream.getVideoTracks().forEach(t => {
+      try { t.contentHint = "motion"; } catch (_) {}
+      outStream.addTrack(t);
+    });
     if (processedAudioTrack) {
       outStream.addTrack(processedAudioTrack);
     } else {
       camStream.getAudioTracks().forEach(t => outStream.addTrack(t));
     }
+
     processedStream = outStream;
-    document.getElementById("local-video").srcObject = processedStream;
+    const lv = document.getElementById("local-video");
+    lv.srcObject = processedStream;
+    lv.muted = true;
+    lv.play().catch(() => {});
     return processedStream;
   }
 
   function stopMaskRenderPipeline() {
-    if (maskRenderRaf) {
-      cancelAnimationFrame(maskRenderRaf);
-      maskRenderRaf = null;
+    if (maskTimerId) {
+      clearTimeout(maskTimerId);
+      maskTimerId = null;
     }
     if (rawSourceVideo) {
       rawSourceVideo.srcObject = null;
       rawSourceVideo = null;
     }
     lastFaceLandmarks = null;
-    lastVideoTime = -1;
+    isDetectingFace = false;
   }
 
   async function acquireCameraStream(facingMode) {
     try {
       return await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: facingMode } },
-        audio: true
+        video: {
+          facingMode: { ideal: facingMode },
+          width: { ideal: 480, max: 640 },
+          height: { ideal: 640, max: 720 },
+          frameRate: { ideal: 20, max: 24 }
+        },
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
       });
     } catch (_) {
       return await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
@@ -2805,7 +2560,12 @@
     try {
       const oldAudioTracks = rawCamStream.getAudioTracks();
       const newVideoOnly = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { exact: nextMode } },
+        video: {
+          facingMode: { exact: nextMode },
+          width: { ideal: 480, max: 640 },
+          height: { ideal: 640, max: 720 },
+          frameRate: { ideal: 20, max: 24 }
+        },
         audio: false
       }).catch(() => navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: nextMode } },
@@ -2813,11 +2573,7 @@
       }));
 
       rawCamStream.getVideoTracks().forEach(t => t.stop());
-      const combinedRaw = new MediaStream([
-        ...newVideoOnly.getVideoTracks(),
-        ...oldAudioTracks
-      ]);
-      rawCamStream = combinedRaw;
+      rawCamStream = new MediaStream([...newVideoOnly.getVideoTracks(), ...oldAudioTracks]);
       currentFacingMode = nextMode;
 
       const existingProcAudio = processedStream ? processedStream.getAudioTracks()[0] : oldAudioTracks[0];
@@ -2827,7 +2583,10 @@
 
       if (pc && newVideoTrack) {
         const sender = pc.getSenders().find(s => s.track && s.track.kind === "video");
-        if (sender) await sender.replaceTrack(newVideoTrack);
+        if (sender) {
+          await sender.replaceTrack(newVideoTrack);
+          await tuneRtcSenders(pc);
+        }
       }
 
       showToast(nextMode === "environment" ? "Основная камера 📷" : "Фронтальная камера 🤳");
@@ -2836,9 +2595,15 @@
     }
   };
 
-  /* ================= ВИДЕОЗВОНОК (ИСПРАВЛЕННЫЙ ОБМЕН SDP + ICE) ================= */
-  let pc = null, activeCallId = null, incomingCallData = null, callSignalUnsub = null, incomingCallUnsub = null, micEnabled = true, camEnabled = true;
-  let callRole = null;
+  /* ================= ВИДЕОЗВОНОК СО ЗВУКОМ И АДАПТИВНЫМ КАНАЛОМ ================= */
+  let pc = null;
+  let activeCallId = null;
+  let incomingCallData = null;
+  let callSignalUnsub = null;
+  let incomingCallUnsub = null;
+  let micEnabled = true;
+  let camEnabled = true;
+  let isCallStartingOrEnding = false;
   let pendingRemoteCandidates = [];
   const addedRemoteCandidateKeys = new Set();
 
@@ -2846,11 +2611,55 @@
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
       { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun2.l.google.com:19302" }
-    ]
+      { urls: "stun:stun2.l.google.com:19302" },
+      { urls: "stun:stun3.l.google.com:19302" },
+      { urls: "stun:stun.services.mozilla.com" }
+    ],
+    iceCandidatePoolSize: 4
   };
 
-  function bindRemoteStream(stream) {
+  async function tuneRtcSenders(conn) {
+    if (!conn) return;
+    for (const sender of conn.getSenders()) {
+      if (!sender.track) continue;
+      try {
+        const params = sender.getParameters();
+        if (!params.encodings || params.encodings.length === 0) {
+          params.encodings = [{}];
+        }
+        if (sender.track.kind === "video") {
+          params.encodings[0].maxFramerate = TARGET_CALL_FPS;
+          params.encodings[0].maxBitrate = 320000;
+          params.encodings[0].scaleResolutionDownBy = 1.0;
+          params.degradationPreference = "maintain-framerate";
+        } else if (sender.track.kind === "audio") {
+          params.encodings[0].maxBitrate = 48000;
+          params.encodings[0].priority = "high";
+          params.encodings[0].networkPriority = "high";
+        }
+        await sender.setParameters(params);
+      } catch (_) {}
+    }
+  }
+
+  function detachCallSignalListener() {
+    if (typeof callSignalUnsub === "function") {
+      try { callSignalUnsub(); } catch (_) {}
+    }
+    callSignalUnsub = null;
+  }
+
+  window.unlockCallAudio = function() {
+    const rv = document.getElementById("remote-video");
+    if (!rv) return;
+    rv.muted = false;
+    rv.volume = 1.0;
+    rv.play()
+      .then(() => showToast("Звук звонка включён 🔊"))
+      .catch(() => showToast("Нажми ещё раз для звука"));
+  };
+
+  function setRemoteStreamDirect(stream) {
     const rv = document.getElementById("remote-video");
     if (!rv || !stream) return;
     if (rv.srcObject !== stream) {
@@ -2858,13 +2667,7 @@
     }
     rv.muted = false;
     rv.volume = 1.0;
-    const tryPlay = () => {
-      rv.play().catch(() => {
-        showToast("Нажми на экран звонка, чтобы включить звук собеседника");
-      });
-    };
-    rv.onloadedmetadata = tryPlay;
-    tryPlay();
+    rv.play().catch(() => {});
   }
 
   async function flushRemoteCandidates() {
@@ -2878,7 +2681,7 @@
   }
 
   function queueOrAddRemoteCandidate(key, candObj) {
-    if (!candObj || addedRemoteCandidateKeys.has(key)) return;
+    if (!candObj || !candObj.candidate || addedRemoteCandidateKeys.has(key)) return;
     addedRemoteCandidateKeys.add(key);
     if (pc && pc.remoteDescription) {
       pc.addIceCandidate(new RTCIceCandidate(candObj)).catch(() => {});
@@ -2892,37 +2695,36 @@
     addedRemoteCandidateKeys.clear();
 
     const conn = new RTCPeerConnection(rtcConfig);
-    const remoteCombinedStream = new MediaStream();
-    bindRemoteStream(remoteCombinedStream);
+    const remoteMediaStream = new MediaStream();
 
-    streamToSend.getTracks().forEach(track => {
+    streamToSend.getTracks().forEach((track) => {
       conn.addTrack(track, streamToSend);
     });
 
+    tuneRtcSenders(conn);
+
     conn.ontrack = (e) => {
-      if (e.track) {
-        remoteCombinedStream.addTrack(e.track);
-      }
       if (e.streams && e.streams[0]) {
-        e.streams[0].getTracks().forEach(t => remoteCombinedStream.addTrack(t));
+        setRemoteStreamDirect(e.streams[0]);
+      } else if (e.track) {
+        if (!remoteMediaStream.getTracks().some((existing) => existing.id === e.track.id)) {
+          remoteMediaStream.addTrack(e.track);
+        }
+        setRemoteStreamDirect(remoteMediaStream);
       }
-      bindRemoteStream(remoteCombinedStream);
       document.getElementById("call-status-chip").textContent = `На связи с @${peerNameForStatus}`;
     };
 
-    conn.onicecandidate = (e) => {
-      if (e.candidate) {
-        rtdbSet(rtdbPush(rtdbRef(rtdb, signalPath)), e.candidate.toJSON()).catch(() => {});
+    conn.onconnectionstatechange = () => {
+      if (!pc) return;
+      if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
+        document.getElementById("call-status-chip").textContent = "Связь прервана...";
       }
     };
 
-    conn.onconnectionstatechange = () => {
-      const chip = document.getElementById("call-status-chip");
-      if (!chip) return;
-      if (conn.connectionState === "connected") {
-        chip.textContent = `На связи с @${peerNameForStatus}`;
-      } else if (conn.connectionState === "failed" || conn.connectionState === "disconnected") {
-        chip.textContent = `Связь прервана (${conn.connectionState})`;
+    conn.onicecandidate = (e) => {
+      if (e.candidate && activeCallId) {
+        rtdbSet(rtdbPush(rtdbRef(rtdb, signalPath)), e.candidate.toJSON()).catch(() => {});
       }
     };
 
@@ -2930,11 +2732,16 @@
   }
 
   function listenIncomingCalls() {
-    if (incomingCallUnsub) incomingCallUnsub();
+    if (typeof incomingCallUnsub === "function") {
+      try { incomingCallUnsub(); } catch (_) {}
+      incomingCallUnsub = null;
+    }
     incomingCallUnsub = rtdbOnValue(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`), (snap) => {
       if (!snap.exists()) return;
       const data = snap.val();
-      if (!data || data.status !== "ringing" || pc) return;
+      if (!data || data.status !== "ringing" || !data.offer) return;
+      if (pc || activeCallId || isCallStartingOrEnding) return;
+
       incomingCallData = data;
       document.getElementById("call-overlay").classList.add("active");
       document.getElementById("call-status-chip").textContent = `Входящий звонок от @${data.callerName || "Друг"}...`;
@@ -2956,112 +2763,138 @@
   }
 
   window.startVideoCallWithActivePeer = async function() {
-    if (!activeChatPeer) return;
+    if (!activeChatPeer || isCallStartingOrEnding) return;
+    isCallStartingOrEnding = true;
+    hangupVideoCall(false);
+    isCallStartingOrEnding = true;
+
     let streamToSend;
     try {
       streamToSend = await setupLocalMedia();
     } catch (_) {
+      isCallStartingOrEnding = false;
       showToast("Нужен доступ к камере и микрофону");
       return;
     }
 
-    callRole = "caller";
-    activeCallId = `${localProfile.uid}__${activeChatPeer.uid}__${Date.now()}`;
+    const callId = `${localProfile.uid}__${activeChatPeer.uid}__${Date.now()}`;
+    activeCallId = callId;
+
     document.getElementById("call-overlay").classList.add("active");
     document.getElementById("call-status-chip").textContent = `Звоним @${activeChatPeer.name}...`;
     document.getElementById("call-controls-active").style.display = "flex";
     document.getElementById("call-controls-incoming").style.display = "none";
 
-    pc = createPeerConnection(
-      streamToSend,
-      `tiktak_call_signals/${activeCallId}/callerCandidates`,
-      activeChatPeer.name
-    );
+    pc = createPeerConnection(streamToSend, `tiktak_call_signals/${callId}/callerCandidates`, activeChatPeer.name);
 
-    const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
-    await pc.setLocalDescription(offer);
+    try {
+      const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+      await pc.setLocalDescription(offer);
 
-    await rtdbSet(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`), {
-      callId: activeCallId,
-      callerId: localProfile.uid,
-      callerName: localProfile.name,
-      offer: { type: offer.type, sdp: offer.sdp },
-      status: "ringing",
-      createdAt: Date.now()
-    });
+      await rtdbSet(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`), {
+        callId,
+        callerId: localProfile.uid,
+        callerName: localProfile.name,
+        offer: { type: offer.type, sdp: offer.sdp },
+        status: "ringing",
+        createdAt: Date.now()
+      });
 
-    if (callSignalUnsub) callSignalUnsub();
-    const sigRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`);
-    callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
-      const s = snap.val();
-      if (!s || !pc) return;
-      if (s.answer && !pc.currentRemoteDescription) {
-        await pc.setRemoteDescription(new RTCSessionDescription(s.answer));
-        await flushRemoteCandidates();
-      }
-      if (s.calleeCandidates) {
-        for (const [k, c] of Object.entries(s.calleeCandidates)) {
-          queueOrAddRemoteCandidate("callee_" + k, c);
+      detachCallSignalListener();
+      const sigRef = rtdbRef(rtdb, `tiktak_call_signals/${callId}`);
+      callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
+        const s = snap.val();
+        if (!s || !pc || activeCallId !== callId) return;
+        if (s.ended) {
+          hangupVideoCall(false);
+          return;
         }
-      }
-      if (s.ended) hangupVideoCall(false);
-    });
+        if (s.answer && !pc.remoteDescription) {
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription(s.answer));
+            await flushRemoteCandidates();
+          } catch (_) {}
+        }
+        if (s.calleeCandidates) {
+          for (const [k, c] of Object.entries(s.calleeCandidates)) {
+            queueOrAddRemoteCandidate("callee_" + k, c);
+          }
+        }
+      });
+    } catch (_) {
+      hangupVideoCall(true);
+      showToast("Ошибка установки звонка");
+    } finally {
+      isCallStartingOrEnding = false;
+    }
   };
 
   window.acceptIncomingCall = async function() {
-    if (!incomingCallData) return;
+    if (!incomingCallData || isCallStartingOrEnding) return;
+    isCallStartingOrEnding = true;
+
     const data = incomingCallData;
     incomingCallData = null;
-    activeCallId = data.callId;
-    callRole = "callee";
+    const callId = data.callId;
+    activeCallId = callId;
 
     let streamToSend;
     try {
       streamToSend = await setupLocalMedia();
     } catch (_) {
+      isCallStartingOrEnding = false;
       showToast("Нет доступа к камере/микрофону");
-      rejectIncomingCall();
+      await rejectIncomingCall();
       return;
     }
 
     document.getElementById("call-controls-incoming").style.display = "none";
     document.getElementById("call-controls-active").style.display = "flex";
-    document.getElementById("call-status-chip").textContent = `Подключаем к @${data.callerName}...`;
+    document.getElementById("call-status-chip").textContent = `На связи с @${data.callerName || "Собеседник"}...`;
 
-    pc = createPeerConnection(
-      streamToSend,
-      `tiktak_call_signals/${activeCallId}/calleeCandidates`,
-      data.callerName || "Собеседник"
-    );
+    pc = createPeerConnection(streamToSend, `tiktak_call_signals/${callId}/calleeCandidates`, data.callerName || "Собеседник");
 
-    await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
-    await flushRemoteCandidates();
+    try {
+      await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+      await flushRemoteCandidates();
 
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), {
-      answer: { type: answer.type, sdp: answer.sdp }
-    });
-    await rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
 
-    if (callSignalUnsub) callSignalUnsub();
-    const sigRef = rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`);
-    callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
-      const s = snap.val();
-      if (!s || !pc) return;
-      if (s.callerCandidates) {
-        for (const [k, c] of Object.entries(s.callerCandidates)) {
-          queueOrAddRemoteCandidate("caller_" + k, c);
+      await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${callId}`), {
+        answer: { type: answer.type, sdp: answer.sdp }
+      });
+      await rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+
+      detachCallSignalListener();
+      const sigRef = rtdbRef(rtdb, `tiktak_call_signals/${callId}`);
+      callSignalUnsub = rtdbOnValue(sigRef, async (snap) => {
+        const s = snap.val();
+        if (!s || !pc || activeCallId !== callId) return;
+        if (s.ended) {
+          hangupVideoCall(false);
+          return;
         }
-      }
-      if (s.ended) hangupVideoCall(false);
-    });
+        if (s.callerCandidates) {
+          for (const [k, c] of Object.entries(s.callerCandidates)) {
+            queueOrAddRemoteCandidate("caller_" + k, c);
+          }
+        }
+      });
+    } catch (_) {
+      hangupVideoCall(true);
+      showToast("Не удалось принять звонок");
+    } finally {
+      isCallStartingOrEnding = false;
+    }
   };
 
   window.rejectIncomingCall = async function() {
+    const data = incomingCallData;
     incomingCallData = null;
-    if (activeCallId) {
-      await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), { ended: true }).catch(() => {});
+    const targetCallId = data?.callId || activeCallId;
+    if (targetCallId) {
+      await rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${targetCallId}`), { ended: true }).catch(() => {});
     }
     await rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
     hangupVideoCall(false);
@@ -3082,33 +2915,44 @@
   };
 
   window.hangupVideoCall = function(notifyPeer = true) {
-    if (callSignalUnsub) { callSignalUnsub(); callSignalUnsub = null; }
-    if (notifyPeer && activeCallId) {
-      rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${activeCallId}`), { ended: true }).catch(() => {});
+    const callIdToClean = activeCallId;
+    detachCallSignalListener();
+    activeCallId = null;
+    incomingCallData = null;
+
+    if (notifyPeer && callIdToClean) {
+      rtdbUpdate(rtdbRef(rtdb, `tiktak_call_signals/${callIdToClean}`), { ended: true }).catch(() => {});
     }
     if (activeChatPeer) {
       rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${activeChatPeer.uid}`)).catch(() => {});
     }
     rtdbRemove(rtdbRef(rtdb, `tiktak_calls/${localProfile.uid}`)).catch(() => {});
+
     stopMaskRenderPipeline();
     stopVoicePipeline();
     selectCallMask("none");
     selectCallVoice("normal");
     pendingRemoteCandidates = [];
     addedRemoteCandidateKeys.clear();
-    if (pc) { pc.close(); pc = null; }
-    if (rawCamStream) { rawCamStream.getTracks().forEach(t => t.stop()); rawCamStream = null; }
-    if (processedStream) { processedStream.getTracks().forEach(t => t.stop()); processedStream = null; }
-    const rv = document.getElementById("remote-video");
-    if (rv) {
-      rv.pause();
-      rv.srcObject = null;
+
+    if (pc) {
+      try { pc.close(); } catch (_) {}
+      pc = null;
     }
+    if (rawCamStream) {
+      rawCamStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+      rawCamStream = null;
+    }
+    if (processedStream) {
+      processedStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+      processedStream = null;
+    }
+
+    const rv = document.getElementById("remote-video");
+    if (rv) rv.srcObject = null;
     const lv = document.getElementById("local-video");
     if (lv) lv.srcObject = null;
     document.getElementById("call-overlay").classList.remove("active");
-    activeCallId = null;
-    callRole = null;
   };
 
   function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
