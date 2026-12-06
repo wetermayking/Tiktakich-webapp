@@ -512,7 +512,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, arrayUnion, increment, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
   import { getDatabase, ref as rtdbRef, set as rtdbSet, push as rtdbPush, remove as rtdbRemove, onValue as rtdbOnValue, update as rtdbUpdate, get, child } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
@@ -643,7 +643,6 @@
 
     if (maxIdx < 0) {
       try {
-        const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
         const qSnap = await getDocs(collection(db, `tiktak_posts/${postId}/rawChunks`));
         qSnap.forEach(d => {
           const dt = d.data() || {};
@@ -677,7 +676,6 @@
     if (!postId) return;
     try { await rtdbRemove(rtdbRef(rtdb, `tiktak_raw_chunks/${postId}`)); } catch (_) {}
     try {
-      const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
       const qSnap = await getDocs(collection(db, `tiktak_posts/${postId}/rawChunks`));
       await Promise.all(qSnap.docs.map(d => deleteDoc(d.ref).catch(() => {})));
     } catch (_) {}
@@ -2196,7 +2194,7 @@
     voiceDestNode = null;
   }
 
-  /* ================= 3D AR-МАСКИ + СМЕНА КАМЕРЫ (ОЧЕРЕДЬ БЕЗ ЛАГОВ) ================= */
+  /* ================= 3D AR-МАСКИ + СМЕНА КАМЕРЫ ================= */
   let rawCamStream = null;
   let processedStream = null;
   let rawSourceVideo = null;
@@ -2213,7 +2211,7 @@
   let lastDetectTimestamp = 0;
 
   const TARGET_CALL_FPS = 18;
-  const DETECT_INTERVAL_MS = 85;
+  const DETECT_INTERVAL_MS = 90;
 
   const MASK_ORDER = ["none", "mlg", "cyber", "clown", "alien", "doge", "unicorn", "brain", "sigma"];
   const MASK_LABELS = {
@@ -2340,9 +2338,9 @@
     ctx.save();
 
     if (currentCallMask === "mlg") {
-      const elapsed = Math.min(1, (now - maskActivatedAt) / 420);
+      const elapsed = Math.min(1, (now - maskActivatedAt) / 480);
       const easeOut = 1 - Math.pow(1 - elapsed, 3);
-      const dropOffset = (1 - easeOut) * -h * 0.5;
+      const dropOffset = (1 - easeOut) * -h * 0.55;
 
       ctx.save();
       ctx.translate(f.midEyeX, f.midEyeY + dropOffset);
@@ -2357,6 +2355,7 @@
         "00001111100000000111110000",
         "00000111000000000011100000"
       ];
+
       const cols = grid[0].length;
       const rows = grid.length;
       const px = (s * 2.15) / cols;
@@ -2365,77 +2364,419 @@
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          if (grid[r][c] === "0") continue;
-          ctx.fillStyle = grid[r][c] === "2" ? "#ffffff" : "#09090b";
-          ctx.fillRect(Math.round(startX + c * px), Math.round(startY + r * px), Math.ceil(px), Math.ceil(px));
+          const cell = grid[r][c];
+          if (cell === "0") continue;
+          ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+          ctx.fillRect(
+            Math.round(startX + c * px + px * 0.25),
+            Math.round(startY + r * px + px * 0.35),
+            Math.ceil(px),
+            Math.ceil(px)
+          );
         }
       }
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = grid[r][c];
+          if (cell === "0") continue;
+          ctx.fillStyle = cell === "2" ? "#ffffff" : "#09090b";
+          ctx.fillRect(
+            Math.round(startX + c * px),
+            Math.round(startY + r * px),
+            Math.ceil(px),
+            Math.ceil(px)
+          );
+        }
+      }
+
       ctx.restore();
     } else if (currentCallMask === "cyber") {
       ctx.save();
       ctx.translate(f.midEyeX, f.midEyeY);
       ctx.rotate(f.angle);
+
+      const depthX = -f.yaw * s * 0.35;
       ctx.strokeStyle = "#25f4ee";
       ctx.lineWidth = Math.max(2, s * 0.045);
-      const glassW = s * 0.78, glassH = s * 0.46, gap = s * 0.14;
-      ctx.fillStyle = "#111827";
+
+      const glassW = s * 0.78;
+      const glassH = s * 0.46;
+      const gap = s * 0.14;
+
+      ctx.fillStyle = "rgba(37, 244, 238, 0.35)";
+      ctx.fillRect(-gap * 0.5 - glassW + depthX, -glassH * 0.45 + 4, glassW, glassH);
+      ctx.fillRect(gap * 0.5 + depthX, -glassH * 0.45 + 4, glassW, glassH);
+
+      const grad = ctx.createLinearGradient(-glassW, -glassH, glassW, glassH);
+      grad.addColorStop(0, "#111827");
+      grad.addColorStop(0.5, "#311042");
+      grad.addColorStop(1, "#09090b");
+      ctx.fillStyle = grad;
+
       roundRect(ctx, -gap * 0.5 - glassW, -glassH * 0.45, glassW, glassH, 10);
       ctx.fill(); ctx.stroke();
       roundRect(ctx, gap * 0.5, -glassH * 0.45, glassW, glassH, 10);
       ctx.fill(); ctx.stroke();
 
-      const crownY = -f.faceH * 0.62 + Math.sin(t * 4) * 5;
-      ctx.fillStyle = "#fbbf24";
       ctx.beginPath();
-      ctx.moveTo(-s * 0.72, crownY + s * 0.15);
-      ctx.lineTo(-s * 0.82, crownY - s * 0.38);
-      ctx.lineTo(-s * 0.35, crownY - s * 0.1);
-      ctx.lineTo(0, crownY - s * 0.52);
-      ctx.lineTo(s * 0.35, crownY - s * 0.1);
-      ctx.lineTo(s * 0.82, crownY - s * 0.38);
-      ctx.lineTo(s * 0.72, crownY + s * 0.15);
+      ctx.moveTo(-gap * 0.5, -glassH * 0.1);
+      ctx.lineTo(gap * 0.5, -glassH * 0.1);
+      ctx.stroke();
+
+      const crownY = -f.faceH * 0.62 + Math.sin(t * 4) * 6;
+      ctx.save();
+      ctx.translate(0, crownY);
+      const cGrad = ctx.createLinearGradient(0, -s * 0.5, 0, s * 0.2);
+      cGrad.addColorStop(0, "#fde047");
+      cGrad.addColorStop(0.5, "#f59e0b");
+      cGrad.addColorStop(1, "#b45309");
+      ctx.fillStyle = cGrad;
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.75, s * 0.15);
+      ctx.lineTo(-s * 0.85, -s * 0.42);
+      ctx.lineTo(-s * 0.35, -s * 0.12);
+      ctx.lineTo(0, -s * 0.58);
+      ctx.lineTo(s * 0.35, -s * 0.12);
+      ctx.lineTo(s * 0.85, -s * 0.42);
+      ctx.lineTo(s * 0.75, s * 0.15);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(f.mx, f.my);
+      ctx.rotate(f.angle);
+
+      const cigX = s * 0.08;
+      const cigY = s * 0.04;
+      const cigLen = s * 0.58;
+      const cigThick = Math.max(5, s * 0.11);
+      const cigAngle = -0.18 + Math.sin(t * 3.5) * 0.04;
+
+      ctx.save();
+      ctx.translate(cigX, cigY);
+      ctx.rotate(cigAngle);
+
+      const filterLen = cigLen * 0.28;
+      ctx.fillStyle = "#d97706";
+      roundRect(ctx, 0, -cigThick * 0.5, filterLen, cigThick, 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#f4f4f5";
+      roundRect(ctx, filterLen, -cigThick * 0.5, cigLen - filterLen, cigThick, 2);
+      ctx.fill();
+
+      const emberX = cigLen;
+      const pulse = 0.7 + 0.3 * Math.sin(t * 10);
+      ctx.fillStyle = "#3f3f46";
+      ctx.fillRect(emberX - 3, -cigThick * 0.5, 4, cigThick);
+
+      const emberGlow = ctx.createRadialGradient(emberX + 1, 0, 1, emberX + 1, 0, cigThick * 1.35 * pulse);
+      emberGlow.addColorStop(0, "#ffffff");
+      emberGlow.addColorStop(0.35, "#ff5500");
+      emberGlow.addColorStop(0.75, "rgba(255, 40, 0, 0.55)");
+      emberGlow.addColorStop(1, "rgba(255, 40, 0, 0)");
+      ctx.fillStyle = emberGlow;
+      ctx.beginPath();
+      ctx.arc(emberX + 1, 0, cigThick * 1.35 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      const puffCount = 8;
+      for (let i = 0; i < puffCount; i++) {
+        const life = ((t * 0.62 + i / puffCount) % 1);
+        const riseY = -life * s * 1.15;
+        const driftX = emberX + 4 + life * s * 0.35 + Math.sin(life * 8 + i * 1.7) * (s * 0.14 * life);
+        const radius = (cigThick * 0.45) + life * s * 0.34;
+        const alpha = Math.sin(life * Math.PI) * 0.44;
+
+        if (alpha > 0.01) {
+          const smokeGrad = ctx.createRadialGradient(driftX, riseY, radius * 0.1, driftX, riseY, radius);
+          smokeGrad.addColorStop(0, `rgba(244, 244, 245, ${alpha})`);
+          smokeGrad.addColorStop(0.6, `rgba(212, 212, 216, ${alpha * 0.55})`);
+          smokeGrad.addColorStop(1, "rgba(212, 212, 216, 0)");
+          ctx.fillStyle = smokeGrad;
+          ctx.beginPath();
+          ctx.arc(driftX, riseY, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+      ctx.restore();
+    } else if (currentCallMask === "clown") {
+      ctx.save();
+      ctx.translate(f.fx, f.fy - s * 0.12);
+      ctx.rotate(f.angle);
+      const puffColors = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
+      for (let i = -4; i <= 4; i++) {
+        const px = i * s * 0.26;
+        const py = -Math.cos(i * 0.35) * s * 0.28 + Math.sin(t * 5 + i) * 4;
+        const r = s * 0.34;
+        const pGrad = ctx.createRadialGradient(px - r * 0.3, py - r * 0.3, r * 0.1, px, py, r);
+        pGrad.addColorStop(0, "#fff");
+        pGrad.addColorStop(0.25, puffColors[Math.abs(i) % puffColors.length]);
+        pGrad.addColorStop(1, "#18182b");
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(f.mx, f.my);
+      ctx.rotate(f.angle);
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = Math.max(6, s * 0.13);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, -s * 0.15, s * 0.56, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+      ctx.restore();
+
+      const noseR = s * 0.32 + Math.sin(t * 8) * 2.5;
+      const nGrad = ctx.createRadialGradient(f.nx - noseR * 0.35, f.ny - noseR * 0.35, noseR * 0.08, f.nx, f.ny, noseR);
+      nGrad.addColorStop(0, "#fecaca");
+      nGrad.addColorStop(0.3, "#ef4444");
+      nGrad.addColorStop(0.85, "#991b1b");
+      nGrad.addColorStop(1, "#450a0a");
+      ctx.fillStyle = nGrad;
+      ctx.beginPath();
+      ctx.arc(f.nx, f.ny, noseR, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (currentCallMask === "alien") {
+      ctx.save();
+      ctx.translate(f.midEyeX, f.midEyeY);
+      ctx.rotate(f.angle);
+
+      [-1, 1].forEach(dir => {
+        const sway = Math.sin(t * 6 + dir) * s * 0.18;
+        const baseX = dir * s * 0.42;
+        const baseY = -f.faceH * 0.45;
+        const tipX = dir * s * 0.72 + sway;
+        const tipY = baseY - s * 0.65;
+
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = Math.max(4, s * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(baseX, baseY);
+        ctx.quadraticCurveTo(baseX + sway * 0.5, (baseY + tipY) * 0.5, tipX, tipY);
+        ctx.stroke();
+
+        const orbR = s * 0.15;
+        const oGrad = ctx.createRadialGradient(tipX - 3, tipY - 3, 2, tipX, tipY, orbR);
+        oGrad.addColorStop(0, "#ffffff");
+        oGrad.addColorStop(0.4, "#4ade80");
+        oGrad.addColorStop(1, "#15803d");
+        ctx.fillStyle = oGrad;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, orbR, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      [-1, 1].forEach(dir => {
+        ctx.save();
+        ctx.translate(dir * s * 0.52, 0);
+        ctx.rotate(dir * -0.32);
+        const ew = s * 0.46;
+        const eh = s * 0.30;
+        const eGrad = ctx.createRadialGradient(-ew * 0.25, -eh * 0.25, 2, 0, 0, ew);
+        eGrad.addColorStop(0, "#34d399");
+        eGrad.addColorStop(0.25, "#09090b");
+        eGrad.addColorStop(1, "#000000");
+        ctx.fillStyle = eGrad;
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, ew, eh, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath();
+        ctx.ellipse(-ew * 0.25, -eh * 0.25, ew * 0.18, eh * 0.12, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+      ctx.restore();
+    } else if (currentCallMask === "doge") {
+      ctx.save();
+      ctx.translate(f.midEyeX, f.midEyeY);
+      ctx.rotate(f.angle);
+
+      [-1, 1].forEach(dir => {
+        const earSwing = Math.sin(t * 5.5 + dir) * 0.14 + f.yaw * 0.25;
+        ctx.save();
+        ctx.translate(dir * s * 0.92, -s * 0.42);
+        ctx.rotate(dir * 0.35 + earSwing);
+        const earGrad = ctx.createLinearGradient(0, 0, 0, s * 0.95);
+        earGrad.addColorStop(0, "#d97706");
+        earGrad.addColorStop(1, "#78350f");
+        ctx.fillStyle = earGrad;
+        roundRect(ctx, -s * 0.22, 0, s * 0.44, s * 0.92, s * 0.22);
+        ctx.fill();
+        ctx.restore();
+      });
+      ctx.restore();
+
+      const tongueLen = s * (0.36 + Math.sin(t * 9) * 0.08);
+      ctx.save();
+      ctx.translate(f.mx, f.my + s * 0.05);
+      ctx.rotate(f.angle);
+      const tGrad = ctx.createLinearGradient(0, 0, 0, tongueLen);
+      tGrad.addColorStop(0, "#fb7185");
+      tGrad.addColorStop(1, "#e11d48");
+      ctx.fillStyle = tGrad;
+      roundRect(ctx, -s * 0.18, 0, s * 0.36, tongueLen, s * 0.18);
+      ctx.fill();
+      ctx.restore();
+
+      const nr = s * 0.26;
+      const dGrad = ctx.createRadialGradient(f.nx - nr * 0.3, f.ny - nr * 0.3, 2, f.nx, f.ny, nr);
+      dGrad.addColorStop(0, "#71717a");
+      dGrad.addColorStop(0.35, "#18181b");
+      dGrad.addColorStop(1, "#000");
+      ctx.fillStyle = dGrad;
+      ctx.beginPath();
+      ctx.ellipse(f.nx, f.ny, nr * 1.15, nr * 0.85, f.angle, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (currentCallMask === "unicorn") {
+      ctx.save();
+      ctx.translate(f.fx, f.fy - s * 0.05);
+      ctx.rotate(f.angle);
+
+      [-1, 1].forEach(dir => {
+        ctx.save();
+        ctx.translate(dir * s * 0.65, 0);
+        ctx.rotate(dir * 0.35);
+        ctx.fillStyle = "#f472b6";
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.18, s * 0.15);
+        ctx.lineTo(0, -s * 0.45);
+        ctx.lineTo(s * 0.18, s * 0.15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      const hornH = s * 1.15;
+      const hornW = s * 0.24;
+      const hGrad = ctx.createLinearGradient(-hornW, 0, hornW, -hornH);
+      hGrad.addColorStop(0, "#f59e0b");
+      hGrad.addColorStop(0.5, "#fde047");
+      hGrad.addColorStop(1, "#ffffff");
+      ctx.fillStyle = hGrad;
+      ctx.beginPath();
+      ctx.moveTo(-hornW, 0);
+      ctx.lineTo(0, -hornH);
+      ctx.lineTo(hornW, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#ec4899";
+      ctx.lineWidth = 2.5;
+      for (let k = 1; k <= 4; k++) {
+        const y = -(hornH * k) / 5;
+        const wStep = hornW * (1 - k / 5);
+        ctx.beginPath();
+        ctx.moveTo(-wStep, y);
+        ctx.lineTo(wStep, y - s * 0.08);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (currentCallMask === "brain") {
+      ctx.save();
+      [ { x: f.lx, y: f.ly }, { x: f.rx, y: f.ry } ].forEach(eye => {
+        const beamGrad = ctx.createLinearGradient(eye.x, eye.y, eye.x + f.yaw * 300, h);
+        beamGrad.addColorStop(0, "rgba(254, 44, 85, 0.95)");
+        beamGrad.addColorStop(1, "rgba(37, 244, 238, 0)");
+        ctx.strokeStyle = beamGrad;
+        ctx.lineWidth = Math.max(8, s * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(eye.x, eye.y);
+        ctx.lineTo(eye.x + (eye.x - f.midEyeX) * 2.5, h);
+        ctx.stroke();
+
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(eye.x, eye.y, s * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const orbitItems = ["🪐", "🚀", "💥", "⭐", "🔥", "💎"];
+      const orbitR = s * 1.15;
+      const centerX = f.fx;
+      const centerY = f.fy - s * 0.25;
+      const rendered = orbitItems.map((ico, idx) => {
+        const a = t * 2.6 + (idx * Math.PI * 2) / orbitItems.length;
+        const z = Math.sin(a);
+        return {
+          ico,
+          x: centerX + Math.cos(a) * orbitR,
+          y: centerY + z * s * 0.28,
+          scale: 0.7 + (z + 1) * 0.35,
+          z
+        };
+      }).sort((a, b) => a.z - b.z);
+
+      rendered.forEach(item => {
+        ctx.font = `${Math.round(s * 0.38 * item.scale)}px serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(item.ico, item.x, item.y);
+      });
+      ctx.restore();
+    } else if (currentCallMask === "sigma") {
+      ctx.save();
+      ctx.translate(f.midEyeX, f.midEyeY);
+      ctx.rotate(f.angle);
+
+      ctx.fillStyle = "#18181b";
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.82, -s * 0.28);
+      ctx.lineTo(-s * 0.12, -s * 0.12);
+      ctx.lineTo(-s * 0.16, -s * 0.26);
+      ctx.lineTo(-s * 0.82, -s * 0.42);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(s * 0.82, -s * 0.28);
+      ctx.lineTo(s * 0.12, -s * 0.12);
+      ctx.lineTo(s * 0.16, -s * 0.26);
+      ctx.lineTo(s * 0.82, -s * 0.42);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-    } else if (currentCallMask === "clown") {
-      ctx.fillStyle = "#ef4444";
+
+      ctx.save();
+      ctx.translate(f.cx, f.cy - s * 0.08);
+      ctx.rotate(f.angle);
+      const chinW = s * 0.92;
+      const chinH = s * 0.56;
+      const stoneGrad = ctx.createLinearGradient(-chinW * 0.5, 0, chinW * 0.5, chinH);
+      stoneGrad.addColorStop(0, "#d4d4d8");
+      stoneGrad.addColorStop(0.5, "#71717a");
+      stoneGrad.addColorStop(1, "#27272a");
+      ctx.fillStyle = stoneGrad;
+      ctx.strokeStyle = "#3f3f46";
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(f.nx, f.ny, s * 0.28, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (currentCallMask === "alien") {
-      ctx.fillStyle = "#22c55e";
-      [-1, 1].forEach(dir => {
-        ctx.beginPath();
-        ctx.ellipse(f.midEyeX + dir * s * 0.5, f.midEyeY, s * 0.42, s * 0.26, dir * -0.25, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    } else if (currentCallMask === "doge") {
-      ctx.fillStyle = "#d97706";
-      [-1, 1].forEach(dir => {
-        roundRect(ctx, f.midEyeX + dir * s * 0.78, f.midEyeY - s * 0.35, s * 0.38, s * 0.85, s * 0.18);
-        ctx.fill();
-      });
-    } else if (currentCallMask === "unicorn") {
-      ctx.fillStyle = "#fde047";
-      ctx.beginPath();
-      ctx.moveTo(f.fx - s * 0.22, f.fy);
-      ctx.lineTo(f.fx, f.fy - s * 1.05);
-      ctx.lineTo(f.fx + s * 0.22, f.fy);
+      ctx.moveTo(-chinW * 0.58, -chinH * 0.2);
+      ctx.lineTo(-chinW * 0.36, chinH * 0.65);
+      ctx.lineTo(chinW * 0.36, chinH * 0.65);
+      ctx.lineTo(chinW * 0.58, -chinH * 0.2);
       ctx.closePath();
-      ctx.fill();
-    } else if (currentCallMask === "brain") {
-      ctx.font = `${Math.round(s * 0.42)}px serif`;
-      ctx.textAlign = "center";
-      ctx.fillText("🤯", f.fx, f.fy - s * 0.45);
-    } else if (currentCallMask === "sigma") {
-      ctx.fillStyle = "#a1a1aa";
+      ctx.fill(); ctx.stroke();
+
       ctx.beginPath();
-      ctx.moveTo(f.cx - s * 0.5, f.cy - s * 0.15);
-      ctx.lineTo(f.cx - s * 0.32, f.cy + s * 0.55);
-      ctx.lineTo(f.cx + s * 0.32, f.cy + s * 0.55);
-      ctx.lineTo(f.cx + s * 0.5, f.cy - s * 0.15);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(0, chinH * 0.25);
+      ctx.lineTo(0, chinH * 0.58);
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore();
